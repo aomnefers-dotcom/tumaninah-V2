@@ -417,6 +417,9 @@
           '<div class="field"><label>حجم خط الأذكار</label>' + seg('sFont', [[0.9, 'صغير'], [1, 'متوسط'], [1.15, 'كبير'], [1.3, 'أكبر']], S.fontScale) + '</div>' +
           '<div class="dhikr" style="text-align:center">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</div>' +
         '</div>' +
+        '<p class="sec-title">بطاقة الأوقات</p><div class="card list">' +
+          '<div class="item"><span class="grow">ثابتة بالإشعارات وشاشة القفل<br><span class="small muted">الصلاة القادمة والوقت المتبقي وأوقات اليوم</span></span>' + sw('sCard', S.persistentNotif !== false) + '</div>' +
+        '</div>' +
         '<p class="sec-title">إيقاف الأذان والتنبيهات الصوتية</p><div class="card list">' +
           '<div class="item"><span class="grow">بزر الصوت<br><span class="small muted">رفع أو خفض، حتى والشاشة مقفلة</span></span>' + sw('sVol', S.stopByVolume !== false) + '</div>' +
           '<div class="item"><span class="grow">بهزّ الجهاز<br><span class="small muted">هزّتين قويات ورا بعض</span></span>' + sw('sShake', S.stopByShake !== false) + '</div>' +
@@ -442,6 +445,7 @@
       segOn('sTheme', (v) => { S.theme = v; T.save(); T.applyTheme(); T.refresh(); });
       segOn('sFont', (v) => { S.fontScale = +v; T.save(); T.applyTheme(); T.refresh(); });
       segOn('sHijri', (v) => { S.hijriOffset = +v; T.save(); T.refresh(); });
+      $('#sCard', root).onclick = () => { S.persistentNotif = S.persistentNotif === false; T.save(); T.syncNative(); T.refresh(); };
       $('#sVol', root).onclick = () => { S.stopByVolume = S.stopByVolume === false; T.save(); T.syncNative(); T.refresh(); };
       $('#sShake', root).onclick = () => { S.stopByShake = S.stopByShake === false; T.save(); T.syncNative(); T.refresh(); };
       $('#sVib', root).onclick = () => { S.vibrate = !S.vibrate; T.save(); T.syncNative(); T.refresh(); };

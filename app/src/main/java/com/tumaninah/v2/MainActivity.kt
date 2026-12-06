@@ -73,6 +73,7 @@ class MainActivity : Activity() {
 
         try { Scheduler.rescheduleAll(this) } catch (_: Exception) {}
         try { PrayerWidget.updateAll(this) } catch (_: Exception) {}
+        try { OngoingCard.update(this) } catch (_: Exception) {}
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -86,6 +87,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        try { OngoingCard.update(this) } catch (_: Exception) {}
         js("window.App && App.onResume()")
     }
 
@@ -119,6 +121,7 @@ class MainActivity : Activity() {
             ConfigStore.save(ctx, json)
             try { Scheduler.rescheduleAll(ctx) } catch (_: Exception) {}
             try { PrayerWidget.updateAll(ctx) } catch (_: Exception) {}
+            try { OngoingCard.update(ctx) } catch (_: Exception) {}
         }
 
         @JavascriptInterface

@@ -9,5 +9,6 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         try { Scheduler.rescheduleAll(context) } catch (_: Exception) {}
         try { PrayerWidget.updateAll(context) } catch (_: Exception) {}
+        try { OngoingCard.update(context) } catch (_: Exception) {}
     }
 }

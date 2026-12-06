@@ -19,6 +19,8 @@ object Scheduler {
     const val ACTION_HALF = "com.tumaninah.v2.HALF"
     const val ACTION_REMINDER = "com.tumaninah.v2.REMINDER"
     const val ACTION_TEST = "com.tumaninah.v2.TEST"
+    const val ACTION_TICK = "com.tumaninah.v2.TICK"
+    const val ACTION_REPOST = "com.tumaninah.v2.REPOST"
 
     const val EXTRA_KEY = "key"
     const val EXTRA_MINUTES = "minutes"
@@ -32,6 +34,7 @@ object Scheduler {
     private const val REQ_REMINDER = 400
     private const val MAX_REMINDERS = 40
     private const val REQ_TEST = 999
+    private const val REQ_TICK = 500
 
     private fun am(context: Context) = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
@@ -119,6 +122,14 @@ object Scheduler {
         // الاستغفار رأس كل ساعة، والصلاة على النبي ﷺ عند منتصفها
         scheduleHourly(context, cfg, ACTION_HOUR, REQ_HOUR, 0, cfg.hourEnabled, now)
         scheduleHourly(context, cfg, ACTION_HALF, REQ_HALF, 30, cfg.halfEnabled, now)
+
+        // تحديث بطاقة الأوقات الثابتة عند دخول كل صلاة
+        val next = if (cfg.persistentNotif) PrayerTimes.next(context, cfg, now) else null
+        if (next != null) {
+            set(context, next.atMillis + 1_000L, pending(context, ACTION_TICK, REQ_TICK), alarmClock = false)
+        } else {
+            cancel(context, ACTION_TICK, REQ_TICK)
+        }
 
         // تذكيرات المستخدم
         for (i in 0 until MAX_REMINDERS) {

@@ -18,6 +18,8 @@ class AlarmReceiver : BroadcastReceiver() {
             try { Scheduler.rescheduleAll(context) } catch (_: Exception) {}
         }
         try { PrayerWidget.updateAll(context) } catch (_: Exception) {}
+        try { OngoingCard.update(context) } catch (_: Exception) {}
+        if (action == Scheduler.ACTION_TICK || action == Scheduler.ACTION_REPOST) return
 
         when (action) {
             Scheduler.ACTION_ADHAN, Scheduler.ACTION_TEST -> {
