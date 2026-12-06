@@ -1,0 +1,288 @@
+/* الرئيسية، قارئ الأذكار، المسبحة */
+(function () {
+  'use strict';
+  const { $, $$, esc, ICONS } = T;
+  const D = window.DATA;
+  const SECTION_ICONS = { morning: 'sun', evening: 'moon', prayer: 'mosque', sleep: 'sleep', wakeup: 'sunrise', jawami: 'hands', ruqyah: 'shield' };
+  T.SECTION_ICONS = SECTION_ICONS;
+
+  // ---------- تقدّم الأقسام ----------
+  function secProgress(id) {
+    const sec = D.SECTIONS[id];
+    const counts = T.state.day.counts[id] || {};
+    let done = 0;
+    sec.items.forEach(it => { if ((counts[it.id] || 0) >= it.count) done++; });
+    return { done, total: sec.items.length, complete: done === sec.items.length };
+  }
+  T.secProgress = secProgress;
+
+  function streak() {
+    const set = new Set(T.state.doneDays);
+    let n = 0;
+    const d = new Date();
+    if (!set.has(T.dateKey(d))) d.setDate(d.getDate() - 1);
+    while (set.has(T.dateKey(d))) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+
+  /** اقتراح حسب الوقت */
+  function suggestion() {
+    const t = T.dayTimes(), c = T.nowMin();
+    let id = null, why = '';
+    if (c >= t[0] && c < t[2]) { id = 'morning'; why = 'وقت أذكار الصباح'; }
+    else if (c >= t[3] && c < t[5] + 60) { id = 'evening'; why = 'وقت أذكار المساء'; }
+    else if (c >= t[5] + 60 || c < t[0]) { id = 'sleep'; why = 'قبل النوم'; }
+    if (!id) return null;
+    const p = secProgress(id);
+    if (p.complete) return null;
+    return { id, why, p };
+  }
+
+  function banners() {
+    const out = [];
+    const now = new Date();
+    const mk = T.makruh(now);
+    if (mk) out.push({ warn: true, text: mk });
+    const h = T.hijri(now);
+    if ([13, 14, 15].includes(h.day)) out.push({ text: 'اليوم من الأيام البيض، يُستحب صيامها. رواه أبو داود (2449) وصححه الألباني' });
+    if (h.month === 1 && h.day === 10) out.push({ text: 'يوم عاشوراء: صيامه يكفّر السنة التي قبله. رواه مسلم (1162)' });
+    if (h.month === 12 && h.day === 9) out.push({ text: 'يوم عرفة: صيامه لغير الحاج يكفّر سنتين. رواه مسلم (1162)' });
+    const dow = now.getDay();
+    if (dow === 5) {
+      const t = T.dayTimes(now), c = T.nowMin(now);
+      out.push({ text: 'يوم الجمعة: سورة الكهف، والإكثار من الصلاة على النبي ﷺ' });
+      if (c >= t[3] && c < t[4]) out.push({ text: 'آخر ساعة من يوم الجمعة بعد العصر تُرجى فيها الإجابة. رواه أبو داود (1048)' });
+    }
+    if ((dow === 0 || dow === 3) && T.nowMin(now) >= T.dayTimes(now)[4]) {
+      out.push({ text: 'غداً ' + (dow === 0 ? 'الاثنين' : 'الخميس') + '، يُستحب صيامه. رواه الترمذي (747)' });
+    }
+    return out;
+  }
+
+  const ARCH = '<svg class="arch" viewBox="0 0 200 240" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 240V110C20 55 60 20 100 8c40 12 80 47 80 102v130"/><path d="M50 240V120c0-36 22-62 50-74 28 12 50 38 50 74v120"/><path d="M80 240v-90c0-16 9-28 20-34 11 6 20 18 20 34v90"/></svg>';
+
+  T.register('home', {
+    title: 'طمأنينة',
+    sub: () => (window.PRAYER_DATA || {}).region || '',
+    render() {
+      const sug = suggestion();
+      const st = streak();
+      const daily = ['morning', 'evening', 'prayer', 'sleep', 'wakeup'];
+      const tile = (id, label, icon, extra) =>
+        '<button class="tile" data-go="' + id + '"><span class="ic">' + ICONS[icon] + '</span><b>' + esc(label) + '</b>' + (extra || '') + '</button>';
+      let tiles = daily.map(id => {
+        const p = secProgress(id);
+        const extra = p.complete ? '<span class="done">' + ICONS.check + '</span>' : (p.done ? '<span class="prog">' + p.done + '/' + p.total + '</span>' : '');
+        return tile('reader:' + id, D.SECTIONS[id].title, SECTION_ICONS[id], extra);
+      }).join('');
+      tiles += tile('tasbih', 'المسبحة', 'beads');
+      tiles += tile('reader:jawami', D.SECTIONS.jawami.title, 'hands');
+      tiles += tile('reader:ruqyah', D.SECTIONS.ruqyah.title, 'shield');
+      tiles += tile('duas', 'أدعية مصنّفة', 'list');
+      tiles += tile('myadhkar', 'أذكاري', 'pitcher');
+      tiles += tile('myduas', 'أدعيتي', 'heart');
+      tiles += tile('khatmah', 'ورد القرآن', 'book');
+      tiles += tile('qibla', 'القبلة', 'compass');
+      tiles += tile('hijri', 'الأيام الفاضلة', 'calendar');
+      tiles += tile('reminders', 'التذكيرات', 'bell');
+
+      return '<div class="stack">' +
+        '<section class="hero" id="hero">' + ARCH +
+          '<div class="row between" style="align-items:flex-start">' +
+            '<div><div class="lbl">الصلاة القادمة</div><div class="pname" id="hName">—</div><div class="ptime" id="hTime"></div></div>' +
+            '<div><div class="lbl" style="text-align:left">بعد</div><div class="count" id="hCount">--:--</div></div>' +
+          '</div>' +
+          '<div class="strip" id="hStrip"></div>' +
+          '<div class="dates"><span>' + esc(T.gregText()) + '</span><span>' + esc(T.hijri().text) + '</span></div>' +
+        '</section>' +
+        '<div id="banners" class="stack"></div>' +
+        (sug ? '<button class="suggest" data-go="reader:' + sug.id + '"><span class="ic" style="color:var(--gold)">' + ICONS[SECTION_ICONS[sug.id]].replace('<svg', '<svg width="30" height="30"') + '</span><span class="grow"><b>' + esc(D.SECTIONS[sug.id].title) + '</b><span>' + esc(sug.why) + (sug.p.done ? ' • أنجزت ' + sug.p.done + ' من ' + sug.p.total : '') + '</span></span></button>' : '') +
+        (st > 1 ? '<div class="banner"><span class="dot"></span><span>أتممت أذكارك ' + st + ' أيام متتالية، ثبّتك الله.</span></div>' : '') +
+        '<button class="tile wide" data-go="ghiras" style="background:var(--green-soft);border-color:transparent"><span class="ic" style="background:var(--card)">' + ICONS.sprout + '</span><span class="grow"><b>غِراس الجنة</b><br><span class="small muted">اسقِ غرستك بالتسبيح والتحميد والتهليل والتكبير</span></span></button>' +
+        '<div class="tiles">' + tiles + '</div>' +
+      '</div>';
+    },
+    mount(root) {
+      root.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-go]');
+        if (!b) return;
+        const [name, arg] = b.dataset.go.split(':');
+        if (name === 'reader') T.go('reader', { id: arg });
+        else T.go(name, {}, { push: name === 'ghiras' });
+      });
+      const bEl = $('#banners', root);
+      bEl.innerHTML = banners().map(b => '<div class="banner' + (b.warn ? ' warn' : '') + '"><span class="dot"></span><span>' + esc(b.text) + '</span></div>').join('');
+      const tick = () => {
+        const n = T.nextPrayer();
+        if (!n) return;
+        $('#hName', root).textContent = n.name;
+        $('#hTime', root).textContent = T.fmt12(n.min) + (n.dayOffset ? ' (غداً)' : '');
+        $('#hCount', root).textContent = T.countdown(n.at - new Date());
+        const times = T.dayTimes();
+        $('#hStrip', root).innerHTML = T.PRAYERS.map((k, i) =>
+          '<div class="' + (n.dayOffset === 0 && n.idx === i ? 'now' : '') + '">' + T.PRAYER_NAMES[k] + '<b>' + T.fmt12(times[i]).replace(/ [صم]$/, '') + '</b></div>'
+        ).join('');
+      };
+      tick();
+      const iv = setInterval(tick, 1000);
+      return () => clearInterval(iv);
+    }
+  });
+
+  // ---------- قارئ الأذكار ----------
+  T.register('reader', {
+    title: (p) => (D.SECTIONS[p.id] || {}).title || 'الأذكار',
+    render(p) {
+      const sec = D.SECTIONS[p.id];
+      if (!sec) return '<div class="empty">غير موجود</div>';
+      const counts = T.state.day.counts[p.id] || {};
+      const pr = secProgress(p.id);
+      const cards = sec.items.map((it) => {
+        const c = counts[it.id] || 0;
+        const done = c >= it.count;
+        return '<article class="dcard' + (done ? ' done' : '') + '" data-id="' + it.id + '">' +
+          '<div class="lbl">' + esc(it.label) + '</div>' +
+          '<div class="dhikr">' + esc(it.text) + '</div>' +
+          (it.virtue ? '<div class="source">' + esc(it.virtue) + '</div>' : '') +
+          '<div class="foot">' +
+            '<div class="row"><button class="icon-btn" data-share="' + it.id + '" aria-label="مشاركة">' + ICONS.share + '</button></div>' +
+            '<button class="counter-pill" data-tap="' + it.id + '">' + (done ? '✓' : (it.count - c) + '') + '</button>' +
+          '</div></article>';
+      }).join('');
+      return '<div class="reader-head"><div class="row between small muted"><span id="rProg">أنجزت ' + pr.done + ' من ' + pr.total + '</span>' +
+        '<button class="btn sm" id="rReset">' + ICONS.reset.replace('<svg', '<svg width="16" height="16"') + ' من جديد</button></div>' +
+        '<div class="bar" style="margin-top:8px"><i id="rBar" style="width:' + Math.round(pr.done / pr.total * 100) + '%"></i></div></div>' +
+        '<div class="stack">' + cards + '</div>' +
+        '<p class="small muted" style="text-align:center;margin-top:18px">اضغط على البطاقة أو الزر للعدّ</p>';
+    },
+    mount(root, p) {
+      const sec = D.SECTIONS[p.id];
+      if (!sec) return;
+      const counts = (T.state.day.counts[p.id] = T.state.day.counts[p.id] || {});
+      const update = () => {
+        const pr = secProgress(p.id);
+        $('#rProg', root).textContent = 'أنجزت ' + pr.done + ' من ' + pr.total;
+        $('#rBar', root).style.width = Math.round(pr.done / pr.total * 100) + '%';
+        return pr;
+      };
+      const tap = (id, card) => {
+        const it = sec.items.find(x => x.id === id);
+        if (!it) return;
+        const c = counts[id] || 0;
+        if (c >= it.count) return;
+        counts[id] = c + 1;
+        const done = counts[id] >= it.count;
+        T.save();
+        const pill = $('.counter-pill', card);
+        pill.textContent = done ? '✓' : String(it.count - counts[id]);
+        card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+        if (done) {
+          T.buzz(40);
+          card.classList.add('done');
+          const pr = update();
+          if (pr.complete) {
+            if (sec.daily && !T.state.doneDays.includes(T.state.day.date)) {
+              T.state.doneDays.push(T.state.day.date);
+              T.state.doneDays = T.state.doneDays.slice(-400);
+              T.save();
+            }
+            T.toast('تقبّل الله منك');
+          } else {
+            const next = $$('.dcard:not(.done)', root)[0];
+            if (next) setTimeout(() => next.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
+          }
+        } else {
+          T.buzz(12);
+        }
+      };
+      root.addEventListener('click', (e) => {
+        const sh = e.target.closest('[data-share]');
+        if (sh) {
+          const it = sec.items.find(x => x.id === sh.dataset.share);
+          T.shareImage(it.text, it.virtue, it.label);
+          return;
+        }
+        const card = e.target.closest('.dcard');
+        if (card) tap(card.dataset.id, card);
+      });
+      $('#rReset', root).onclick = () => T.confirm('تبدأ هذا القسم من جديد؟', 'نعم', () => {
+        T.state.day.counts[p.id] = {}; T.save(); T.refresh();
+      });
+    }
+  });
+
+  // ---------- المسبحة ----------
+  const CIRC = 2 * Math.PI * 88;
+  function tasbihText() {
+    const t = T.state.tasbih;
+    if (t.id === 'custom') return t.custom || 'ذكر مخصص';
+    const it = D.READY_ADHKAR.find(x => x.id === t.id) || D.READY_ADHKAR[0];
+    return it.text;
+  }
+
+  T.register('tasbih', {
+    title: 'المسبحة',
+    render() {
+      const t = T.state.tasbih;
+      const chips = D.READY_ADHKAR.filter(x => !x.isCustom).map(x =>
+        '<button class="chip' + (t.id === x.id ? ' on' : '') + '" data-id="' + x.id + '">' + esc(x.short) + '</button>').join('') +
+        '<button class="chip' + (t.id === 'custom' ? ' on' : '') + '" data-id="custom">ذكر مخصص</button>';
+      const targets = [33, 100, 1000];
+      return '<div class="stack">' +
+        '<div class="chips" id="tChips">' + chips + '</div>' +
+        '<div class="dhikr" style="text-align:center;min-height:2em" id="tText">' + esc(tasbihText()) + '</div>' +
+        '<div class="ring-wrap"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="none" stroke="var(--line)" stroke-width="10"/>' +
+        '<circle id="tRing" cx="100" cy="100" r="88" fill="none" stroke="var(--green)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + CIRC + '" stroke-dashoffset="' + CIRC + '" style="transition:stroke-dashoffset .25s"/></svg>' +
+        '<div class="mid"><div><div class="num" id="tNum">0</div><div class="small muted" id="tOf"></div></div></div></div>' +
+        '<div class="seg" id="tTarget">' + targets.map(n => '<button data-n="' + n + '" class="' + (t.target === n ? 'on' : '') + '">' + n + '</button>').join('') +
+        '<button data-n="0" class="' + (targets.includes(t.target) ? '' : 'on') + '">∞</button></div>' +
+        '<button class="tapzone" id="tTap">اضغط للتسبيح<small id="tToday"></small></button>' +
+        '<div class="row"><button class="btn grow" id="tUndo">' + ICONS.undo.replace('<svg', '<svg width="18" height="18"') + ' تراجع</button>' +
+        '<button class="btn grow danger" id="tReset">' + ICONS.reset.replace('<svg', '<svg width="18" height="18"') + ' تصفير</button></div>' +
+        '<p class="note small">عقد التسبيح بالأنامل هو السنة، والعدّاد وسيلة مساعدة.</p>' +
+        '</div>';
+    },
+    mount(root) {
+      const t = T.state.tasbih;
+      const draw = () => {
+        $('#tNum', root).textContent = t.count;
+        const target = t.target || 0;
+        $('#tOf', root).textContent = target ? 'من ' + target : 'بدون حد';
+        const frac = target ? (t.count % target === 0 && t.count > 0 ? 1 : (t.count % target) / target) : 0;
+        $('#tRing', root).style.strokeDashoffset = String(CIRC * (1 - frac));
+        $('#tToday', root).textContent = 'مجموع اليوم: ' + (T.state.day.tasbih || 0);
+      };
+      draw();
+      $('#tChips', root).onclick = (e) => {
+        const b = e.target.closest('[data-id]'); if (!b) return;
+        if (b.dataset.id === 'custom') {
+          T.sheet('<div class="stack"><p class="h2">ذكر مخصص</p><div class="field"><label>نص الذكر</label><textarea class="input" id="cTxt">' + esc(t.custom) + '</textarea></div>' +
+            '<p class="small muted">الأفضل الالتزام بالأذكار الثابتة عن النبي ﷺ.</p><button class="btn primary" id="cSave">حفظ</button></div>', (s) => {
+            $('#cSave', s).onclick = () => {
+              const v = $('#cTxt', s).value.trim();
+              if (!v) return;
+              t.custom = v; t.id = 'custom'; t.count = 0; T.save(); T.closeSheet(); T.refresh();
+            };
+          });
+          return;
+        }
+        t.id = b.dataset.id; t.count = 0; T.save(); T.refresh();
+      };
+      $('#tTarget', root).onclick = (e) => {
+        const b = e.target.closest('[data-n]'); if (!b) return;
+        t.target = +b.dataset.n; t.count = 0; T.save(); T.refresh();
+      };
+      $('#tTap', root).onclick = () => {
+        t.count++; T.state.day.tasbih = (T.state.day.tasbih || 0) + 1;
+        const hit = t.target && t.count % t.target === 0;
+        T.buzz(hit ? 60 : 10);
+        if (hit) T.toast('أتممت ' + t.target);
+        T.save(); draw();
+      };
+      $('#tUndo', root).onclick = () => {
+        if (t.count > 0) { t.count--; T.state.day.tasbih = Math.max(0, (T.state.day.tasbih || 0) - 1); T.save(); draw(); }
+      };
+      $('#tReset', root).onclick = () => T.confirm('تصفير العدّاد؟', 'تصفير', () => { t.count = 0; T.save(); draw(); }, true);
+    }
+  });
+})();

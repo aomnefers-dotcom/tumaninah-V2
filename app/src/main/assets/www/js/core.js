@@ -1,0 +1,362 @@
+/* طمأنينة 2 — الأساس: الحالة، الجسر مع الأندرويد، الوقت، التنقل، النوافذ */
+(function () {
+  'use strict';
+  const T = {};
+  window.T = T;
+
+  // ---------- أدوات ----------
+  T.$ = (sel, root) => (root || document).querySelector(sel);
+  T.$$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  T.esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  T.uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  T.pad = (n) => String(n).padStart(2, '0');
+  T.dateKey = (d) => { d = d || new Date(); return d.getFullYear() + '-' + T.pad(d.getMonth() + 1) + '-' + T.pad(d.getDate()); };
+  T.clone = (o) => JSON.parse(JSON.stringify(o));
+
+  // ---------- الجسر مع الأندرويد ----------
+  const hasNative = typeof window.Native !== 'undefined';
+  T.native = {
+    has: hasNative,
+    call(name, ...args) {
+      try {
+        if (hasNative && typeof window.Native[name] === 'function') return window.Native[name](...args);
+      } catch (e) { console.warn('native', name, e); }
+      return null;
+    },
+    status() {
+      const raw = this.call('status');
+      try { return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
+    }
+  };
+
+  // ---------- الحالة ----------
+  const KEY = 'tumaninah_v2_state';
+  const PRAYERS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  T.PRAYERS = PRAYERS;
+  T.PRAYER_NAMES = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
+
+  function defaults() {
+    const zero = {}; PRAYERS.forEach(k => zero[k] = 0);
+    return {
+      v: 1,
+      settings: { theme: 'auto', fontScale: 1, vibrate: true, dropSound: false, hijriOffset: 0 },
+      prayer: {
+        adhanEnabled: true, adhanStyle: 'qattami', respectSilent: true,
+        prayers: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
+        pre: T.clone(zero), offsets: T.clone(zero)
+      },
+      rem: { hourEnabled: false, halfEnabled: false, quietEnabled: true, quietStart: '23:00', quietEnd: '06:00', list: [] },
+      day: { date: T.dateKey(), counts: {}, tasbih: 0 },
+      doneDays: [],
+      tasbih: { id: 'rd1', custom: '', target: 33, count: 0 },
+      ghiras: { activeId: 'g_palm', target: 33, customTarget: 33, count: 0, palmsByDay: {}, trees: [] },
+      myAdhkar: [], myAdhkarLog: [],
+      myDuas: [],
+      khatmah: { days: 30, done: 0, start: T.dateKey() }
+    };
+  }
+
+  function merge(base, saved) {
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return base;
+    Object.keys(saved).forEach(k => {
+      const b = base[k], s = saved[k];
+      if (b && typeof b === 'object' && !Array.isArray(b) && s && typeof s === 'object' && !Array.isArray(s)) {
+        base[k] = merge(b, s);
+      } else if (s !== undefined) {
+        base[k] = s;
+      }
+    });
+    return base;
+  }
+
+  function load() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { saved = null; }
+    return merge(defaults(), saved);
+  }
+
+  T.state = load();
+  T.save = function () {
+    try { localStorage.setItem(KEY, JSON.stringify(T.state)); } catch (_) {}
+  };
+  T.resetAll = function () { T.state = defaults(); T.save(); };
+  T.exportState = () => JSON.stringify(T.state);
+  T.importState = function (text) {
+    const obj = JSON.parse(text);
+    if (!obj || typeof obj !== 'object' || !obj.settings) throw new Error('bad');
+    T.state = merge(defaults(), obj);
+    T.save();
+  };
+
+  /** تصفير عدّادات اليوم عند بداية يوم جديد */
+  T.ensureToday = function () {
+    const today = T.dateKey();
+    if (T.state.day.date !== today) {
+      T.state.day = { date: today, counts: {}, tasbih: 0 };
+      T.save();
+    }
+  };
+
+  /** إرسال إعدادات الأذان والتذكيرات للأندرويد (يعيد جدولة المنبّهات) */
+  T.syncNative = function () {
+    const p = T.state.prayer, r = T.state.rem;
+    const cfg = {
+      adhanEnabled: p.adhanEnabled, adhanStyle: p.adhanStyle, respectSilent: p.respectSilent,
+      prayers: p.prayers, pre: p.pre, offsets: p.offsets, vibrate: T.state.settings.vibrate,
+      hourEnabled: r.hourEnabled, halfEnabled: r.halfEnabled,
+      quietEnabled: r.quietEnabled, quietStart: r.quietStart, quietEnd: r.quietEnd,
+      reminders: r.list.map(x => ({ id: x.id, title: x.title, body: x.body || '', section: x.section || '', time: x.time, days: x.days, enabled: !!x.enabled }))
+    };
+    T.native.call('saveConfig', JSON.stringify(cfg));
+  };
+
+  // ---------- اهتزاز وصوت ----------
+  T.buzz = function (ms) {
+    if (!T.state.settings.vibrate) return;
+    if (T.native.has) T.native.call('vibrate', ms || 12);
+    else if (navigator.vibrate) { try { navigator.vibrate(ms || 12); } catch (_) {} }
+  };
+  let dropAudio = null;
+  T.dropSound = function () {
+    if (!T.state.settings.dropSound) return;
+    try {
+      if (!dropAudio) { dropAudio = new Audio('sounds/drop.wav'); dropAudio.volume = 0.35; }
+      const a = dropAudio.cloneNode();
+      a.volume = 0.35;
+      a.play().catch(() => {});
+    } catch (_) {}
+  };
+
+  // ---------- أوقات الصلاة ----------
+  const toMin = (s) => { const p = String(s).split(':'); return (+p[0]) * 60 + (+p[1]); };
+  /** دقائق اليوم لكل صلاة بعد التعديل */
+  T.dayTimes = function (date) {
+    date = date || new Date();
+    const months = (window.PRAYER_DATA || {}).months || {};
+    const m = months[String(date.getMonth() + 1)] || {};
+    let d = date.getDate();
+    let arr = m[String(d)];
+    while (!arr && d > 1) { d--; arr = m[String(d)]; }
+    const fallback = ['05:15', '06:40', '12:10', '15:00', '17:30', '18:50'];
+    const off = T.state.prayer.offsets || {};
+    return PRAYERS.map((k, i) => toMin((arr && arr[i]) || fallback[i]) + (Number(off[k]) || 0));
+  };
+  T.fmt12 = function (min) {
+    min = ((min % 1440) + 1440) % 1440;
+    const h24 = Math.floor(min / 60), m = min % 60;
+    let h = h24 % 12; if (h === 0) h = 12;
+    return h + ':' + T.pad(m) + ' ' + (h24 < 12 ? 'ص' : 'م');
+  };
+  T.nowMin = (d) => { d = d || new Date(); return d.getHours() * 60 + d.getMinutes(); };
+
+  /** الصلاة القادمة مع الوقت المتبقي */
+  T.nextPrayer = function (now) {
+    now = now || new Date();
+    for (let off = 0; off < 3; off++) {
+      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off);
+      const times = T.dayTimes(day);
+      for (let i = 0; i < 6; i++) {
+        const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, times[i], 0, 0);
+        if (at > now) return { key: PRAYERS[i], idx: i, name: T.PRAYER_NAMES[PRAYERS[i]], at, min: times[i], dayOffset: off };
+      }
+    }
+    return null;
+  };
+  T.countdown = function (ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return (h > 0 ? h + ':' : '') + T.pad(m) + ':' + T.pad(sec);
+  };
+
+  /** أوقات النهي عن النافلة (تقريبية) */
+  T.makruh = function (now) {
+    now = now || new Date();
+    const t = T.dayTimes(now), c = T.nowMin(now);
+    if (c >= t[1] && c <= t[1] + 15) return 'وقت نهي: بعد الشروق حتى ترتفع الشمس قيد رمح (قرابة ربع ساعة)';
+    if (c >= t[2] - 10 && c < t[2]) return 'وقت نهي: قُبيل الظهر عند استواء الشمس';
+    if (c >= t[4] - 15 && c < t[4]) return 'وقت نهي: قُبيل غروب الشمس';
+    return '';
+  };
+
+  // ---------- التاريخ الهجري ----------
+  T.hijri = function (date) {
+    date = new Date((date || new Date()).getTime() + (Number(T.state.settings.hijriOffset) || 0) * 86400000);
+    try {
+      const cal = 'islamic-umalqura';
+      const text = new Intl.DateTimeFormat('ar-u-ca-' + cal + '-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+      const parts = new Intl.DateTimeFormat('en-u-ca-' + cal, { day: 'numeric', month: 'numeric' }).formatToParts(date);
+      const day = +((parts.find(p => p.type === 'day') || {}).value || 1);
+      const month = +((parts.find(p => p.type === 'month') || {}).value || 1);
+      return { text: text.replace(' هـ', '') + ' هـ', day, month };
+    } catch (_) {
+      return { text: '', day: 0, month: 0 };
+    }
+  };
+  T.gregText = (d) => {
+    try { return new Intl.DateTimeFormat('ar-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }).format(d || new Date()); }
+    catch (_) { return T.dateKey(d); }
+  };
+
+  // ---------- التنقل ----------
+  const screens = {};
+  T.screens = screens;
+  T.register = (name, def) => { screens[name] = def; };
+  const ROOTS = ['home', 'prayer', 'ghiras', 'settings'];
+  let stack = [{ name: 'home', params: {} }];
+  let cleanup = null;
+
+  T.current = () => stack[stack.length - 1];
+  T.go = function (name, params, opts) {
+    if (!screens[name]) return;
+    if (ROOTS.includes(name) && !(opts && opts.push)) stack = [{ name, params: params || {} }];
+    else stack.push({ name, params: params || {} });
+    render();
+  };
+  T.back = function () {
+    if (closeSheet()) return true;
+    if (stack.length > 1) { stack.pop(); render(); return true; }
+    if (T.current().name !== 'home') { stack = [{ name: 'home', params: {} }]; render(); return true; }
+    return false;
+  };
+  T.refresh = () => render(true);
+
+  const ICONS = {
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'
+  };
+  T.ICONS = ICONS;
+
+  function render(keepScroll) {
+    T.ensureToday();
+    if (cleanup) { try { cleanup(); } catch (_) {} cleanup = null; }
+    const cur = T.current();
+    const def = screens[cur.name];
+    const top = T.$('#top'), screen = T.$('#screen'), tabbar = T.$('#tabbar');
+    const isRoot = stack.length === 1 && ROOTS.includes(cur.name);
+    const title = typeof def.title === 'function' ? def.title(cur.params) : def.title;
+    const sub = def.sub ? (typeof def.sub === 'function' ? def.sub(cur.params) : def.sub) : '';
+    top.innerHTML =
+      (isRoot ? '' : '<button class="icon-btn" id="backBtn" aria-label="رجوع">' + ICONS.back + '</button>') +
+      '<h1>' + T.esc(title) + (sub ? '<span class="sub">' + T.esc(sub) + '</span>' : '') + '</h1>' +
+      '<div id="topActions" class="row"></div>';
+    if (!isRoot) T.$('#backBtn').onclick = () => T.back();
+    const y = window.scrollY;
+    screen.innerHTML = def.render(cur.params);
+    tabbar.classList.toggle('hide', !!def.hideTabs);
+    T.$$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === stack[0].name));
+    const ret = def.mount ? def.mount(screen, cur.params) : null;
+    if (typeof ret === 'function') cleanup = ret;
+    window.scrollTo(0, keepScroll ? y : 0);
+  }
+
+  // ---------- نوافذ منبثقة ----------
+  let sheetEl = null;
+  function closeSheet() {
+    if (!sheetEl) return false;
+    sheetEl.remove(); sheetEl = null;
+    return true;
+  }
+  T.closeSheet = closeSheet;
+  /** نافذة من الأسفل. body = HTML، و mount تربط الأحداث */
+  T.sheet = function (html, mount) {
+    closeSheet();
+    sheetEl = document.createElement('div');
+    sheetEl.className = 'sheet-back';
+    sheetEl.innerHTML = '<div class="sheet" role="dialog"><div class="grab"></div>' + html + '</div>';
+    sheetEl.addEventListener('click', (e) => { if (e.target === sheetEl) closeSheet(); });
+    document.body.appendChild(sheetEl);
+    if (mount) mount(sheetEl.querySelector('.sheet'));
+  };
+  /** سؤال تأكيد بدل confirm() */
+  T.confirm = function (text, okText, onOk, danger) {
+    T.sheet(
+      '<div class="stack"><p class="h2" style="line-height:1.6">' + T.esc(text) + '</p>' +
+      '<div class="row"><button class="btn grow ' + (danger ? 'danger' : 'primary') + '" id="cOk">' + T.esc(okText || 'نعم') + '</button>' +
+      '<button class="btn grow" id="cNo">إلغاء</button></div></div>',
+      (s) => {
+        T.$('#cOk', s).onclick = () => { closeSheet(); onOk && onOk(); };
+        T.$('#cNo', s).onclick = closeSheet;
+      }
+    );
+  };
+
+  let toastTimer = null;
+  T.toast = function (text) {
+    let el = T.$('.toast');
+    if (el) el.remove();
+    el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = text;
+    document.body.appendChild(el);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.remove(), 2400);
+  };
+
+  // ---------- المظهر ----------
+  T.applyTheme = function () {
+    const s = T.state.settings;
+    const dark = s.theme === 'dark' || (s.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.style.setProperty('--scale', String(s.fontScale || 1));
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || (dark ? '#101614' : '#F3EFE6');
+    T.native.call('setBars', bg, !dark);
+  };
+
+  // ---------- مشاركة ----------
+  T.shareText = function (text) {
+    if (T.native.has) { T.native.call('shareText', text); return; }
+    if (navigator.share) { navigator.share({ text }).catch(() => {}); return; }
+    T.copy(text);
+  };
+  T.copy = function (text) {
+    if (T.native.has) T.native.call('copyText', text);
+    else if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+    T.toast('تم النسخ');
+  };
+
+  /** صورة للمشاركة: نص الذكر ومصدره بخط أميري */
+  T.shareImage = async function (text, source, title) {
+    const plain = [title, text, source, 'تطبيق طمأنينة'].filter(Boolean).join('\n\n');
+    try {
+      await Promise.all([document.fonts.load('400 40px Amiri'), document.fonts.load('700 30px Plex')]);
+    } catch (_) {}
+    const W = 1080, pad = 90;
+    const c = document.createElement('canvas');
+    const ctx = c.getContext('2d');
+    const wrap = (str, font, maxW) => {
+      ctx.font = font;
+      const out = [];
+      String(str).split('\n').forEach(par => {
+        let line = '';
+        par.split(' ').forEach(w => {
+          const t = line ? line + ' ' + w : w;
+          if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+        });
+        out.push(line);
+      });
+      return out;
+    };
+    const fBody = '400 52px Amiri', fSrc = '400 30px Plex', fTitle = '700 34px Plex';
+    const bodyLines = wrap(text, fBody, W - pad * 2);
+    const srcLines = source ? wrap(source, fSrc, W - pad * 2) : [];
+    const H = Math.max(1080, 260 + bodyLines.length * 98 + srcLines.length * 50 + 200);
+    c.width = W; c.height = H;
+    ctx.fillStyle = '#F3EFE6'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#C9A15A'; ctx.lineWidth = 3;
+    ctx.strokeRect(40, 40, W - 80, H - 80);
+    ctx.direction = 'rtl'; ctx.textAlign = 'center';
+    let y = 150;
+    if (title) { ctx.font = fTitle; ctx.fillStyle = '#1F5A4A'; ctx.fillText(title, W / 2, y); y += 90; }
+    ctx.font = fBody; ctx.fillStyle = '#1E2A25';
+    bodyLines.forEach(l => { ctx.fillText(l, W / 2, y); y += 98; });
+    y += 20;
+    ctx.font = fSrc; ctx.fillStyle = '#66706A';
+    srcLines.forEach(l => { ctx.fillText(l, W / 2, y); y += 50; });
+    ctx.font = '700 30px Plex'; ctx.fillStyle = '#1F5A4A';
+    ctx.fillText('طمأنينة', W / 2, H - 90);
+    const data = c.toDataURL('image/png');
+    if (T.native.has) T.native.call('shareImage', data, plain);
+    else T.shareText(plain);
+  };
+})();

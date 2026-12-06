@@ -1,0 +1,398 @@
+/* أوقات الصلاة، القبلة، الأيام الفاضلة، الأدعية، أدعيتي، ورد القرآن، التذكيرات، الإعدادات */
+(function () {
+  'use strict';
+  const { $, $$, esc, ICONS } = T;
+  const D = window.DATA;
+  const ic = (name, size) => ICONS[name].replace('<svg', '<svg width="' + (size || 18) + '" height="' + (size || 18) + '"');
+  const sw = (id, on) => '<button class="switch' + (on ? ' on' : '') + '" id="' + id + '" role="switch" aria-checked="' + !!on + '"></button>';
+
+  // ---------- أوقات الصلاة ----------
+  let dayShift = 0;
+  T.register('prayer', {
+    title: 'أوقات الصلاة',
+    sub: () => (window.PRAYER_DATA || {}).region || '',
+    render() {
+      const P = T.state.prayer;
+      const day = new Date(); day.setDate(day.getDate() + dayShift);
+      const times = T.dayTimes(day);
+      const next = T.nextPrayer();
+      const preOpts = [0, 5, 10, 15, 20, 30];
+      const rows = T.PRAYERS.map((k, i) => {
+        const isNext = dayShift === 0 && next && next.dayOffset === 0 && next.idx === i;
+        const on = P.adhanEnabled && P.prayers[k];
+        return '<div class="item' + (isNext ? ' next' : '') + '">' +
+          '<span class="pn">' + T.PRAYER_NAMES[k] + '</span><span class="pt">' + T.fmt12(times[i]) + '</span>' +
+          (k === 'sunrise' ? '' :
+            '<select class="mini-sel" data-pre="' + k + '" aria-label="تنبيه قبل الأذان">' + preOpts.map(n => '<option value="' + n + '"' + (P.pre[k] === n ? ' selected' : '') + '>' + (n ? 'قبل ' + n + ' د' : 'بدون تنبيه') + '</option>').join('') + '</select>') +
+          '<button class="bell' + (on ? ' on' : '') + '" data-bell="' + k + '" aria-label="الأذان">' + (on ? ICONS.bell : ICONS.bellOff) + '</button>' +
+          '</div>';
+      }).join('');
+      const label = dayShift === 0 ? 'اليوم' : dayShift === 1 ? 'غداً' : dayShift === -1 ? 'أمس' : T.dateKey(day);
+      return '<div class="stack">' +
+        '<div class="row between"><button class="btn sm" id="dPrev">السابق</button><b>' + esc(label) + ' • ' + esc(T.gregText(day)) + '</b><button class="btn sm" id="dNext">التالي</button></div>' +
+        '<div class="card list ptable">' + rows + '</div>' +
+        '<div id="health"></div>' +
+        '<p class="sec-title">الأذان</p>' +
+        '<div class="card list">' +
+          '<div class="item"><span class="grow">تشغيل الأذان</span>' + sw('aOn', P.adhanEnabled) + '</div>' +
+          '<div class="item"><span class="grow">صوت الأذان</span><div class="seg" id="aStyle" style="width:190px"><button data-s="qattami" class="' + (P.adhanStyle === 'qattami' ? 'on' : '') + '">القطامي</button><button data-s="madinah" class="' + (P.adhanStyle === 'madinah' ? 'on' : '') + '">المدينة</button></div></div>' +
+          '<div class="item"><span class="grow">احترام الوضع الصامت<br><span class="small muted">إذا الموبايل صامت: إشعار واهتزاز بدون صوت</span></span>' + sw('aSilent', P.respectSilent) + '</div>' +
+          '<div class="item"><button class="btn sm soft" id="aPlay">' + ic('play') + ' استماع</button><button class="btn sm" id="aStop">' + ic('stop') + ' إيقاف</button><span class="grow"></span><button class="btn sm" id="aTest">تجربة بعد 10 ثوانٍ</button></div>' +
+        '</div>' +
+        '<details class="card"><summary class="h2" style="cursor:pointer">تعديل الأوقات بالدقائق</summary>' +
+          '<p class="small muted">إذا أذان جامعك يختلف عن الجدول، عدّل كل صلاة بالدقائق.</p><div class="list">' +
+          T.PRAYERS.map(k => '<div class="item"><span class="grow">' + T.PRAYER_NAMES[k] + '</span><button class="btn sm" data-off="' + k + '" data-d="-1">−</button><b style="width:44px;text-align:center" id="off_' + k + '">' + (P.offsets[k] > 0 ? '+' : '') + P.offsets[k] + '</b><button class="btn sm" data-off="' + k + '" data-d="1">+</button></div>').join('') +
+        '</div></details>' +
+        '</div>';
+    },
+    mount(root) {
+      const P = T.state.prayer;
+      const changed = (refresh) => { T.save(); T.syncNative(); if (refresh) T.refresh(); };
+      $('#dPrev', root).onclick = () => { dayShift--; T.refresh(); };
+      $('#dNext', root).onclick = () => { dayShift++; T.refresh(); };
+      root.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-bell]');
+        if (b) {
+          const k = b.dataset.bell;
+          if (!P.adhanEnabled) { P.adhanEnabled = true; P.prayers[k] = true; }
+          else P.prayers[k] = !P.prayers[k];
+          changed(true); return;
+        }
+        const o = e.target.closest('[data-off]');
+        if (o) {
+          const k = o.dataset.off;
+          P.offsets[k] = Math.max(-60, Math.min(60, (P.offsets[k] || 0) + (+o.dataset.d)));
+          $('#off_' + k, root).textContent = (P.offsets[k] > 0 ? '+' : '') + P.offsets[k];
+          T.save(); clearTimeout(o._t); o._t = setTimeout(() => { T.syncNative(); }, 500);
+          const times = T.dayTimes(new Date(Date.now() + dayShift * 86400000));
+          $$('.ptable .pt', root)[T.PRAYERS.indexOf(k)].textContent = T.fmt12(times[T.PRAYERS.indexOf(k)]);
+        }
+      });
+      root.addEventListener('change', (e) => {
+        const s = e.target.closest('[data-pre]');
+        if (s) { P.pre[s.dataset.pre] = +s.value; changed(false); T.toast(+s.value ? 'سيصلك تنبيه قبل الأذان بـ ' + s.value + ' دقيقة' : 'أُلغي التنبيه'); }
+      });
+      $('#aOn', root).onclick = () => { P.adhanEnabled = !P.adhanEnabled; changed(true); };
+      $('#aSilent', root).onclick = () => { P.respectSilent = !P.respectSilent; changed(true); };
+      $('#aStyle', root).onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { P.adhanStyle = b.dataset.s; changed(true); } };
+      $('#aPlay', root).onclick = () => { if (!T.native.has) return T.toast('يشتغل داخل التطبيق فقط'); T.native.call('preview', 'adhan_' + P.adhanStyle); };
+      $('#aStop', root).onclick = () => T.native.call('stopSound');
+      $('#aTest', root).onclick = () => {
+        if (!T.native.has) return T.toast('يشتغل داخل التطبيق فقط');
+        T.native.call('testAlarm', 10);
+        T.toast('سيؤذّن بعد 10 ثوانٍ. جرّب تطفي الشاشة');
+      };
+      T.renderHealth($('#health', root));
+      return () => { dayShift = 0; };
+    }
+  });
+
+  /** بطاقة صحة التنبيهات: الإشعارات، المنبّهات الدقيقة، البطارية */
+  T.renderHealth = function (el, always) {
+    if (!el) return;
+    const st = T.native.status();
+    if (!st) { el.innerHTML = always ? '<div class="note small">إعدادات الإشعارات تظهر داخل التطبيق على الموبايل.</div>' : ''; return; }
+    const allOk = st.notifications && st.exact && st.battery;
+    if (allOk && !always) { el.innerHTML = ''; return; }
+    const row = (ok, title, hint, id) => '<div class="item"><span class="ok-dot' + (ok ? ' ok' : '') + '"></span><span class="grow">' + title + '<br><span class="small muted">' + hint + '</span></span>' +
+      (ok ? '<span class="small muted">مفعّل</span>' : '<button class="btn sm primary" id="' + id + '">تفعيل</button>') + '</div>';
+    const maker = String(st.maker || '').toLowerCase();
+    const tip = /xiaomi|redmi|poco/.test(maker)
+      ? 'بأجهزة شاومي: من إعدادات التطبيق فعّل «التشغيل التلقائي» (Autostart)، وخلي «توفير البطارية» على «بلا قيود».'
+      : /samsung/.test(maker) ? 'بأجهزة سامسونج: من إعدادات البطارية، لا تحط التطبيق ضمن «التطبيقات النائمة».'
+      : /huawei|honor/.test(maker) ? 'بأجهزة هواوي: من «تشغيل التطبيقات» خلي التطبيق «إدارة يدوية» وفعّل كل الخيارات.' : '';
+    el.innerHTML = '<p class="sec-title">حتى يوصلك الأذان بوقته</p><div class="card list">' +
+      row(st.notifications, 'الإشعارات', 'حتى يظهر إشعار الأذان', 'hN') +
+      row(st.exact, 'المنبّهات الدقيقة', 'حتى يؤذّن بالدقيقة', 'hE') +
+      row(st.battery, 'استثناء من توفير البطارية', 'أهم شي: بدونه ممكن يتأخر الأذان أو ما يطلع', 'hB') +
+      (tip ? '<div class="item small">' + esc(tip) + '<button class="btn sm" id="hApp" style="flex:none">الإعدادات</button></div>' : '') +
+      '</div>';
+    const on = (id, fn) => { const b = $('#' + id, el); if (b) b.onclick = fn; };
+    on('hN', () => T.native.call('askNotifications'));
+    on('hE', () => T.native.call('openExactAlarm'));
+    on('hB', () => T.native.call('askBattery'));
+    on('hApp', () => T.native.call('openAppSettings'));
+  };
+
+  // ---------- القبلة ----------
+  function qiblaBearing(lat, lng) {
+    const r = Math.PI / 180, kLat = 21.4225 * r, kLng = 39.8262 * r;
+    const la = lat * r, dl = kLng - lng * r;
+    const y = Math.sin(dl), x = Math.cos(la) * Math.tan(kLat) - Math.sin(la) * Math.cos(dl);
+    return (Math.atan2(y, x) / r + 360) % 360;
+  }
+  T.register('qibla', {
+    title: 'اتجاه القبلة',
+    render() {
+      const pd = window.PRAYER_DATA || {};
+      const b = Math.round(qiblaBearing(pd.lat || 35.8, pd.lng || 43.29));
+      const ticks = Array.from({ length: 72 }, (_, i) => {
+        const long = i % 18 === 0;
+        return '<line x1="150" y1="' + (long ? 18 : 24) + '" x2="150" y2="34" stroke="var(--muted)" stroke-width="' + (long ? 2.5 : 1) + '" transform="rotate(' + (i * 5) + ' 150 150)"/>';
+      }).join('');
+      return '<div class="stack" style="text-align:center">' +
+        '<div class="compass"><svg viewBox="0 0 300 300">' +
+          '<g class="dial" id="qDial"><circle cx="150" cy="150" r="138" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>' + ticks +
+            '<text x="150" y="58" text-anchor="middle" font-size="18" font-weight="700" fill="var(--danger)">ش</text>' +
+            '<g transform="rotate(' + b + ' 150 150)"><path d="M150 44l10 22h-20z" fill="var(--gold)"/><rect x="138" y="62" width="24" height="22" rx="3" fill="var(--ink)"/><rect x="138" y="68" width="24" height="3" fill="var(--gold)"/>' +
+            '<line x1="150" y1="150" x2="150" y2="92" stroke="var(--gold)" stroke-width="4" stroke-linecap="round"/></g>' +
+            '<circle cx="150" cy="150" r="7" fill="var(--green)"/></g>' +
+          '<path d="M150 4l9 16h-18z" fill="var(--green)"/></svg></div>' +
+        '<div class="h2">القبلة على زاوية ' + b + '° من الشمال</div>' +
+        '<p class="small muted" id="qMsg">ضع الموبايل بشكل مسطّح، ولفّ حتى تصير الكعبة تحت السهم الأخضر.</p>' +
+        '<p class="note small">الزاوية محسوبة لمنطقة ' + esc(pd.region || '') + '. ابتعد عن الحديد والأجهزة حتى تكون البوصلة أدق.</p>' +
+        '</div>';
+    },
+    mount(root) {
+      const dial = $('#qDial', root);
+      let got = false;
+      const onO = (e) => {
+        let heading = null;
+        if (typeof e.webkitCompassHeading === 'number') heading = e.webkitCompassHeading;
+        else if (e.absolute && typeof e.alpha === 'number') heading = 360 - e.alpha;
+        if (heading == null) return;
+        got = true;
+        dial.style.transform = 'rotate(' + (-heading) + 'deg)';
+      };
+      const evName = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+      window.addEventListener(evName, onO);
+      const t = setTimeout(() => { if (!got) $('#qMsg', root).textContent = 'ما گدرنا نقرأ البوصلة بهذا الجهاز. استخدم الزاوية أعلاه مع بوصلة أخرى.'; }, 3000);
+      return () => { window.removeEventListener(evName, onO); clearTimeout(t); };
+    }
+  });
+
+  // ---------- الأيام الفاضلة ----------
+  T.register('hijri', {
+    title: 'الأيام الفاضلة',
+    render() {
+      const h = T.hijri();
+      const card = (title, lines) => '<div class="card stack" style="gap:8px"><b>' + title + '</b>' + lines.map(l => '<div class="small" style="line-height:1.8"><b style="color:var(--green)">' + l[0] + ':</b> ' + esc(l[1]) + '<br><span class="muted">' + esc(l[2]) + '</span></div>').join('') + '</div>';
+      return '<div class="stack">' +
+        '<div class="card"><div class="small muted">التاريخ الهجري (تقريبي)</div><div class="h2" style="font-size:22px">' + esc(h.text) + '</div>' +
+        '<div class="small muted">ممكن يختلف يوماً حسب رؤية الهلال، وتگدر تعدّله من الإعدادات.</div></div>' +
+        card('الصيام', [
+          ['أيام البيض', '13 و14 و15 من كل شهر هجري', 'رواه أبو داود (2449) وصححه الألباني'],
+          ['الاثنين والخميس', '«تُعرض الأعمال يوم الاثنين والخميس، فأحب أن يُعرض عملي وأنا صائم»', 'رواه الترمذي (747) وصححه الألباني'],
+          ['عاشوراء (10 محرم)', 'صيامه يكفّر السنة التي قبله', 'رواه مسلم (1162)'],
+          ['عرفة (9 ذي الحجة)', 'صيامه لغير الحاج يكفّر السنة التي قبله والتي بعده', 'رواه مسلم (1162)']
+        ]) +
+        card('يوم الجمعة', [
+          ['سورة الكهف', '«مَن قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين»', 'رواه الحاكم وصححه الألباني في صحيح الجامع (6470)'],
+          ['الصلاة على النبي ﷺ', '«أكثروا عليّ من الصلاة يوم الجمعة وليلة الجمعة»', 'رواه البيهقي وحسّنه الألباني في صحيح الجامع (1209)'],
+          ['ساعة الإجابة', 'آخر ساعة بعد العصر', 'رواه أبو داود (1048) والنسائي (1389) وصححه الألباني']
+        ]) +
+        '</div>';
+    }
+  });
+
+  // ---------- الأدعية المصنفة ----------
+  let duaCat = null;
+  T.register('duas', {
+    title: 'أدعية مصنّفة',
+    render() {
+      const keys = Object.keys(D.CATEGORIZED_DUAS);
+      if (!duaCat || !D.CATEGORIZED_DUAS[duaCat]) duaCat = keys[0];
+      const cat = D.CATEGORIZED_DUAS[duaCat];
+      return '<div class="stack"><div class="chips" id="dc">' + keys.map(k => '<button class="chip' + (k === duaCat ? ' on' : '') + '" data-k="' + k + '">' + esc(D.CATEGORIZED_DUAS[k].title) + '</button>').join('') + '</div>' +
+        cat.items.map((it, i) => '<article class="dcard"><div class="lbl">' + esc(it.label) + '</div><div class="dhikr">' + esc(it.text) + '</div><div class="source">' + esc(it.source) + '</div>' +
+          '<div class="foot"><button class="btn sm" data-copy="' + i + '">' + ic('copy', 16) + ' نسخ</button><button class="btn sm soft" data-share="' + i + '">' + ic('share', 16) + ' مشاركة</button></div></article>').join('') +
+        '</div>';
+    },
+    mount(root) {
+      root.addEventListener('click', (e) => {
+        const c = e.target.closest('[data-k]');
+        if (c) { duaCat = c.dataset.k; T.refresh(); return; }
+        const cat = D.CATEGORIZED_DUAS[duaCat];
+        const cp = e.target.closest('[data-copy]');
+        if (cp) { const it = cat.items[+cp.dataset.copy]; T.copy(it.text + '\n\n' + it.source); return; }
+        const sh = e.target.closest('[data-share]');
+        if (sh) { const it = cat.items[+sh.dataset.share]; T.shareImage(it.text, it.source, it.label); }
+      });
+    }
+  });
+
+  // ---------- أدعيتي ----------
+  function duaSheet(index) {
+    const d = index != null ? T.state.myDuas[index] : null;
+    T.sheet('<div class="stack"><p class="h2">' + (d ? 'تعديل الدعاء' : 'دعاء جديد') + '</p>' +
+      '<div class="field"><label>عنوان (اختياري)</label><input class="input" id="mT" value="' + esc(d ? d.title : '') + '"></div>' +
+      '<div class="field"><label>الدعاء</label><textarea class="input" id="mX">' + esc(d ? d.text : '') + '</textarea></div>' +
+      '<button class="btn primary" id="mS">حفظ</button>' + (d ? '<button class="btn danger" id="mD">' + ic('trash') + ' حذف</button>' : '') + '</div>', (s) => {
+      $('#mS', s).onclick = () => {
+        const text = $('#mX', s).value.trim(); if (!text) return T.toast('اكتب الدعاء');
+        const title = $('#mT', s).value.trim();
+        if (d) { d.text = text; d.title = title; } else T.state.myDuas.push({ id: T.uid(), title, text });
+        T.save(); T.closeSheet(); T.refresh();
+      };
+      const del = $('#mD', s);
+      if (del) del.onclick = () => T.confirm('تحذف هذا الدعاء؟', 'حذف', () => { T.state.myDuas.splice(index, 1); T.save(); T.refresh(); }, true);
+    });
+  }
+  T.register('myduas', {
+    title: 'أدعيتي',
+    render() {
+      const list = T.state.myDuas;
+      return '<div class="stack"><button class="btn primary block" id="mAdd">' + ic('plus', 20) + ' دعاء جديد</button>' +
+        (list.length ? list.map((d, i) => '<article class="dcard">' + (d.title ? '<div class="lbl">' + esc(d.title) + '</div>' : '') + '<div class="dhikr">' + esc(d.text) + '</div>' +
+          '<div class="foot"><button class="btn sm" data-edit="' + i + '">' + ic('edit', 16) + ' تعديل</button><button class="btn sm soft" data-share="' + i + '">' + ic('share', 16) + ' مشاركة</button></div></article>').join('')
+          : '<div class="empty">اكتب الأدعية اللي تحب تدعو بيها، حتى تكون قدامك دائماً.</div>') + '</div>';
+    },
+    mount(root) {
+      $('#mAdd', root).onclick = () => duaSheet(null);
+      root.addEventListener('click', (e) => {
+        const ed = e.target.closest('[data-edit]'); if (ed) return duaSheet(+ed.dataset.edit);
+        const sh = e.target.closest('[data-share]');
+        if (sh) { const d = T.state.myDuas[+sh.dataset.share]; T.shareText((d.title ? d.title + '\n' : '') + d.text); }
+      });
+    }
+  });
+
+  // ---------- ورد القرآن ----------
+  T.register('khatmah', {
+    title: 'ورد القرآن',
+    render() {
+      const k = T.state.khatmah;
+      const days = k.days || 30;
+      const pct = Math.min(100, Math.round((k.done / days) * 100));
+      const per = 30 / days;
+      const idx = Math.min(days, k.done + 1);
+      const f = (n) => (Math.round(n * 10) / 10).toString();
+      const from = (idx - 1) * per + 1, to = Math.min(30, idx * per);
+      const finished = k.done >= days;
+      return '<div class="stack">' +
+        '<div class="card stack"><div class="row between"><b>مدة الختمة</b><span class="small muted">' + f(per) + ' جزء يومياً</span></div>' +
+        '<div class="seg" id="kDays">' + [7, 10, 15, 20, 30, 60].map(n => '<button data-n="' + n + '" class="' + (days === n ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
+        '<div class="small muted">يوم</div></div>' +
+        '<div class="card stack"><div class="row between"><b>' + (finished ? 'أتممت الختمة بحمد الله' : 'ورد اليوم ' + idx + ' من ' + days) + '</b><span class="badge">' + pct + '%</span></div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        (finished ? '' : '<div class="h2" style="font-size:20px">من الجزء ' + f(from) + ' إلى نهاية الجزء ' + f(to) + '</div>') +
+        '<button class="btn primary" id="kDone"' + (finished ? ' disabled' : '') + '>' + ic('check') + ' أتممت ورد اليوم</button>' +
+        '<button class="btn" id="kReset">' + ic('reset') + ' ختمة جديدة</button></div>' +
+        '</div>';
+    },
+    mount(root) {
+      const k = T.state.khatmah;
+      $('#kDays', root).onclick = (e) => {
+        const b = e.target.closest('[data-n]'); if (!b) return;
+        k.days = +b.dataset.n; k.done = Math.min(k.done, k.days); T.save(); T.refresh();
+      };
+      $('#kDone', root).onclick = () => { if (k.done < k.days) { k.done++; T.save(); T.buzz(50); T.toast('بارك الله في وردك'); T.refresh(); } };
+      $('#kReset', root).onclick = () => T.confirm('تبدأ ختمة جديدة؟', 'نعم', () => { k.done = 0; k.start = T.dateKey(); T.save(); T.refresh(); });
+    }
+  });
+
+  // ---------- التذكيرات ----------
+  const DAYS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+  const SECTION_OPTS = [['', 'الرئيسية'], ['morning', 'أذكار الصباح'], ['evening', 'أذكار المساء'], ['prayer', 'أذكار بعد الصلاة'], ['sleep', 'أذكار النوم'], ['wakeup', 'أذكار الاستيقاظ'], ['ghiras', 'غِراس الجنة'], ['tasbih', 'المسبحة'], ['khatmah', 'ورد القرآن'], ['myadhkar', 'أذكاري']];
+  function remSheet(index) {
+    const r = index != null ? T.state.rem.list[index] : { title: '', body: '', time: '07:00', days: [0, 1, 2, 3, 4, 5, 6], section: '', enabled: true };
+    const days = r.days.slice();
+    T.sheet('<div class="stack"><p class="h2">' + (index != null ? 'تعديل التذكير' : 'تذكير جديد') + '</p>' +
+      '<div class="field"><label>العنوان</label><input class="input" id="rT" value="' + esc(r.title) + '" placeholder="مثلاً: أذكار الصباح"></div>' +
+      '<div class="field"><label>الوقت</label><input class="input" id="rTime" type="time" value="' + esc(r.time) + '"></div>' +
+      '<div class="field"><label>الأيام</label><div class="days" id="rDays">' + DAYS.map((n, i) => '<button data-d="' + i + '" class="' + (days.includes(i) ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div>' +
+      '<div class="field"><label>عند الضغط على الإشعار افتح</label><select class="input" id="rSec">' + SECTION_OPTS.map(o => '<option value="' + o[0] + '"' + (r.section === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>نص الإشعار (اختياري)</label><input class="input" id="rB" value="' + esc(r.body || '') + '" placeholder="ألا بذكر الله تطمئن القلوب"></div>' +
+      '<button class="btn primary" id="rS">حفظ</button>' + (index != null ? '<button class="btn danger" id="rDel">' + ic('trash') + ' حذف</button>' : '') + '</div>', (s) => {
+      $('#rDays', s).onclick = (e) => {
+        const b = e.target.closest('[data-d]'); if (!b) return;
+        const d = +b.dataset.d, i = days.indexOf(d);
+        if (i >= 0) days.splice(i, 1); else days.push(d);
+        b.classList.toggle('on');
+      };
+      $('#rS', s).onclick = () => {
+        const sec = $('#rSec', s).value;
+        const title = $('#rT', s).value.trim() || (SECTION_OPTS.find(o => o[0] === sec) || [0, 'تذكير بالذكر'])[1];
+        const item = { id: r.id || T.uid(), title, body: $('#rB', s).value.trim(), time: $('#rTime', s).value || '07:00', days: days.length ? days.sort() : [0, 1, 2, 3, 4, 5, 6], section: sec, enabled: true };
+        if (index != null) T.state.rem.list[index] = item; else T.state.rem.list.push(item);
+        T.save(); T.syncNative(); T.closeSheet(); T.refresh();
+      };
+      const del = $('#rDel', s);
+      if (del) del.onclick = () => T.confirm('تحذف هذا التذكير؟', 'حذف', () => { T.state.rem.list.splice(index, 1); T.save(); T.syncNative(); T.refresh(); }, true);
+    });
+  }
+  T.register('reminders', {
+    title: 'التذكيرات',
+    render() {
+      const R = T.state.rem;
+      const list = R.list.map((r, i) => '<div class="item"><button class="grow" data-edit="' + i + '" style="border:0;background:none;text-align:right;padding:0"><b>' + esc(r.title) + '</b><br><span class="small muted">' +
+        esc(T.fmt12((+r.time.split(':')[0]) * 60 + (+r.time.split(':')[1]))) + ' • ' + (r.days.length === 7 ? 'كل يوم' : r.days.map(d => DAYS[d]).join('، ')) + '</span></button>' + sw('rs_' + i, r.enabled) + '</div>').join('');
+      return '<div class="stack">' +
+        '<p class="sec-title">أذكار صوتية خلال اليوم</p><div class="card list">' +
+          '<div class="item"><span class="grow">«أستغفر الله» رأس كل ساعة</span><button class="icon-btn" id="pHour" aria-label="استماع">' + ICONS.play + '</button>' + sw('hOn', R.hourEnabled) + '</div>' +
+          '<div class="item"><span class="grow">الصلاة على النبي ﷺ نص كل ساعة</span><button class="icon-btn" id="pHalf" aria-label="استماع">' + ICONS.play + '</button>' + sw('fOn', R.halfEnabled) + '</div>' +
+          '<div class="item"><span class="grow">وقت الهدوء (بدون أذكار صوتية)</span>' + sw('qOn', R.quietEnabled) + '</div>' +
+          (R.quietEnabled ? '<div class="item"><span class="small muted">من</span><input class="input" type="time" id="qS" value="' + esc(R.quietStart) + '" style="width:130px"><span class="small muted">إلى</span><input class="input" type="time" id="qE" value="' + esc(R.quietEnd) + '" style="width:130px"></div>' : '') +
+        '</div>' +
+        '<p class="sec-title">تذكيراتك</p>' +
+        (R.list.length ? '<div class="card list">' + list + '</div>' : '<div class="empty">ما عندك تذكيرات بعد</div>') +
+        '<button class="btn primary block" id="rAdd">' + ic('plus', 20) + ' تذكير جديد</button>' +
+        '</div>';
+    },
+    mount(root) {
+      const R = T.state.rem;
+      const ch = (ref) => { T.save(); T.syncNative(); if (ref) T.refresh(); };
+      $('#hOn', root).onclick = () => { R.hourEnabled = !R.hourEnabled; ch(true); };
+      $('#fOn', root).onclick = () => { R.halfEnabled = !R.halfEnabled; ch(true); };
+      $('#qOn', root).onclick = () => { R.quietEnabled = !R.quietEnabled; ch(true); };
+      const qS = $('#qS', root), qE = $('#qE', root);
+      if (qS) qS.onchange = () => { R.quietStart = qS.value || '23:00'; ch(false); };
+      if (qE) qE.onchange = () => { R.quietEnd = qE.value || '06:00'; ch(false); };
+      $('#pHour', root).onclick = () => T.native.has ? T.native.call('preview', 'dhikr_hour_istighfar') : T.toast('يشتغل داخل التطبيق فقط');
+      $('#pHalf', root).onclick = () => T.native.has ? T.native.call('preview', 'dhikr_half_salat') : T.toast('يشتغل داخل التطبيق فقط');
+      $('#rAdd', root).onclick = () => remSheet(null);
+      root.addEventListener('click', (e) => {
+        const ed = e.target.closest('[data-edit]'); if (ed) return remSheet(+ed.dataset.edit);
+        const s = e.target.closest('[id^="rs_"]');
+        if (s) { const i = +s.id.slice(3); R.list[i].enabled = !R.list[i].enabled; ch(true); }
+      });
+    }
+  });
+
+  // ---------- الإعدادات ----------
+  T.register('settings', {
+    title: 'الإعدادات',
+    render() {
+      const S = T.state.settings;
+      const st = T.native.status();
+      const seg = (id, opts, cur) => '<div class="seg" id="' + id + '">' + opts.map(o => '<button data-v="' + o[0] + '" class="' + (String(cur) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div>';
+      return '<div class="stack">' +
+        '<p class="sec-title">المظهر</p><div class="card stack">' +
+          '<div class="field"><label>الألوان</label>' + seg('sTheme', [['auto', 'حسب الجهاز'], ['light', 'فاتح'], ['dark', 'ليلي']], S.theme) + '</div>' +
+          '<div class="field"><label>حجم خط الأذكار</label>' + seg('sFont', [[0.9, 'صغير'], [1, 'متوسط'], [1.15, 'كبير'], [1.3, 'أكبر']], S.fontScale) + '</div>' +
+          '<div class="dhikr" style="text-align:center">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</div>' +
+        '</div>' +
+        '<p class="sec-title">العدّاد</p><div class="card list">' +
+          '<div class="item"><span class="grow">اهتزاز خفيف مع كل ذكر</span>' + sw('sVib', S.vibrate) + '</div>' +
+          '<div class="item"><span class="grow">صوت قطرة الماء</span>' + sw('sDrop', S.dropSound) + '</div>' +
+        '</div>' +
+        '<p class="note small">عقد التسبيح بالأنامل هو السنة، والعدّاد وسيلة مساعدة.</p>' +
+        '<p class="sec-title">التاريخ الهجري</p><div class="card stack"><div class="small muted">إذا التاريخ يختلف عن رؤية الهلال عندكم، عدّله:</div>' +
+          seg('sHijri', [[-2, '−2'], [-1, '−1'], [0, '0'], [1, '+1'], [2, '+2']], S.hijriOffset) + '<div class="small" id="hijriNow">' + esc(T.hijri().text) + '</div></div>' +
+        '<div id="health"></div>' +
+        '<p class="sec-title">النسخ الاحتياطي</p><div class="card stack">' +
+          '<div class="small muted">انسخ بياناتك (أذكارك، بستانك، أدعيتك، الإعدادات) واحفظها بمكان آمن، وترجّعها بأي وقت.</div>' +
+          '<div class="row"><button class="btn grow" id="bOut">' + ic('copy') + ' نسخ البيانات</button><button class="btn grow" id="bIn">استرجاع</button></div></div>' +
+        '<p class="small muted" style="text-align:center;margin-top:20px">طمأنينة ' + esc(st && st.version ? st.version : '2') + '<br>' + esc((window.PRAYER_DATA || {}).region || '') + '</p>' +
+        '</div>';
+    },
+    mount(root) {
+      const S = T.state.settings;
+      const segOn = (id, fn) => { $('#' + id, root).onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) fn(b.dataset.v); }; };
+      segOn('sTheme', (v) => { S.theme = v; T.save(); T.applyTheme(); T.refresh(); });
+      segOn('sFont', (v) => { S.fontScale = +v; T.save(); T.applyTheme(); T.refresh(); });
+      segOn('sHijri', (v) => { S.hijriOffset = +v; T.save(); T.refresh(); });
+      $('#sVib', root).onclick = () => { S.vibrate = !S.vibrate; T.save(); T.syncNative(); T.refresh(); };
+      $('#sDrop', root).onclick = () => { S.dropSound = !S.dropSound; T.save(); T.refresh(); if (S.dropSound) T.dropSound(); };
+      T.renderHealth($('#health', root), true);
+      $('#bOut', root).onclick = () => T.copy(T.exportState());
+      $('#bIn', root).onclick = () => T.sheet('<div class="stack"><p class="h2">استرجاع البيانات</p><p class="small muted">الصق النص اللي نسخته سابقاً. البيانات الحالية راح تتبدّل.</p>' +
+        '<textarea class="input" id="bTxt" style="min-height:140px;direction:ltr"></textarea><button class="btn primary" id="bGo">استرجاع</button></div>', (s) => {
+        $('#bGo', s).onclick = () => {
+          try { T.importState($('#bTxt', s).value.trim()); T.closeSheet(); T.applyTheme(); T.syncNative(); T.toast('تم الاسترجاع'); T.refresh(); }
+          catch (_) { T.toast('النص غير صحيح'); }
+        };
+      });
+    }
+  });
+})();
