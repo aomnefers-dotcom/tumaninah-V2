@@ -385,3 +385,4 @@ body.notabs .mclock{margin:-4px -14px -84px}
 .btn.mic svg{width:24px;height:24px}
 .btn.mic.on{background:var(--danger);border-color:var(--danger);animation:pulse 1.6s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(164,73,61,.15)}}
+#pkSurah[hidden],#pkPage[hidden]{display:none}
