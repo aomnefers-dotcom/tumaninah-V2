@@ -31,7 +31,7 @@
   };
 
   // شريط التبويب
-  const tabs = [['home', 'الرئيسية', 'home'], ['prayer', 'الصلاة', 'clock'], ['calendar', 'التقويم', 'calendar'], ['ghiras', 'غِراس', 'sprout'], ['settings', 'الإعدادات', 'gear']];
+  const tabs = [['home', 'الرئيسية', 'home'], ['prayer', 'الصلاة', 'clock'], ['calendar', 'التقويم', 'calendar'], ['quran', 'القرآن', 'book'], ['ghiras', 'غِراس', 'sprout'], ['settings', 'الإعدادات', 'gear']];
   const bar = document.getElementById('tabbar');
   bar.innerHTML = tabs.map(t => '<button data-tab="' + t[0] + '">' + T.ICONS[t[2]] + '<span>' + t[1] + '</span></button>').join('');
   bar.addEventListener('click', (e) => {

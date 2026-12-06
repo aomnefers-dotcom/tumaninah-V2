@@ -1,22 +1,35 @@
-/* المصحف: السور والأجزاء، القراءة، وتفسير ابن كثير والطبري والبغوي */
+/* القرآن: مصحف بصفحات المصحف المدني (604)، الختمة بعلامة «وصلت هنا»، والتفسير */
 (function () {
   'use strict';
   const { $, $$, esc, ICONS } = T;
   const ic = (name, size) => ICONS[name].replace('<svg', '<svg width="' + (size || 18) + '" height="' + (size || 18) + '"');
+  const TOTAL = 604;
+  const AR = (n) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 
   const TAFSIRS = [
-    { id: 'ibnkathir', slug: 'ar-tafsir-ibn-kathir', name: 'ابن كثير' },
-    { id: 'tabari', slug: 'ar-tafsir-al-tabari', name: 'الطبري' },
-    { id: 'baghawi', slug: 'ar-tafsir-al-baghawi', name: 'البغوي' }
+    { id: 'ibnkathir', slug: 'ar-tafsir-ibn-kathir', name: 'ابن كثير', sub: 'ت 774 هـ' },
+    { id: 'tabari', slug: 'ar-tafsir-al-tabari', name: 'الطبري', sub: 'ت 310 هـ' },
+    { id: 'baghawi', slug: 'ar-tafsir-al-baghawi', name: 'البغوي', sub: 'ت 516 هـ' }
   ];
   const tafsirUrls = (slug, s, a) => [
     'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/' + slug + '/' + s + '/' + a + '.json',
     'https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir/' + slug + '/' + s + '/' + a + '.json'
   ];
 
-  const Q = () => T.state.quran || (T.state.quran = { mark: null, tafsir: 'ibnkathir', view: 'surah' });
+  /** حالة القرآن: الصفحة اللي وصلها، خطة الختمة، التفسير المختار */
+  const Q = () => {
+    const q = T.state.quran || (T.state.quran = {});
+    if (q.page == null) q.page = 0;
+    if (!q.days) q.days = 30;
+    if (!q.start) q.start = T.dateKey();
+    if (q.done == null) q.done = 0;
+    if (!q.tafsir) q.tafsir = 'ibnkathir';
+    if (!q.tScale) q.tScale = 1;
+    if (q.notes == null) q.notes = false;
+    return q;
+  };
 
-  // ---------- تحميل نص القرآن عند الحاجة فقط (حتى يبقى التطبيق سريع) ----------
+  // ---------- تحميل نص القرآن عند الحاجة ----------
   let loading = false;
   function ensureQuran() {
     if (window.QURAN) return true;
@@ -30,119 +43,238 @@
     }
     return false;
   }
+  T.ensureQuran = ensureQuran;
   const LOADING = '<div class="empty">جاري فتح المصحف…</div>';
   const meta = (s) => window.QURAN.meta[s - 1]; // [الاسم، عدد الآيات، م/د، الصفحة، الجزء]
   const ayahText = (s, a) => window.QURAN.s[s - 1][a - 1];
-  const juzOf = (s, a) => {
+  const cmp = (s1, a1, s2, a2) => (s1 - s2) || (a1 - a2);
+  /** رقم صفحة آية */
+  function pageOf(s, a) {
+    const P = window.QURAN.pg;
+    let lo = 0, hi = P.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (cmp(P[mid][0], P[mid][1], s, a) <= 0) lo = mid; else hi = mid - 1;
+    }
+    return lo + 1;
+  }
+  T.quranPageOf = pageOf;
+  function juzOf(s, a) {
     const J = window.QURAN.juz; let j = 1;
-    for (let i = 0; i < J.length; i++) { if (J[i][0] < s || (J[i][0] === s && J[i][1] <= a)) j = i + 1; }
+    for (let i = 0; i < J.length; i++) if (cmp(J[i][0], J[i][1], s, a) <= 0) j = i + 1;
     return j;
-  };
-  T.quranJuzStart = (j) => window.QURAN ? window.QURAN.juz[Math.max(0, Math.min(29, j - 1))] : [1, 1];
+  }
+  /** آيات الصفحة: [[سورة، آية], ...] */
+  function pageAyahs(p) {
+    const P = window.QURAN.pg;
+    const [s0, a0] = P[p - 1];
+    const end = p < TOTAL ? P[p] : [115, 1];
+    const out = [];
+    let s = s0, a = a0;
+    while (cmp(s, a, end[0], end[1]) < 0) {
+      out.push([s, a]);
+      a++;
+      if (a > meta(s)[1]) { s++; a = 1; }
+    }
+    return out;
+  }
 
-  // ---------- قائمة السور والأجزاء ----------
+  // ---------- الختمة ----------
+  function khatmahInfo() {
+    const q = Q();
+    const perDay = Math.ceil(TOTAL / q.days);
+    const from = Math.min(TOTAL, q.page + 1), to = Math.min(TOTAL, q.page + perDay);
+    return { perDay, from, to, pct: Math.round((q.page / TOTAL) * 100), finished: q.page >= TOTAL };
+  }
+  function markPage(p) {
+    const q = Q();
+    q.page = p; T.save(); T.buzz(40);
+    if (p >= TOTAL) {
+      T.confirm('ما شاء الله، أتممت الختمة. تبدأ ختمة جديدة؟', 'ختمة جديدة', () => {
+        q.done = (q.done || 0) + 1; q.page = 0; q.start = T.dateKey(); T.save(); T.refresh();
+      });
+    } else T.toast('حُفظ: وصلت صفحة ' + p);
+  }
+
+  // ---------- تبويب القرآن ----------
   T.register('quran', {
-    title: 'المصحف',
+    title: 'القرآن الكريم',
     render(params) {
       if (!ensureQuran()) return LOADING;
       const q = Q();
-      const view = params.view || q.view || 'surah';
-      const mark = q.mark;
-      const cont = mark ? '<button class="suggest" id="qCont"><span class="ic" style="color:var(--gold)">' + ic('book', 28) + '</span><span class="grow"><b>متابعة القراءة</b><span>سورة ' + esc(meta(mark.s)[0]) + '، الآية ' + mark.a + '</span></span></button>' : '';
+      if (q.mark && !q.page) { q.page = pageOf(q.mark.s, q.mark.a); delete q.mark; T.save(); }
+      const k = khatmahInfo();
+      const view = params.view || 'surah';
+      const lastName = q.page ? meta(window.QURAN.pg[q.page - 1][0])[0] : '';
+      const khatmah = '<section class="ramadan" style="text-align:right">' +
+        '<div class="row between"><div><div class="small" style="opacity:.85">ختمتي' + (q.done ? ' • أتممت ' + q.done + ' ختمة' : '') + '</div>' +
+        '<div class="h2" style="color:inherit;font-size:22px">' + (q.page ? 'وصلت صفحة ' + q.page : 'ما بديت بعد') + '</div>' +
+        (q.page ? '<div class="small" style="opacity:.85">سورة ' + esc(lastName) + ' • الجزء ' + juzOf(...window.QURAN.pg[q.page - 1]) + '</div>' : '') + '</div>' +
+        '<div class="big" style="font-size:40px">' + k.pct + '%</div></div>' +
+        '<div class="bar" style="margin:12px 0;background:rgba(255,255,255,.18)"><i style="width:' + k.pct + '%;background:#E7C989"></i></div>' +
+        (k.finished ? '' : '<div class="small" style="opacity:.9">ورد اليوم: من صفحة ' + k.from + ' إلى ' + k.to + ' (' + (k.to - k.from + 1) + ' صفحات)</div>') +
+        '<button class="btn block" id="kGo" style="margin-top:12px;background:#E7C989;border-color:#E7C989;color:#1B2B24;font-weight:700">' + ic('book') + (q.page ? ' متابعة من صفحة ' + q.page : ' ابدأ القراءة') + '</button>' +
+        '</section>';
       let list;
       if (view === 'juz') {
         list = window.QURAN.juz.map((st, i) =>
-          '<button class="surah-row" data-s="' + st[0] + '" data-a="' + st[1] + '"><span class="n">' + (i + 1) + '</span><span class="grow"><b>الجزء ' + (i + 1) + '</b><br><span class="small muted">من سورة ' + esc(meta(st[0])[0]) + '، الآية ' + st[1] + '</span></span></button>').join('');
+          '<button class="surah-row" data-p="' + pageOf(st[0], st[1]) + '"><span class="n">' + (i + 1) + '</span><span class="grow"><b>الجزء ' + (i + 1) + '</b><br><span class="small muted">سورة ' + esc(meta(st[0])[0]) + '، الآية ' + st[1] + '</span></span><span class="small muted">ص ' + pageOf(st[0], st[1]) + '</span></button>').join('');
       } else {
         list = window.QURAN.meta.map((m, i) =>
-          '<button class="surah-row" data-s="' + (i + 1) + '" data-name="' + esc(m[0]) + '"><span class="n">' + (i + 1) + '</span><span class="grow"><b>' + esc(m[0]) + '</b><br><span class="small muted">' + (m[2] === 'م' ? 'مكية' : 'مدنية') + ' • ' + m[1] + ' آية • الجزء ' + m[4] + '</span></span></button>').join('');
+          '<button class="surah-row" data-p="' + m[3] + '" data-name="' + esc(m[0]) + '" data-n="' + (i + 1) + '"><span class="n">' + (i + 1) + '</span><span class="grow"><b>' + esc(m[0]) + '</b><br><span class="small muted">' + (m[2] === 'م' ? 'مكية' : 'مدنية') + ' • ' + m[1] + ' آية</span></span><span class="small muted">ص ' + m[3] + '</span></button>').join('');
       }
-      return '<div class="stack">' + cont +
+      return '<div class="stack">' + khatmah +
+        '<div class="card stack" style="gap:10px"><div class="row between"><b>مدة الختمة بالأيام</b><span class="small muted">' + k.perDay + ' صفحة يومياً</span></div>' +
+          '<div class="seg" id="kDays">' + [7, 10, 15, 20, 30, 60].map(n => '<button data-n="' + n + '" class="' + (q.days === n ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
+          '<div class="row"><input class="input grow" id="pgIn" type="number" inputmode="numeric" min="1" max="604" placeholder="اذهب إلى صفحة (1 - 604)"><button class="btn primary" id="pgGo">اذهب</button></div>' +
+        '</div>' +
         '<div class="seg" id="qView"><button data-v="surah" class="' + (view === 'surah' ? 'on' : '') + '">السور</button><button data-v="juz" class="' + (view === 'juz' ? 'on' : '') + '">الأجزاء</button></div>' +
         (view === 'surah' ? '<input class="input" id="qSearch" placeholder="ابحث عن سورة" autocomplete="off">' : '') +
-        '<div class="card" style="padding:4px 14px" id="qList">' + list + '</div></div>';
+        '<div class="card" style="padding:4px 14px" id="qList">' + list + '</div>' +
+        (q.page ? '<button class="btn danger" id="kReset">' + ic('reset') + ' ختمة جديدة من البداية</button>' : '') +
+        '</div>';
     },
     mount(root, params) {
       if (!window.QURAN) return;
       const q = Q();
-      const c = $('#qCont', root);
-      if (c) c.onclick = () => T.go('surah', { s: q.mark.s, a: q.mark.a });
-      $('#qView', root).onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { params.view = q.view = b.dataset.v; T.save(); T.refresh(); } };
-      $('#qList', root).onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) T.go('surah', { s: +b.dataset.s, a: +(b.dataset.a || 0) }); };
+      $('#kGo', root).onclick = () => T.go('mushaf', { page: Math.max(1, Math.min(TOTAL, q.page || 1)) });
+      $('#kDays', root).onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { q.days = +b.dataset.n; T.save(); T.refresh(); } };
+      $('#pgGo', root).onclick = () => {
+        const n = parseInt($('#pgIn', root).value, 10);
+        if (n >= 1 && n <= TOTAL) T.go('mushaf', { page: n }); else T.toast('اكتب رقم من 1 إلى 604');
+      };
+      $('#qView', root).onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { params.view = b.dataset.v; T.refresh(); } };
+      $('#qList', root).onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) T.go('mushaf', { page: +b.dataset.p }); };
       const sIn = $('#qSearch', root);
       if (sIn) sIn.oninput = () => {
         const norm = (t) => t.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/^ال/, '');
-        const v = norm(sIn.value.trim());
-        $$('.surah-row', root).forEach(r => { r.style.display = !v || norm(r.dataset.name).includes(v) || r.dataset.s === sIn.value.trim() ? '' : 'none'; });
+        const raw = sIn.value.trim(), v = norm(raw);
+        $$('.surah-row', root).forEach(r => { r.style.display = !v || norm(r.dataset.name).includes(v) || r.dataset.n === raw ? '' : 'none'; });
       };
+      const rs = $('#kReset', root);
+      if (rs) rs.onclick = () => T.confirm('تبدأ ختمة جديدة من الصفحة الأولى؟', 'نعم', () => { q.page = 0; q.start = T.dateKey(); T.save(); T.refresh(); });
     }
   });
+  // الشاشة القديمة تحوّل للتبويب الجديد
+  T.register('khatmah', { title: 'القرآن الكريم', render: () => '', mount() { setTimeout(() => T.go('quran'), 0); } });
 
-  // ---------- قراءة سورة ----------
-  T.register('surah', {
-    title: (p) => window.QURAN ? 'سورة ' + meta(p.s)[0] : 'المصحف',
-    sub: (p) => window.QURAN ? (meta(p.s)[2] === 'م' ? 'مكية' : 'مدنية') + ' • ' + meta(p.s)[1] + ' آية' : '',
+  // ---------- صفحة المصحف ----------
+  function pageHtml(p) {
+    const ay = pageAyahs(p);
+    const [fs, fa] = ay[0];
+    const q = Q();
+    let html = '', open = false;
+    const closeP = () => { if (open) { html += '</div>'; open = false; } };
+    ay.forEach(([s, a]) => {
+      if (a === 1) {
+        closeP();
+        html += '<div class="sh"><span>سورة ' + esc(meta(s)[0]) + '</span></div>';
+        if (s !== 1 && s !== 9) html += '<div class="bs">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>';
+      }
+      if (!open) { html += '<div class="mt">'; open = true; }
+      html += '<span class="ay" data-s="' + s + '" data-a="' + a + '">' + esc(ayahText(s, a)) + '</span><span class="end">۝' + AR(a) + '</span> ';
+    });
+    closeP();
+    const reached = q.page === p;
+    return '<div class="mhead"><span>' + esc(meta(fs)[0]) + '</span><span>الجزء ' + AR(juzOf(fs, fa)) + '</span></div>' +
+      '<div class="mbody">' + html + '</div>' +
+      '<div class="mfoot">' + (reached ? '<span class="reached">' + ic('star', 13) + ' وصلت هنا</span>' : '') + '<span>' + AR(p) + '</span></div>';
+  }
+
+  /** نكبّر الخط لأقصى حد يخلي الصفحة تملأ الإطار بدون ما تطلع منه */
+  function fit(pageEl) {
+    const body = pageEl.querySelector('.mbody');
+    if (!body) return;
+    let lo = 12, hi = 28;
+    for (let i = 0; i < 9; i++) {
+      const mid = (lo + hi) / 2;
+      body.style.fontSize = mid + 'px';
+      if (body.scrollHeight <= body.clientHeight + 1) lo = mid; else hi = mid;
+    }
+    body.style.fontSize = Math.floor(lo * 10) / 10 + 'px';
+  }
+
+  T.register('mushaf', {
+    title: (p) => window.QURAN ? 'سورة ' + meta(window.QURAN.pg[(p.page || 1) - 1][0])[0] : 'المصحف',
+    sub: (p) => 'صفحة ' + (p.page || 1) + ' من 604',
+    hideTabs: true,
     render(p) {
       if (!ensureQuran()) return LOADING;
-      const s = p.s, m = meta(s), q = Q();
-      const ayahs = window.QURAN.s[s - 1].map((t, i) => {
-        const a = i + 1;
-        const isMark = q.mark && q.mark.s === s && q.mark.a === a;
-        return '<span class="ay' + (isMark ? ' mark' : '') + '" data-a="' + a + '">' + esc(t) + ' <span class="num">' + a + '</span></span> ';
-      }).join('');
-      return '<div class="stack">' +
-        '<div class="surah-head"><b>سورة ' + esc(m[0]) + '</b><span class="small muted">الجزء ' + m[4] + ' • الصفحة ' + m[3] + '</span></div>' +
-        (s !== 1 && s !== 9 ? '<div class="basmala">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>' : '') +
-        '<div class="quran" id="qText">' + ayahs + '</div>' +
-        '<p class="small muted" style="text-align:center">اضغط على أي آية للتفسير أو لحفظ مكان القراءة</p>' +
-        '<div class="row">' +
-          (s > 1 ? '<button class="btn grow" id="sPrev">سورة ' + esc(meta(s - 1)[0]) + '</button>' : '') +
-          (s < 114 ? '<button class="btn grow soft" id="sNext">سورة ' + esc(meta(s + 1)[0]) + '</button>' : '') +
-        '</div></div>';
+      p.page = Math.max(1, Math.min(TOTAL, p.page || 1));
+      const q = Q();
+      return '<div class="mwrap" id="mw"><div class="mpage" id="mp">' + pageHtml(p.page) + '</div></div>' +
+        '<div class="mbar">' +
+          '<button class="btn sm" id="mPrev"' + (p.page <= 1 ? ' disabled' : '') + '>السابقة</button>' +
+          '<button class="btn sm ' + (q.page === p.page ? 'soft' : 'primary') + '" id="mMark">' + ic('star', 16) + (q.page === p.page ? ' محفوظة' : ' وصلت هنا') + '</button>' +
+          '<button class="btn sm" id="mNext"' + (p.page >= TOTAL ? ' disabled' : '') + '>التالية</button>' +
+        '</div>';
     },
     mount(root, p) {
       if (!window.QURAN) return;
-      const s = p.s;
-      const target = p.a ? $('.ay[data-a="' + p.a + '"]', root) : null;
-      if (target) setTimeout(() => {
-        target.scrollIntoView({ block: 'center' });
-        target.classList.add('sel'); setTimeout(() => target.classList.remove('sel'), 1800);
-      }, 60);
-      p.a = 0; // بعد أول عرض ما نرجع نقفز
-      const pv = $('#sPrev', root), nx = $('#sNext', root);
-      if (pv) pv.onclick = () => T.go('surah', { s: s - 1 });
-      if (nx) nx.onclick = () => T.go('surah', { s: s + 1 });
-      $('#qText', root).onclick = (e) => {
+      const wrap = $('#mw', root), page = $('#mp', root);
+      requestAnimationFrame(() => fit(page));
+      const goTo = (n, dir) => {
+        if (n < 1 || n > TOTAL) return;
+        page.style.transition = 'transform .18s ease-in, opacity .18s';
+        page.style.transform = 'translateX(' + (dir > 0 ? 40 : -40) + 'px)';
+        page.style.opacity = '0';
+        setTimeout(() => { p.page = n; T.refresh(); }, 170);
+      };
+      $('#mPrev', root).onclick = () => goTo(p.page - 1, -1);
+      $('#mNext', root).onclick = () => goTo(p.page + 1, 1);
+      $('#mMark', root).onclick = () => { markPage(p.page); T.refresh(); };
+
+      // السحب: مثل المصحف الورقي، تسحب لليمين للصفحة التالية
+      let x0 = null, y0 = 0, dx = 0;
+      wrap.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; page.style.transition = 'none'; }, { passive: true });
+      wrap.addEventListener('touchmove', (e) => {
+        if (x0 == null) return;
+        dx = e.touches[0].clientX - x0;
+        if (Math.abs(e.touches[0].clientY - y0) > Math.abs(dx)) return;
+        page.style.transform = 'translateX(' + dx * 0.6 + 'px)';
+      }, { passive: true });
+      wrap.addEventListener('touchend', () => {
+        if (x0 == null) return;
+        x0 = null;
+        if (dx > 60 && p.page < TOTAL) goTo(p.page + 1, 1);
+        else if (dx < -60 && p.page > 1) goTo(p.page - 1, -1);
+        else { page.style.transition = 'transform .2s'; page.style.transform = ''; }
+      });
+
+      page.addEventListener('click', (e) => {
+        if (Math.abs(dx) > 10) return;
         const el = e.target.closest('.ay'); if (!el) return;
-        const a = +el.dataset.a;
+        const s = +el.dataset.s, a = +el.dataset.a;
         $$('.ay.sel', root).forEach(x => x.classList.remove('sel'));
-        el.classList.add('sel');
+        $$('.ay[data-s="' + s + '"][data-a="' + a + '"]', root).forEach(x => x.classList.add('sel'));
         const text = ayahText(s, a);
-        T.sheet('<div class="stack"><div class="small muted">سورة ' + esc(meta(s)[0]) + '، الآية ' + a + '</div>' +
+        T.sheet('<div class="stack"><div class="small muted">سورة ' + esc(meta(s)[0]) + '، الآية ' + a + ' • صفحة ' + p.page + '</div>' +
           '<div class="quran" style="font-size:22px;line-height:2;text-align:center">' + esc(text) + '</div>' +
           '<button class="btn primary" id="aTaf">' + ic('book') + ' التفسير</button>' +
-          '<button class="btn soft" id="aMark">' + ic('star') + ' حفظ مكان القراءة هنا</button>' +
+          '<button class="btn soft" id="aMark">' + ic('star') + ' وصلت هنا (صفحة ' + p.page + ')</button>' +
           '<div class="row"><button class="btn grow" id="aCopy">' + ic('copy') + ' نسخ</button><button class="btn grow" id="aShare">' + ic('share') + ' مشاركة</button></div></div>', (sh) => {
-          const ref = '﴿' + text + '﴾ [' + meta(s)[0] + ': ' + a + ']';
           $('#aTaf', sh).onclick = () => { T.closeSheet(); T.go('tafsir', { s, a }); };
-          $('#aMark', sh).onclick = () => {
-            Q().mark = { s, a }; T.save(); T.closeSheet();
-            $$('.ay.mark', root).forEach(x => x.classList.remove('mark')); el.classList.add('mark');
-            T.toast('حُفظ مكان القراءة');
-          };
-          $('#aCopy', sh).onclick = () => { T.copy(ref); T.closeSheet(); };
+          $('#aMark', sh).onclick = () => { T.closeSheet(); markPage(p.page); T.refresh(); };
+          $('#aCopy', sh).onclick = () => { T.copy('﴿' + text + '﴾ [' + meta(s)[0] + ': ' + a + ']'); T.closeSheet(); };
           $('#aShare', sh).onclick = () => { T.closeSheet(); T.shareImage('﴿' + text + '﴾', 'سورة ' + meta(s)[0] + '، الآية ' + a, ''); };
         });
-      };
+      });
+      const onResize = () => fit(page);
+      window.addEventListener('resize', onResize);
+      return () => window.removeEventListener('resize', onResize);
     }
   });
 
   // ---------- التفسير ----------
-  function formatTafsir(raw) {
-    let h = esc(raw);
-    h = h.replace(/\[\[([\s\S]*?)\]\]/g, '<span class="fn">[$1]</span>');
-    h = h.replace(/﴿([^﴾]{1,600})﴾/g, '<span class="q">﴿$1﴾</span>');
-    return h;
+  function formatTafsir(raw, notes) {
+    const paras = String(raw).trim().split(/\n\s*\n|\n/).map(s => s.trim()).filter(Boolean);
+    return paras.map(par => {
+      let h = esc(par);
+      h = h.replace(/\[\[([\s\S]*?)\]\]/g, notes ? '<span class="fn">($1)</span>' : '');
+      h = h.replace(/﴿([^﴾]{1,800})﴾/g, '<span class="q">﴿$1﴾</span>');
+      if (!h.trim()) return '';
+      return '<p>' + h + '</p>';
+    }).join('');
   }
 
   T.register('tafsir', {
@@ -153,44 +285,55 @@
       const q = Q();
       const cur = TAFSIRS.find(t => t.id === q.tafsir) || TAFSIRS[0];
       const total = meta(p.s)[1];
+      const skel = '<div class="skel"></div><div class="skel"></div><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div>';
       return '<div class="stack">' +
-        '<div class="card"><div class="quran" style="font-size:22px;line-height:2.1;text-align:center">' + esc(ayahText(p.s, p.a)) + ' <span class="num">' + p.a + '</span></div></div>' +
-        '<div class="seg" id="tSel">' + TAFSIRS.map(t => '<button data-t="' + t.id + '" class="' + (t.id === cur.id ? 'on' : '') + '">' + t.name + '</button>').join('') + '</div>' +
-        '<div class="card"><div class="tafsir" id="tBody"><div class="empty">جاري تحميل تفسير ' + cur.name + '…</div></div></div>' +
-        '<div class="row">' +
-          (p.a > 1 ? '<button class="btn grow" id="tPrev">الآية ' + (p.a - 1) + '</button>' : '') +
-          (p.a < total ? '<button class="btn grow soft" id="tNext">الآية ' + (p.a + 1) + '</button>' : '') +
+        '<div class="aframe"><div class="abadge">' + esc(meta(p.s)[0]) + ' • ' + AR(p.a) + '</div>' +
+          '<div class="quran" style="font-size:calc(23px * var(--scale));line-height:2.1;text-align:center">' + esc(ayahText(p.s, p.a)) + '</div></div>' +
+        '<div class="tsel" id="tSel">' + TAFSIRS.map(t => '<button data-t="' + t.id + '" class="' + (t.id === cur.id ? 'on' : '') + '"><b>' + t.name + '</b><span>' + t.sub + '</span></button>').join('') + '</div>' +
+        '<div class="ttools"><button class="btn sm" id="tSmall" aria-label="تصغير الخط">أ−</button><button class="btn sm" id="tBig" aria-label="تكبير الخط">أ+</button>' +
+          '<button class="btn sm' + (q.notes ? ' soft' : '') + '" id="tNotes">' + (q.notes ? 'إخفاء الحواشي' : 'إظهار الحواشي') + '</button>' +
+          '<span class="grow"></span><button class="btn sm" id="tCopy">' + ic('copy', 16) + '</button></div>' +
+        '<article class="tbody" id="tBody" style="--ts:' + q.tScale + '">' + skel + '</article>' +
+        '<div class="tnav">' +
+          (p.a > 1 ? '<button class="btn sm" id="tPrev">الآية ' + (p.a - 1) + '</button>' : '<span></span>') +
+          '<button class="btn sm soft" id="tPage">' + ic('book', 16) + ' المصحف</button>' +
+          (p.a < total ? '<button class="btn sm" id="tNext">الآية ' + (p.a + 1) + '</button>' : '<span></span>') +
         '</div>' +
-        '<p class="small muted" style="text-align:center">التفسير يتحمّل من النت أول مرة، وبعدها يبقى محفوظ ويفتح بدون نت.</p>' +
+        '<p class="small muted" style="text-align:center">يتحمّل من النت أول مرة، وبعدها يبقى محفوظ ويفتح بدون نت.</p>' +
         '</div>';
     },
     mount(root, p) {
       if (!window.QURAN) return;
       const q = Q();
       const cur = TAFSIRS.find(t => t.id === q.tafsir) || TAFSIRS[0];
-      let alive = true;
+      let alive = true, rawText = '';
       const body = $('#tBody', root);
+      const show = () => { body.innerHTML = rawText ? formatTafsir(rawText, q.notes) : '<div class="empty">ما في نص لهذه الآية</div>'; };
       const load = () => {
-        body.innerHTML = '<div class="empty">جاري تحميل تفسير ' + cur.name + '…</div>';
         T.net(tafsirUrls(cur.slug, p.s, p.a), cur.slug + '_' + p.s + '_' + p.a + '.json').then(txt => {
           if (!alive) return;
-          let t = '';
-          try { t = JSON.parse(txt).text || ''; } catch (_) { t = ''; }
-          body.innerHTML = t ? formatTafsir(t.trim()) : '<div class="empty">ما في نص لهذه الآية</div>';
+          try { rawText = JSON.parse(txt).text || ''; } catch (_) { rawText = ''; }
+          show();
         }).catch(() => {
           if (!alive) return;
           body.innerHTML = '<div class="empty">ما گدرنا نحمّل التفسير.<br>تأكد من النت. وأحياناً تفسير الآية يجي ضمن الآيات اللي قبلها.</div>' +
             '<div class="row" style="justify-content:center"><button class="btn sm primary" id="tRetry">إعادة المحاولة</button>' +
             (p.a > 1 ? '<button class="btn sm" id="tBack">تفسير الآية السابقة</button>' : '') + '</div>';
-          const r = $('#tRetry', root); if (r) r.onclick = load;
-          const b = $('#tBack', root); if (b) b.onclick = () => T.go('tafsir', { s: p.s, a: p.a - 1 });
+          const r = $('#tRetry', root); if (r) r.onclick = () => { body.innerHTML = '<div class="skel"></div><div class="skel"></div>'; load(); };
+          const b = $('#tBack', root); if (b) b.onclick = () => { p.a--; T.refresh(); };
         });
       };
       load();
       $('#tSel', root).onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { q.tafsir = b.dataset.t; T.save(); T.refresh(); } };
+      const size = (d) => { q.tScale = Math.max(0.8, Math.min(1.6, Math.round((q.tScale + d) * 10) / 10)); T.save(); body.style.setProperty('--ts', q.tScale); };
+      $('#tSmall', root).onclick = () => size(-0.1);
+      $('#tBig', root).onclick = () => size(0.1);
+      $('#tNotes', root).onclick = (e) => { q.notes = !q.notes; T.save(); e.currentTarget.textContent = q.notes ? 'إخفاء الحواشي' : 'إظهار الحواشي'; e.currentTarget.classList.toggle('soft', q.notes); if (rawText) show(); };
+      $('#tCopy', root).onclick = () => { if (rawText) T.copy(rawText.replace(/\[\[[\s\S]*?\]\]/g, '') + '\n\n— تفسير ' + cur.name); };
       const pv = $('#tPrev', root), nx = $('#tNext', root);
       if (pv) pv.onclick = () => { p.a--; T.refresh(); };
       if (nx) nx.onclick = () => { p.a++; T.refresh(); };
+      $('#tPage', root).onclick = () => T.go('mushaf', { page: pageOf(p.s, p.a) });
       return () => { alive = false; };
     }
   });

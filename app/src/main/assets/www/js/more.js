@@ -358,7 +358,7 @@
 
   // ---------- التذكيرات ----------
   const DAYS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
-  const SECTION_OPTS = [['', 'الرئيسية'], ['morning', 'أذكار الصباح'], ['evening', 'أذكار المساء'], ['prayer', 'أذكار بعد الصلاة'], ['sleep', 'أذكار النوم'], ['wakeup', 'أذكار الاستيقاظ'], ['ghiras', 'غِراس الجنة'], ['tasbih', 'العداد'], ['khatmah', 'ورد القرآن'], ['myadhkar', 'أذكاري']];
+  const SECTION_OPTS = [['', 'الرئيسية'], ['morning', 'أذكار الصباح'], ['evening', 'أذكار المساء'], ['prayer', 'أذكار بعد الصلاة'], ['sleep', 'أذكار النوم'], ['wakeup', 'أذكار الاستيقاظ'], ['ghiras', 'غِراس الجنة'], ['tasbih', 'العداد'], ['quran', 'القرآن والختمة'], ['myadhkar', 'أذكاري']];
   function remSheet(index) {
     const r = index != null ? T.state.rem.list[index] : { title: '', body: '', time: '07:00', days: [0, 1, 2, 3, 4, 5, 6], section: '', enabled: true };
     const days = r.days.slice();

@@ -264,7 +264,7 @@
   const screens = {};
   T.screens = screens;
   T.register = (name, def) => { screens[name] = def; };
-  const ROOTS = ['home', 'prayer', 'calendar', 'ghiras', 'settings'];
+  const ROOTS = ['home', 'prayer', 'calendar', 'quran', 'ghiras', 'settings'];
   let stack = [{ name: 'home', params: {} }];
   let cleanup = null;
 
@@ -310,6 +310,7 @@
     const y = window.scrollY;
     screen.innerHTML = def.render(cur.params);
     tabbar.classList.toggle('hide', !!def.hideTabs);
+    document.body.classList.toggle('notabs', !!def.hideTabs);
     T.$$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === stack[0].name));
     const ret = def.mount ? def.mount(screen, cur.params) : null;
     if (typeof ret === 'function') cleanup = ret;
