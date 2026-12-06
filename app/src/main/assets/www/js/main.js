@@ -242,7 +242,69 @@
   });
 
   // ---------- العداد ----------
-  const CIRC = 2 * Math.PI * 88;
+  /* الكوكب الصغير: كوكب يدور قليلاً مع كل تسبيحة ويضيء قنديلاً جديداً على سطحه */
+  const LAMPS = 33;
+  function planetScene(root, getState) {
+    const cv = $('#tCan', root), box = $('#tTap', root);
+    const c = cv.getContext('2d');
+    const css = getComputedStyle(document.documentElement);
+    const hero = (css.getPropertyValue('--hero') || '#1F5A4A').trim();
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    let W = 0, H = 0;
+    const size = () => { W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; };
+    size();
+    const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    let angle = null, lastLit = -1, flashAt = 0, flashIdx = -1, burstAt = 0, raf = 0;
+    const start = performance.now();
+    function frame(now) {
+      if (!root.isConnected) return;
+      if (box.clientWidth !== W) size();
+      const st = getState(), t = (now - start) / 1000;
+      const per = st.target || LAMPS;
+      const want = (st.count % per) * (2 * Math.PI / per);
+      if (angle === null) angle = want;
+      let d = want - angle; if (d < -Math.PI) d += 2 * Math.PI;
+      angle += d * 0.16;
+      const lit = st.target ? (st.count > 0 && st.count % st.target === 0 ? LAMPS : Math.floor((st.count % st.target) / st.target * LAMPS)) : st.count % LAMPS;
+      if (lit !== lastLit) { if (lit > lastLit && lastLit >= 0) { flashIdx = lit - 1; flashAt = now; } lastLit = lit; }
+      if (st.burst) { burstAt = now; st.burst = false; }
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.fillStyle = hero; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 46; i++) { const a = .25 + .25 * Math.sin(t * 1.6 + i * 2.1); c.fillStyle = 'rgba(246,241,230,' + a + ')'; c.fillRect(rnd(i) * W, rnd(i + 70) * H * .72, 1.4, 1.4); }
+      const R = Math.min(W * .3, H * .27), cx = W / 2, cy = H - R - 66;
+      const full = lit >= LAMPS, b = burstAt ? Math.max(0, 1 - (now - burstAt) / 1600) : 0;
+      const gr = R * 1.75 + b * 60;
+      const g = c.createRadialGradient(cx, cy, R * .8, cx, cy, gr);
+      g.addColorStop(0, 'rgba(242,217,160,' + (.1 + lit / LAMPS * .18 + b * .35) + ')'); g.addColorStop(1, 'rgba(242,217,160,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, gr, 0, 7); c.fill();
+      c.save(); c.translate(cx, cy); c.rotate(-angle);
+      const pg = c.createRadialGradient(-R * .3, -R * .4, R * .1, 0, 0, R);
+      pg.addColorStop(0, '#F4F1E8'); pg.addColorStop(1, '#C9CFC4');
+      c.fillStyle = pg; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill();
+      for (let i = 0; i < LAMPS; i++) {
+        c.save(); c.rotate(i * 2 * Math.PI / LAMPS); c.translate(0, -R);
+        c.fillStyle = '#E4E0D3';
+        if (i % 11 === 0) { c.fillRect(-11, -15, 22, 15); c.beginPath(); c.arc(0, -15, 11, Math.PI, 0); c.fill(); c.fillRect(13, -33, 4, 33); c.beginPath(); c.arc(15, -34, 3.2, 0, 7); c.fill(); }
+        else if (i % 4 === 2) { c.fillRect(-8, -13, 16, 13); c.beginPath(); c.moveTo(-9.5, -13); c.lineTo(0, -21); c.lineTo(9.5, -13); c.fill(); }
+        else if (i % 3 === 0) { c.beginPath(); c.moveTo(0, -28); c.lineTo(7.5, 0); c.lineTo(-7.5, 0); c.fill(); }
+        const on = i < lit;
+        c.strokeStyle = 'rgba(228,224,211,.8)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -7); c.stroke();
+        if (on) {
+          const f = i === flashIdx ? Math.max(0, 1 - (now - flashAt) / 700) : 0;
+          const lr = 12 + f * 14;
+          const lg = c.createRadialGradient(0, -9, 0, 0, -9, lr); lg.addColorStop(0, 'rgba(247,212,142,' + (.55 + f * .4) + ')'); lg.addColorStop(1, 'rgba(247,212,142,0)');
+          c.fillStyle = lg; c.beginPath(); c.arc(0, -9, lr, 0, 7); c.fill();
+          c.fillStyle = '#F7D48E'; c.beginPath(); c.arc(0, -9, 3, 0, 7); c.fill();
+        } else { c.fillStyle = 'rgba(228,224,211,.45)'; c.beginPath(); c.arc(0, -9, 2.2, 0, 7); c.fill(); }
+        c.restore();
+      }
+      c.restore();
+      if (full && b > 0) { c.strokeStyle = 'rgba(242,217,160,' + b + ')'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, R + (1 - b) * 90, 0, 7); c.stroke(); }
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+  }
   function tasbihText() {
     const t = T.state.tasbih;
     if (t.id === 'custom') return t.custom || 'ذكر مخصص';
@@ -261,12 +323,11 @@
       return '<div class="stack">' +
         '<div class="chips" id="tChips">' + chips + '</div>' +
         '<div class="dhikr" style="text-align:center;min-height:2em" id="tText">' + esc(tasbihText()) + '</div>' +
-        '<div class="ring-wrap"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="none" stroke="var(--line)" stroke-width="10"/>' +
-        '<circle id="tRing" cx="100" cy="100" r="88" fill="none" stroke="var(--green)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + CIRC + '" stroke-dashoffset="' + CIRC + '" style="transition:stroke-dashoffset .25s"/></svg>' +
-        '<div class="mid"><div><div class="num" id="tNum">0</div><div class="small muted" id="tOf"></div></div></div></div>' +
+        '<div class="planet" id="tTap" role="button" aria-label="اضغط للعدّ"><canvas id="tCan"></canvas>' +
+        '<div class="pl-top"><div class="num" id="tNum">0</div><div class="pl-of" id="tOf"></div></div>' +
+        '<div class="pl-hint" id="tToday"></div></div>' +
         '<div class="seg" id="tTarget">' + targets.map(n => '<button data-n="' + n + '" class="' + (t.target === n ? 'on' : '') + '">' + n + '</button>').join('') +
         '<button data-n="0" class="' + (targets.includes(t.target) ? '' : 'on') + '">∞</button></div>' +
-        '<button class="tapzone" id="tTap">اضغط للعدّ<small id="tToday"></small></button>' +
         '<div class="row"><button class="btn grow" id="tUndo">' + ICONS.undo.replace('<svg', '<svg width="18" height="18"') + ' تراجع</button>' +
         '<button class="btn grow danger" id="tReset">' + ICONS.reset.replace('<svg', '<svg width="18" height="18"') + ' تصفير</button></div>' +
         '<p class="note small">عقد التسبيح بالأنامل هو السنة، والعدّاد وسيلة مساعدة.</p>' +
@@ -278,11 +339,11 @@
         $('#tNum', root).textContent = t.count;
         const target = t.target || 0;
         $('#tOf', root).textContent = target ? 'من ' + target : 'بلا حد';
-        const frac = target ? (t.count % target === 0 && t.count > 0 ? 1 : (t.count % target) / target) : 0;
-        $('#tRing', root).style.strokeDashoffset = String(CIRC * (1 - frac));
-        $('#tToday', root).textContent = 'مجموع اليوم: ' + (T.state.day.tasbih || 0);
+        $('#tToday', root).textContent = 'اضغط على الكوكب للعدّ • مجموع اليوم: ' + (T.state.day.tasbih || 0);
       };
       draw();
+      const fx = { burst: false };
+      planetScene(root, () => ({ count: t.count, target: t.target || 0, get burst() { return fx.burst; }, set burst(v) { fx.burst = v; } }));
       $('#tChips', root).onclick = (e) => {
         const b = e.target.closest('[data-id]'); if (!b) return;
         if (b.dataset.id === 'custom') {
@@ -306,7 +367,7 @@
         t.count++; T.state.day.tasbih = (T.state.day.tasbih || 0) + 1;
         const hit = t.target && t.count % t.target === 0;
         if (hit) T.buzzStrong(); else T.buzzTap();
-        if (hit) T.toast('أتممت ' + t.target);
+        if (hit) { T.toast('أتممت ' + t.target); fx.burst = true; }
         T.save(); draw();
       };
       $('#tUndo', root).onclick = () => {

@@ -20,6 +20,8 @@ data class Reminder(
 data class Config(
     val adhanEnabled: Boolean = true,
     val adhanStyle: String = "qattami",
+    /** صوت الأذان لكل صلاة على حدة: qattami / madinah / dosari / custom */
+    val adhanVoices: Map<String, String> = emptyMap(),
     val prayers: Map<String, Boolean> = PrayerTimes.KEYS.associateWith { it != "sunrise" },
     val preMinutes: Map<String, Int> = PrayerTimes.KEYS.associateWith { 0 },
     val offsets: Map<String, Int> = PrayerTimes.KEYS.associateWith { 0 },
@@ -39,6 +41,9 @@ data class Config(
     val quietEnd: Int = 6 * 60,
     val reminders: List<Reminder> = emptyList()
 ) {
+    /** اسم ملف الصوت لأذان صلاة معيّنة */
+    fun voiceFor(key: String): String = adhanVoices[key] ?: adhanStyle
+
     fun isQuiet(minuteOfDay: Int): Boolean {
         if (!quietEnabled || quietStart == quietEnd) return false
         return if (quietStart > quietEnd) {
@@ -83,6 +88,9 @@ object ConfigStore {
         val prayersObj = o.optJSONObject("prayers")
         val preObj = o.optJSONObject("pre")
         val offObj = o.optJSONObject("offsets")
+        val voiceObj = o.optJSONObject("adhanVoices")
+        val style = o.optString("adhanStyle", def.adhanStyle)
+        val voices = PrayerTimes.KEYS.associateWith { k -> voiceObj?.optString(k, style)?.ifBlank { style } ?: style }
 
         val prayers = PrayerTimes.KEYS.associateWith { k ->
             prayersObj?.optBoolean(k, def.prayers[k] ?: false) ?: (def.prayers[k] ?: false)
@@ -120,7 +128,8 @@ object ConfigStore {
 
         return Config(
             adhanEnabled = o.optBoolean("adhanEnabled", def.adhanEnabled),
-            adhanStyle = o.optString("adhanStyle", def.adhanStyle),
+            adhanStyle = style,
+            adhanVoices = voices,
             prayers = prayers,
             preMinutes = pre,
             offsets = offsets,

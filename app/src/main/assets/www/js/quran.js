@@ -82,7 +82,7 @@
   }
 
   // ---------- التلاوة الصوتية (من everyayah.com، تحتاج إنترنت) ----------
-  const RECITERS = [['Alafasy_128kbps', 'مشاري العفاسي'], ['Husary_128kbps', 'محمود خليل الحصري'], ['Minshawy_Murattal_128kbps', 'محمد صديق المنشاوي'], ['Abdul_Basit_Murattal_192kbps', 'عبد الباسط عبد الصمد']];
+  const RECITERS = [['Alafasy_128kbps', 'مشاري العفاسي'], ['Husary_128kbps', 'محمود خليل الحصري'], ['Minshawy_Murattal_128kbps', 'محمد صديق المنشاوي'], ['Abdul_Basit_Murattal_192kbps', 'عبد الباسط عبد الصمد'], ['Yasser_Ad-Dussary_128kbps', 'ياسر الدوسري'], ['Muhammad_Ayyoub_128kbps', 'محمد أيوب']];
   const pad3 = (n) => String(n).padStart(3, '0');
   const audioUrl = (rec, s, a) => 'https://everyayah.com/data/' + rec + '/' + pad3(s) + pad3(a) + '.mp3';
   const P = { audio: null, on: false, paused: false, s: 0, a: 0, turning: false };

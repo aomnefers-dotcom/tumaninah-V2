@@ -50,11 +50,10 @@
         '<p class="sec-title">الأذان</p>' +
         '<div class="card list">' +
           '<div class="item"><span class="grow">تشغيل الأذان</span>' + sw('aOn', P.adhanEnabled) + '</div>' +
-          '<div class="item" style="flex-wrap:wrap"><span class="grow">صوت الأذان</span><div class="seg" id="aStyle" style="flex:1 1 100%"><button data-s="qattami" class="' + (P.adhanStyle === 'qattami' ? 'on' : '') + '">القطامي</button><button data-s="madinah" class="' + (P.adhanStyle === 'madinah' ? 'on' : '') + '">المدينة</button><button data-s="custom" class="' + (P.adhanStyle === 'custom' ? 'on' : '') + '">من جهازي</button></div>' +
-            (P.adhanStyle === 'custom' ? '<div class="row small" style="flex:1 1 100%"><span class="grow muted">' + (customName ? 'الملف: ' + esc(customName) : 'لم تختر ملفاً بعد') + '</span><button class="btn sm soft" id="aPick">' + (customName ? 'تغيير الملف' : 'اختيار ملف') + '</button></div>' : '') +
-          '</div>' +
+          five.map(k => '<button class="item vrow" data-v="' + k + '"><span class="grow">أذان ' + T.PRAYER_NAMES[k] + '</span><span class="muted small">' + esc(T.adhanVoiceName(P.voices[k])) + '</span><span class="muted" style="font-size:20px;line-height:1">‹</span></button>').join('') +
+          (five.some(k => P.voices[k] === 'custom') ? '<div class="item small"><span class="grow muted">' + (customName ? 'ملفك: ' + esc(customName) : 'لم تختر ملفاً بعد') + '</span><button class="btn sm soft" id="aPick">' + (customName ? 'تغيير الملف' : 'اختيار ملف') + '</button></div>' : '') +
           '<div class="item"><span class="grow">احترام الوضع الصامت<br><span class="small muted">إذا كان الهاتف صامتاً: إشعار واهتزاز من دون صوت</span></span>' + sw('aSilent', P.respectSilent) + '</div>' +
-          '<div class="item"><button class="btn sm soft" id="aPlay">' + ic('play') + ' استماع</button><button class="btn sm" id="aStop">' + ic('stop') + ' إيقاف</button><span class="grow"></span><button class="btn sm" id="aTest">تجربة بعد 10 ثوانٍ</button></div>' +
+          '<div class="item"><span class="grow small muted">التجربة بصوت أذان الصلاة القادمة</span><button class="btn sm" id="aTest">تجربة بعد 10 ثوانٍ</button></div>' +
         '</div>' +
         '<details class="card"><summary class="h2" style="cursor:pointer">أوقات الإقامة</summary>' +
           '<p class="small muted">كم دقيقة بعد الأذان تُقام الصلاة في مسجدك؟ يظهر عدّاد الإقامة في الرئيسية وساعة الجامع.</p><div class="list">' +
@@ -113,18 +112,31 @@
       if (ps) ps.onclick = () => T.native.call('stopSound');
       $('#aOn', root).onclick = () => { P.adhanEnabled = !P.adhanEnabled; changed(true); };
       $('#aSilent', root).onclick = () => { P.respectSilent = !P.respectSilent; changed(true); };
-      $('#aStyle', root).onclick = (e) => {
-        const b = e.target.closest('[data-s]'); if (!b) return;
-        P.adhanStyle = b.dataset.s; changed(true);
-        if (b.dataset.s === 'custom' && !T.native.call('customAdhanName')) T.native.call('pickAdhan');
+      const voiceSheet = (k) => {
+        let pick = P.voices[k];
+        const draw = () => '<div class="stack"><p class="h2">صوت أذان ' + T.PRAYER_NAMES[k] + '</p><div class="list">' +
+          T.ADHAN_VOICES.map(v => '<div class="item"><button class="grow vpick' + (pick === v[0] ? ' on' : '') + '" data-p="' + v[0] + '" style="text-align:right;background:none;border:0;padding:4px 0;font-weight:' + (pick === v[0] ? 700 : 400) + '">' + (pick === v[0] ? '● ' : '○ ') + esc(v[1]) + '</button>' +
+            '<button class="btn sm soft" data-l="' + v[0] + '">' + ic('play') + '</button></div>').join('') +
+          '</div><div class="row"><button class="btn sm" id="vStop">' + ic('stop') + ' إيقاف</button><span class="grow"></span><button class="btn sm soft" id="vAll">لكل الصلوات</button></div>' +
+          '<button class="btn primary" id="vOk">حفظ</button></div>';
+        const mount = (s) => {
+          s.onclick = (e) => {
+            const p = e.target.closest('[data-p]'), l = e.target.closest('[data-l]');
+            if (p) { pick = p.dataset.p; s.innerHTML = '<div class="grab"></div>' + draw(); if (pick === 'custom' && !T.native.call('customAdhanName')) T.native.call('pickAdhan'); return; }
+            if (l) {
+              if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');
+              if (l.dataset.l === 'custom' && !T.native.call('customAdhanName')) return T.toast('اختر ملف الصوت أولاً');
+              T.native.call('preview', 'adhan_' + l.dataset.l); return;
+            }
+            if (e.target.closest('#vStop')) { T.native.call('stopSound'); return; }
+            if (e.target.closest('#vAll')) { five.forEach(x => { P.voices[x] = pick; }); P.adhanStyle = pick; T.native.call('stopSound'); T.closeSheet(); changed(true); T.toast('صار ' + T.adhanVoiceName(pick) + ' لكل الصلوات'); return; }
+            if (e.target.closest('#vOk')) { P.voices[k] = pick; T.native.call('stopSound'); T.closeSheet(); changed(true); }
+          };
+        };
+        T.sheet(draw(), mount);
       };
+      $$('.vrow', root).forEach(b => { b.onclick = () => voiceSheet(b.dataset.v); });
       const pk = $('#aPick', root); if (pk) pk.onclick = () => T.native.call('pickAdhan');
-      $('#aPlay', root).onclick = () => {
-        if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');
-        if (P.adhanStyle === 'custom' && !T.native.call('customAdhanName')) return T.toast('اختر ملف الصوت أولاً');
-        T.native.call('preview', 'adhan_' + P.adhanStyle);
-      };
-      $('#aStop', root).onclick = () => T.native.call('stopSound');
       $('#aTest', root).onclick = () => {
         if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');
         T.native.call('testAlarm', 10);

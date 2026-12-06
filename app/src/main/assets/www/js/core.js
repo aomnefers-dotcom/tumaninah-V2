@@ -44,6 +44,7 @@
       settings: { theme: 'auto', fontScale: 1, vibrate: true, dropSound: false, hijriOffset: 0, stopByVolume: true, stopByShake: true, persistentNotif: true, palette: 'green' },
       prayer: {
         adhanEnabled: true, adhanStyle: 'qattami', respectSilent: true,
+        voices: { fajr: 'qattami', dhuhr: 'qattami', asr: 'qattami', maghrib: 'qattami', isha: 'qattami' },
         prayers: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
         pre: T.clone(zero), offsets: T.clone(zero),
         preOn: false, preMin: 10, preFor: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
@@ -90,7 +91,14 @@
       PRAYERS.forEach(k => { if (k !== 'sunrise') p.preFor[k] = (Number(p.pre[k]) || 0) > 0; });
     }
     p._preMigrated = true;
+    if (!p._voicesMigrated) {
+      ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(k => { p.voices[k] = p.adhanStyle || 'qattami'; });
+      p._voicesMigrated = true;
+    }
   })();
+  /** أصوات الأذان المتاحة */
+  T.ADHAN_VOICES = [['qattami', 'ناصر القطامي'], ['madinah', 'أذان المدينة'], ['dosari', 'ياسر الدوسري'], ['custom', 'ملف من جهازي']];
+  T.adhanVoiceName = (v) => (T.ADHAN_VOICES.find(x => x[0] === v) || T.ADHAN_VOICES[0])[1];
   T.save = function () {
     try { localStorage.setItem(KEY, JSON.stringify(T.state)); } catch (_) {}
   };
@@ -122,7 +130,7 @@
   T.syncNative = function () {
     const p = T.state.prayer, r = T.state.rem;
     const cfg = {
-      adhanEnabled: p.adhanEnabled, adhanStyle: p.adhanStyle, respectSilent: p.respectSilent,
+      adhanEnabled: p.adhanEnabled, adhanStyle: p.adhanStyle, adhanVoices: p.voices, respectSilent: p.respectSilent,
       prayers: p.prayers, pre: preMap(), offsets: p.offsets, vibrate: T.state.settings.vibrate,
       stopByVolume: T.state.settings.stopByVolume !== false, stopByShake: T.state.settings.stopByShake !== false,
       persistentNotif: T.state.settings.persistentNotif !== false,
