@@ -38,7 +38,7 @@ object Notifier {
             description = "تذكيرات الأذكار التي تضيفها"
         }
         val silent = NotificationChannel(CH_SILENT, "وقت الصامت", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "إشعار بدون صوت حين يكون الموبايل صامتاً"
+            description = "إشعار من دون صوت حين يكون الهاتف صامتاً"
             setSound(null, null)
             enableVibration(false)
         }

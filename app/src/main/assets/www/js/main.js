@@ -112,7 +112,7 @@
       });
       const h = T.healthState && T.healthState();
       if (h && !h.allOk) {
-        $('#setup', root).innerHTML = '<button class="banner warn" id="setupBtn" style="width:100%;text-align:right"><span class="dot"></span><span class="grow"><b>إعدادات ناقصة</b><br>بدونها ممكن يتأخر الأذان أو ما يوصل والشاشة مقفلة. اضغط هنا وكمّلها.</span></button>';
+        $('#setup', root).innerHTML = '<button class="banner warn" id="setupBtn" style="width:100%;text-align:right"><span class="dot"></span><span class="grow"><b>إعدادات ناقصة</b><br>قد يتأخر الأذان أو لا يصل والشاشة مقفلة من دونها. اضغط هنا لإكمالها.</span></button>';
         $('#setupBtn', root).onclick = () => T.go('settings');
       }
       const bEl = $('#banners', root);
@@ -210,7 +210,7 @@
         const card = e.target.closest('.dcard');
         if (card) tap(card.dataset.id, card);
       });
-      $('#rReset', root).onclick = () => T.confirm('تبدأ هذا القسم من جديد؟', 'نعم', () => {
+      $('#rReset', root).onclick = () => T.confirm('أتريد بدء هذا القسم من جديد؟', 'نعم', () => {
         T.state.day.counts[p.id] = {}; T.save(); T.refresh();
       });
     }
@@ -252,7 +252,7 @@
       const draw = () => {
         $('#tNum', root).textContent = t.count;
         const target = t.target || 0;
-        $('#tOf', root).textContent = target ? 'من ' + target : 'بدون حد';
+        $('#tOf', root).textContent = target ? 'من ' + target : 'بلا حد';
         const frac = target ? (t.count % target === 0 && t.count > 0 ? 1 : (t.count % target) / target) : 0;
         $('#tRing', root).style.strokeDashoffset = String(CIRC * (1 - frac));
         $('#tToday', root).textContent = 'مجموع اليوم: ' + (T.state.day.tasbih || 0);

@@ -38,7 +38,7 @@
       const sc = document.createElement('script');
       sc.src = 'js/quran-data.js';
       sc.onload = () => { loading = false; T.refresh(); };
-      sc.onerror = () => { loading = false; T.toast('ما گدرنا نفتح المصحف'); };
+      sc.onerror = () => { loading = false; T.toast('تعذّر فتح المصحف'); };
       document.body.appendChild(sc);
     }
     return false;
@@ -90,7 +90,7 @@
     const q = Q();
     q.page = p; T.save(); T.buzz(40);
     if (p >= TOTAL) {
-      T.confirm('ما شاء الله، أتممت الختمة. تبدأ ختمة جديدة؟', 'ختمة جديدة', () => {
+      T.confirm('ما شاء الله، أتممت الختمة. أتريد بدء ختمة جديدة؟', 'ختمة جديدة', () => {
         q.done = (q.done || 0) + 1; q.page = 0; q.start = T.dateKey(); T.save(); T.refresh();
       });
     } else T.toast('حُفظ: وصلت صفحة ' + p);
@@ -108,11 +108,11 @@
       const lastName = q.page ? meta(window.QURAN.pg[q.page - 1][0])[0] : '';
       const khatmah = '<section class="ramadan" style="text-align:right">' +
         '<div class="row between"><div><div class="small" style="opacity:.85">ختمتي' + (q.done ? ' • أتممت ' + q.done + ' ختمة' : '') + '</div>' +
-        '<div class="h2" style="color:inherit;font-size:22px">' + (q.page ? 'وصلت صفحة ' + q.page : 'ما بديت بعد') + '</div>' +
+        '<div class="h2" style="color:inherit;font-size:22px">' + (q.page ? 'وصلت صفحة ' + q.page : 'لم تبدأ بعد') + '</div>' +
         (q.page ? '<div class="small" style="opacity:.85">سورة ' + esc(lastName) + ' • الجزء ' + juzOf(...window.QURAN.pg[q.page - 1]) + '</div>' : '') + '</div>' +
         '<div class="big" style="font-size:40px">' + k.pct + '%</div></div>' +
         '<div class="bar" style="margin:12px 0;background:rgba(255,255,255,.18)"><i style="width:' + k.pct + '%;background:#E7C989"></i></div>' +
-        (k.finished ? '' : '<div class="small" style="opacity:.9">ورد اليوم: من صفحة ' + k.from + ' إلى ' + k.to + ' (' + (k.to - k.from + 1) + ' صفحات)</div>') +
+        (k.finished ? '' : '<div class="small" style="opacity:.9">ورد اليوم: من صفحة ' + k.from + ' إلى ' + k.to + ' (' + (k.to - k.from + 1) + ' صفحة)</div>') +
         '<button class="btn block" id="kGo" style="margin-top:12px;background:#E7C989;border-color:#E7C989;color:#1B2B24;font-weight:700">' + ic('book') + (q.page ? ' متابعة من صفحة ' + q.page : ' ابدأ القراءة') + '</button>' +
         '</section>';
       let list;
@@ -141,7 +141,7 @@
       $('#kDays', root).onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { q.days = +b.dataset.n; T.save(); T.refresh(); } };
       $('#pgGo', root).onclick = () => {
         const n = parseInt($('#pgIn', root).value, 10);
-        if (n >= 1 && n <= TOTAL) T.go('mushaf', { page: n }); else T.toast('اكتب رقم من 1 إلى 604');
+        if (n >= 1 && n <= TOTAL) T.go('mushaf', { page: n }); else T.toast('اكتب رقماً من 1 إلى 604');
       };
       $('#qView', root).onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { params.view = b.dataset.v; T.refresh(); } };
       $('#qList', root).onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) T.go('mushaf', { page: +b.dataset.p }); };
@@ -152,7 +152,7 @@
         $$('.surah-row', root).forEach(r => { r.style.display = !v || norm(r.dataset.name).includes(v) || r.dataset.n === raw ? '' : 'none'; });
       };
       const rs = $('#kReset', root);
-      if (rs) rs.onclick = () => T.confirm('تبدأ ختمة جديدة من الصفحة الأولى؟', 'نعم', () => { q.page = 0; q.start = T.dateKey(); T.save(); T.refresh(); });
+      if (rs) rs.onclick = () => T.confirm('أتريد بدء ختمة جديدة من الصفحة الأولى؟', 'نعم', () => { q.page = 0; q.start = T.dateKey(); T.save(); T.refresh(); });
     }
   });
   // الشاشة القديمة تحوّل للتبويب الجديد
@@ -169,7 +169,7 @@
       if (a === 1) {
         closeP();
         html += '<div class="sh"><span>سورة ' + esc(meta(s)[0]) + '</span></div>';
-        if (s !== 1 && s !== 9) html += '<div class="bs">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>';
+        if (s !== 1 && s !== 9) html += '<div class="bs">' + esc(window.QURAN.s[0][0]) + '</div>';
       }
       if (!open) { html += '<div class="mt">'; open = true; }
       html += '<span class="ay" data-s="' + s + '" data-a="' + a + '">' + esc(ayahText(s, a)) + '</span><span class="end">۝' + AR(a) + '</span> ';
@@ -299,7 +299,7 @@
           '<button class="btn sm soft" id="tPage">' + ic('book', 16) + ' المصحف</button>' +
           (p.a < total ? '<button class="btn sm" id="tNext">الآية ' + (p.a + 1) + '</button>' : '<span></span>') +
         '</div>' +
-        '<p class="small muted" style="text-align:center">يتحمّل من النت أول مرة، وبعدها يبقى محفوظ ويفتح بدون نت.</p>' +
+        '<p class="small muted" style="text-align:center">يُحمَّل من الإنترنت في المرة الأولى، ثم يبقى محفوظاً ويُفتح من دون إنترنت.</p>' +
         '</div>';
     },
     mount(root, p) {
@@ -308,7 +308,7 @@
       const cur = TAFSIRS.find(t => t.id === q.tafsir) || TAFSIRS[0];
       let alive = true, rawText = '';
       const body = $('#tBody', root);
-      const show = () => { body.innerHTML = rawText ? formatTafsir(rawText, q.notes) : '<div class="empty">ما في نص لهذه الآية</div>'; };
+      const show = () => { body.innerHTML = rawText ? formatTafsir(rawText, q.notes) : '<div class="empty">لا يوجد نص لهذه الآية</div>'; };
       const load = () => {
         T.net(tafsirUrls(cur.slug, p.s, p.a), cur.slug + '_' + p.s + '_' + p.a + '.json').then(txt => {
           if (!alive) return;
@@ -316,7 +316,7 @@
           show();
         }).catch(() => {
           if (!alive) return;
-          body.innerHTML = '<div class="empty">ما گدرنا نحمّل التفسير.<br>تأكد من النت. وأحياناً تفسير الآية يجي ضمن الآيات اللي قبلها.</div>' +
+          body.innerHTML = '<div class="empty">تعذّر تحميل التفسير.<br>تأكد من الاتصال بالإنترنت. وقد يأتي تفسير الآية ضمن الآيات التي قبلها.</div>' +
             '<div class="row" style="justify-content:center"><button class="btn sm primary" id="tRetry">إعادة المحاولة</button>' +
             (p.a > 1 ? '<button class="btn sm" id="tBack">تفسير الآية السابقة</button>' : '') + '</div>';
           const r = $('#tRetry', root); if (r) r.onclick = () => { body.innerHTML = '<div class="skel"></div><div class="skel"></div>'; load(); };

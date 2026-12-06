@@ -195,7 +195,7 @@ class MainActivity : Activity() {
         fun preview(sound: String) {
             val allowed = setOf("adhan_qattami", "adhan_madinah", "pre_adhan_baqi_qalil", "dhikr_hour_istighfar", "dhikr_half_salat", CustomAdhan.SOUND)
             if (sound !in allowed) return
-            AudioService.start(ctx, sound, "تجربة الصوت", "اضغط «إيقاف» للإيقاف", Notifier.ID_ADHAN, AudioService.USAGE_PREVIEW)
+            AudioService.start(ctx, sound, "تجربة الصوت", "اضغط «إيقاف» لإيقاف الصوت", Notifier.ID_ADHAN, AudioService.USAGE_PREVIEW)
         }
 
         @JavascriptInterface

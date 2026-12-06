@@ -31,7 +31,7 @@ object CustomAdhan {
                     if (si >= 0 && !c.isNull(si)) size = c.getLong(si)
                 }
             }
-            if (size > MAX_BYTES) return "الملف كبير، اختار ملف أصغر من 40 ميگا"
+            if (size > MAX_BYTES) return "الملف كبير، اختر ملفاً أصغر من 40 ميغابايت"
             val tmp = File(context.filesDir, "custom_adhan.tmp")
             context.contentResolver.openInputStream(uri)?.use { input ->
                 tmp.outputStream().use { out ->
@@ -41,11 +41,11 @@ object CustomAdhan {
                         val n = input.read(buf)
                         if (n < 0) break
                         total += n
-                        if (total > MAX_BYTES) return "الملف كبير، اختار ملف أصغر من 40 ميگا"
+                        if (total > MAX_BYTES) return "الملف كبير، اختر ملفاً أصغر من 40 ميغابايت"
                         out.write(buf, 0, n)
                     }
                 }
-            } ?: return "ما گدرنا نفتح الملف"
+            } ?: return "تعذّر فتح الملف"
             if (tmp.length() < 1000) { tmp.delete(); return "الملف فارغ" }
             val dest = file(context)
             if (dest.exists()) dest.delete()
@@ -54,7 +54,7 @@ object CustomAdhan {
                 .putString("name", display.substringBeforeLast('.')).apply()
             null
         } catch (e: Exception) {
-            "ما گدرنا نحفظ الملف"
+            "تعذّر حفظ الملف"
         }
     }
 }

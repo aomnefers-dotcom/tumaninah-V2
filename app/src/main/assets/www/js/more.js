@@ -51,13 +51,13 @@
         '<div class="card list">' +
           '<div class="item"><span class="grow">تشغيل الأذان</span>' + sw('aOn', P.adhanEnabled) + '</div>' +
           '<div class="item" style="flex-wrap:wrap"><span class="grow">صوت الأذان</span><div class="seg" id="aStyle" style="flex:1 1 100%"><button data-s="qattami" class="' + (P.adhanStyle === 'qattami' ? 'on' : '') + '">القطامي</button><button data-s="madinah" class="' + (P.adhanStyle === 'madinah' ? 'on' : '') + '">المدينة</button><button data-s="custom" class="' + (P.adhanStyle === 'custom' ? 'on' : '') + '">من جهازي</button></div>' +
-            (P.adhanStyle === 'custom' ? '<div class="row small" style="flex:1 1 100%"><span class="grow muted">' + (customName ? 'الملف: ' + esc(customName) : 'ما اخترت ملف بعد') + '</span><button class="btn sm soft" id="aPick">' + (customName ? 'تغيير الملف' : 'اختيار ملف') + '</button></div>' : '') +
+            (P.adhanStyle === 'custom' ? '<div class="row small" style="flex:1 1 100%"><span class="grow muted">' + (customName ? 'الملف: ' + esc(customName) : 'لم تختر ملفاً بعد') + '</span><button class="btn sm soft" id="aPick">' + (customName ? 'تغيير الملف' : 'اختيار ملف') + '</button></div>' : '') +
           '</div>' +
-          '<div class="item"><span class="grow">احترام الوضع الصامت<br><span class="small muted">إذا الموبايل صامت: إشعار واهتزاز بدون صوت</span></span>' + sw('aSilent', P.respectSilent) + '</div>' +
+          '<div class="item"><span class="grow">احترام الوضع الصامت<br><span class="small muted">إذا كان الهاتف صامتاً: إشعار واهتزاز من دون صوت</span></span>' + sw('aSilent', P.respectSilent) + '</div>' +
           '<div class="item"><button class="btn sm soft" id="aPlay">' + ic('play') + ' استماع</button><button class="btn sm" id="aStop">' + ic('stop') + ' إيقاف</button><span class="grow"></span><button class="btn sm" id="aTest">تجربة بعد 10 ثوانٍ</button></div>' +
         '</div>' +
         '<details class="card"><summary class="h2" style="cursor:pointer">تعديل الأوقات بالدقائق</summary>' +
-          '<p class="small muted">إذا أذان جامعك يختلف عن الجدول، عدّل كل صلاة بالدقائق.</p><div class="list">' +
+          '<p class="small muted">إذا اختلف أذان مسجدك عن الجدول، فعدّل كل صلاة بالدقائق.</p><div class="list">' +
           T.PRAYERS.map(k => '<div class="item"><span class="grow">' + T.PRAYER_NAMES[k] + '</span><button class="btn sm" data-off="' + k + '" data-d="-1">−</button><b style="width:44px;text-align:center" id="off_' + k + '">' + (P.offsets[k] > 0 ? '+' : '') + P.offsets[k] + '</b><button class="btn sm" data-off="' + k + '" data-d="1">+</button></div>').join('') +
         '</div></details>' +
         '</div>';
@@ -96,7 +96,7 @@
       const pf = $('#preFor', root);
       if (pf) pf.onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { P.preFor[b.dataset.k] = !P.preFor[b.dataset.k]; changed(true); } };
       const pp = $('#prePlay', root);
-      if (pp) pp.onclick = () => T.native.has ? T.native.call('preview', 'pre_adhan_baqi_qalil') : T.toast('يشتغل داخل التطبيق فقط');
+      if (pp) pp.onclick = () => T.native.has ? T.native.call('preview', 'pre_adhan_baqi_qalil') : T.toast('يعمل داخل التطبيق فقط');
       const ps = $('#preStop', root);
       if (ps) ps.onclick = () => T.native.call('stopSound');
       $('#aOn', root).onclick = () => { P.adhanEnabled = !P.adhanEnabled; changed(true); };
@@ -108,15 +108,15 @@
       };
       const pk = $('#aPick', root); if (pk) pk.onclick = () => T.native.call('pickAdhan');
       $('#aPlay', root).onclick = () => {
-        if (!T.native.has) return T.toast('يشتغل داخل التطبيق فقط');
-        if (P.adhanStyle === 'custom' && !T.native.call('customAdhanName')) return T.toast('اختار ملف الصوت أولاً');
+        if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');
+        if (P.adhanStyle === 'custom' && !T.native.call('customAdhanName')) return T.toast('اختر ملف الصوت أولاً');
         T.native.call('preview', 'adhan_' + P.adhanStyle);
       };
       $('#aStop', root).onclick = () => T.native.call('stopSound');
       $('#aTest', root).onclick = () => {
-        if (!T.native.has) return T.toast('يشتغل داخل التطبيق فقط');
+        if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');
         T.native.call('testAlarm', 10);
-        T.toast('سيؤذّن بعد 10 ثوانٍ. جرّب تطفي الشاشة');
+        T.toast('سيُرفع الأذان بعد 10 ثوانٍ. جرّب إطفاء الشاشة');
       };
       T.renderHealth($('#health', root));
     }
@@ -138,19 +138,19 @@
   T.renderHealth = function (el, always) {
     if (!el) return;
     const h = T.healthState();
-    if (!h) { el.innerHTML = always ? '<div class="note small">إعدادات الإشعارات تظهر داخل التطبيق على الموبايل.</div>' : ''; return; }
+    if (!h) { el.innerHTML = always ? '<div class="note small">تظهر إعدادات الإشعارات داخل التطبيق على الهاتف.</div>' : ''; return; }
     if (h.allOk && !always) { el.innerHTML = ''; return; }
     const st = h.st;
     const row = (ok, title, hint, id, btn) => '<div class="item"><span class="ok-dot' + (ok ? ' ok' : '') + '"></span><span class="grow">' + title + '<br><span class="small muted">' + hint + '</span></span>' +
       (ok ? '<span class="small muted">مفعّل</span>' : '<button class="btn sm primary" id="' + id + '">' + (btn || 'تفعيل') + '</button>') + '</div>';
     const isXiaomi = /xiaomi|redmi|poco/.test(h.maker);
-    el.innerHTML = '<p class="sec-title">حتى يوصلك الأذان والأذكار بوقتها</p><div class="card list">' +
-      row(st.notifications, 'الإشعارات', 'حتى يظهر إشعار الأذان', 'hN') +
-      row(st.exact, 'المنبّهات الدقيقة', 'حتى يؤذّن بالدقيقة', 'hE') +
-      row(st.battery, 'استثناء من توفير البطارية', 'بدونه النظام يأخّر التنبيهات أو يمنعها', 'hB') +
-      (h.needAuto ? row(h.autoOk, 'التشغيل التلقائي', 'أهم إعداد بهذا الجهاز: بدونه ما يصحى التطبيق والشاشة مقفلة', 'hA', 'فتح') +
-        (h.autoOk ? '' : '<div class="item small"><span class="grow">بعد ما تفعّله للتطبيق، ارجع واضغط:</span><button class="btn sm soft" id="hAok">فعّلته</button></div>') : '') +
-      (isXiaomi ? '<div class="item small"><span class="grow">بإعدادات التطبيق ← توفير البطارية: اختار «بلا قيود». وبقائمة التطبيقات المفتوحة، اسحب التطبيق لتحت وقفّله حتى ما يتسكّر.</span><button class="btn sm" id="hApp" style="flex:none">الإعدادات</button></div>' : '') +
+    el.innerHTML = '<p class="sec-title">ليصلك الأذان والأذكار في وقتها</p><div class="card list">' +
+      row(st.notifications, 'الإشعارات', 'ليظهر إشعار الأذان', 'hN') +
+      row(st.exact, 'المنبّهات الدقيقة', 'ليُرفع الأذان في وقته بالدقيقة', 'hE') +
+      row(st.battery, 'استثناء من توفير البطارية', 'من دونه يؤخّر النظام التنبيهات أو يمنعها', 'hB') +
+      (h.needAuto ? row(h.autoOk, 'التشغيل التلقائي', 'أهم إعداد في هذا الجهاز: من دونه لا يعمل التطبيق والشاشة مقفلة', 'hA', 'فتح') +
+        (h.autoOk ? '' : '<div class="item small"><span class="grow">بعد تفعيله للتطبيق، عُد إلى هنا واضغط:</span><button class="btn sm soft" id="hAok">تم التفعيل</button></div>') : '') +
+      (isXiaomi ? '<div class="item small"><span class="grow">من إعدادات التطبيق ← توفير البطارية: اختر «بلا قيود». وفي قائمة التطبيقات المفتوحة، اضغط على التطبيق مطوّلاً واختر القفل حتى لا يُغلق.</span><button class="btn sm" id="hApp" style="flex:none">الإعدادات</button></div>' : '') +
       '</div>';
     const on = (id, fn) => { const b = $('#' + id, el); if (b) b.onclick = fn; };
     on('hN', () => T.native.call('askNotifications'));
@@ -176,7 +176,7 @@
           (e.sched ? (late >= 2 ? ' • متأخر ' + late + ' د' : ' • بوقته') : '') + ' • ' + esc(e.note || '') + '</span></span>' +
           '<span class="ok-dot' + (late < 2 ? ' ok' : '') + '"></span></div>';
       }).join('') + '</div><button class="btn sm" id="logClear" style="margin-top:8px">مسح السجل</button>'
-        : '<div class="small muted">ما وصل أي تنبيه بعد. إذا تأخر أو ما وصل تنبيه، ارجع هنا وشوف السجل.</div>') + '</div>';
+        : '<div class="small muted">لم يصل أي تنبيه بعد. إذا تأخر تنبيه أو لم يصل، فعُد إلى هنا وراجع السجل.</div>') + '</div>';
     const c = $('#logClear', el);
     if (c) c.onclick = () => { T.native.call('clearLog'); T.renderLog(el); };
   };
@@ -206,8 +206,8 @@
             '<circle cx="150" cy="150" r="7" fill="var(--green)"/></g>' +
           '<path d="M150 4l9 16h-18z" fill="var(--green)"/></svg></div>' +
         '<div class="h2">القبلة على زاوية ' + b + '° من الشمال</div>' +
-        '<p class="small muted" id="qMsg">ضع الموبايل بشكل مسطّح، ولفّ حتى تصير الكعبة تحت السهم الأخضر.</p>' +
-        '<p class="note small">الزاوية محسوبة لمنطقة ' + esc(pd.region || '') + '. ابتعد عن الحديد والأجهزة حتى تكون البوصلة أدق.</p>' +
+        '<p class="small muted" id="qMsg">ضع الهاتف بشكل مسطّح، ثم استدر حتى تصبح الكعبة تحت السهم الأخضر.</p>' +
+        '<p class="note small">الزاوية محسوبة لمنطقة ' + esc(pd.region || '') + '. ابتعد عن الحديد والأجهزة لتكون البوصلة أدق.</p>' +
         '</div>';
     },
     mount(root) {
@@ -223,7 +223,7 @@
       };
       const evName = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
       window.addEventListener(evName, onO);
-      const t = setTimeout(() => { if (!got) $('#qMsg', root).textContent = 'ما گدرنا نقرأ البوصلة بهذا الجهاز. استخدم الزاوية أعلاه مع بوصلة أخرى.'; }, 3000);
+      const t = setTimeout(() => { if (!got) $('#qMsg', root).textContent = 'تعذّرت قراءة البوصلة في هذا الجهاز. استخدم الزاوية أعلاه مع بوصلة أخرى.'; }, 3000);
       return () => { window.removeEventListener(evName, onO); clearTimeout(t); };
     }
   });
@@ -236,7 +236,7 @@
       const card = (title, lines) => '<div class="card stack" style="gap:8px"><b>' + title + '</b>' + lines.map(l => '<div class="small" style="line-height:1.8"><b style="color:var(--green)">' + l[0] + ':</b> ' + esc(l[1]) + '<br><span class="muted">' + esc(l[2]) + '</span></div>').join('') + '</div>';
       return '<div class="stack">' +
         '<div class="card"><div class="small muted">التاريخ الهجري (تقريبي)</div><div class="h2" style="font-size:22px">' + esc(h.text) + '</div>' +
-        '<div class="small muted">ممكن يختلف يوماً حسب رؤية الهلال، وتگدر تعدّله من الإعدادات.</div></div>' +
+        '<div class="small muted">قد يختلف يوماً بحسب رؤية الهلال، ويمكنك تعديله من الإعدادات.</div></div>' +
         card('الصيام', [
           ['أيام البيض', '13 و14 و15 من كل شهر هجري', 'رواه أبو داود (2449) وصححه الألباني'],
           ['الاثنين والخميس', '«تُعرض الأعمال يوم الاثنين والخميس، فأحب أن يُعرض عملي وأنا صائم»', 'رواه الترمذي (747) وصححه الألباني'],
@@ -292,7 +292,7 @@
         T.save(); T.closeSheet(); T.refresh();
       };
       const del = $('#mD', s);
-      if (del) del.onclick = () => T.confirm('تحذف هذا الدعاء؟', 'حذف', () => { T.state.myDuas.splice(index, 1); T.save(); T.refresh(); }, true);
+      if (del) del.onclick = () => T.confirm('أتريد حذف هذا الدعاء؟', 'حذف', () => { T.state.myDuas.splice(index, 1); T.save(); T.refresh(); }, true);
     });
   }
   T.register('myduas', {
@@ -302,7 +302,7 @@
       return '<div class="stack"><button class="btn primary block" id="mAdd">' + ic('plus', 20) + ' دعاء جديد</button>' +
         (list.length ? list.map((d, i) => '<article class="dcard">' + (d.title ? '<div class="lbl">' + esc(d.title) + '</div>' : '') + '<div class="dhikr">' + esc(d.text) + '</div>' +
           '<div class="foot"><button class="btn sm" data-edit="' + i + '">' + ic('edit', 16) + ' تعديل</button><button class="btn sm soft" data-share="' + i + '">' + ic('share', 16) + ' مشاركة</button></div></article>').join('')
-          : '<div class="empty">اكتب الأدعية اللي تحب تدعو بيها، حتى تكون قدامك دائماً.</div>') + '</div>';
+          : '<div class="empty">اكتب الأدعية التي تحب أن تدعو بها، لتكون أمامك دائماً.</div>') + '</div>';
     },
     mount(root) {
       $('#mAdd', root).onclick = () => duaSheet(null);
@@ -352,7 +352,7 @@
         if (window.QURAN) go(); else { T.go('quran'); const w = setInterval(() => { if (window.QURAN) { clearInterval(w); go(); } }, 200); setTimeout(() => clearInterval(w), 8000); }
       };
       $('#kDone', root).onclick = () => { if (k.done < k.days) { k.done++; T.save(); T.buzz(50); T.toast('بارك الله في وردك'); T.refresh(); } };
-      $('#kReset', root).onclick = () => T.confirm('تبدأ ختمة جديدة؟', 'نعم', () => { k.done = 0; k.start = T.dateKey(); T.save(); T.refresh(); });
+      $('#kReset', root).onclick = () => T.confirm('أتريد بدء ختمة جديدة؟', 'نعم', () => { k.done = 0; k.start = T.dateKey(); T.save(); T.refresh(); });
     }
   });
 
@@ -383,7 +383,7 @@
         T.save(); T.syncNative(); T.closeSheet(); T.refresh();
       };
       const del = $('#rDel', s);
-      if (del) del.onclick = () => T.confirm('تحذف هذا التذكير؟', 'حذف', () => { T.state.rem.list.splice(index, 1); T.save(); T.syncNative(); T.refresh(); }, true);
+      if (del) del.onclick = () => T.confirm('أتريد حذف هذا التذكير؟', 'حذف', () => { T.state.rem.list.splice(index, 1); T.save(); T.syncNative(); T.refresh(); }, true);
     });
   }
   T.register('reminders', {
@@ -395,12 +395,12 @@
       return '<div class="stack">' +
         '<p class="sec-title">أذكار صوتية خلال اليوم</p><div class="card list">' +
           '<div class="item"><span class="grow">«أستغفر الله» رأس كل ساعة</span><button class="icon-btn" id="pHour" aria-label="استماع">' + ICONS.play + '</button>' + sw('hOn', R.hourEnabled) + '</div>' +
-          '<div class="item"><span class="grow">الصلاة على النبي ﷺ نص كل ساعة</span><button class="icon-btn" id="pHalf" aria-label="استماع">' + ICONS.play + '</button>' + sw('fOn', R.halfEnabled) + '</div>' +
-          '<div class="item"><span class="grow">وقت الهدوء (بدون أذكار صوتية)</span>' + sw('qOn', R.quietEnabled) + '</div>' +
+          '<div class="item"><span class="grow">الصلاة على النبي ﷺ منتصف كل ساعة</span><button class="icon-btn" id="pHalf" aria-label="استماع">' + ICONS.play + '</button>' + sw('fOn', R.halfEnabled) + '</div>' +
+          '<div class="item"><span class="grow">وقت الهدوء (من دون أذكار صوتية)</span>' + sw('qOn', R.quietEnabled) + '</div>' +
           (R.quietEnabled ? '<div class="item"><span class="small muted">من</span><input class="input" type="time" id="qS" value="' + esc(R.quietStart) + '" style="width:130px"><span class="small muted">إلى</span><input class="input" type="time" id="qE" value="' + esc(R.quietEnd) + '" style="width:130px"></div>' : '') +
         '</div>' +
         '<p class="sec-title">تذكيراتك</p>' +
-        (R.list.length ? '<div class="card list">' + list + '</div>' : '<div class="empty">ما عندك تذكيرات بعد</div>') +
+        (R.list.length ? '<div class="card list">' + list + '</div>' : '<div class="empty">لا توجد تذكيرات بعد</div>') +
         '<button class="btn primary block" id="rAdd">' + ic('plus', 20) + ' تذكير جديد</button>' +
         '</div>';
     },
@@ -413,8 +413,8 @@
       const qS = $('#qS', root), qE = $('#qE', root);
       if (qS) qS.onchange = () => { R.quietStart = qS.value || '23:00'; ch(false); };
       if (qE) qE.onchange = () => { R.quietEnd = qE.value || '06:00'; ch(false); };
-      $('#pHour', root).onclick = () => T.native.has ? T.native.call('preview', 'dhikr_hour_istighfar') : T.toast('يشتغل داخل التطبيق فقط');
-      $('#pHalf', root).onclick = () => T.native.has ? T.native.call('preview', 'dhikr_half_salat') : T.toast('يشتغل داخل التطبيق فقط');
+      $('#pHour', root).onclick = () => T.native.has ? T.native.call('preview', 'dhikr_hour_istighfar') : T.toast('يعمل داخل التطبيق فقط');
+      $('#pHalf', root).onclick = () => T.native.has ? T.native.call('preview', 'dhikr_half_salat') : T.toast('يعمل داخل التطبيق فقط');
       $('#rAdd', root).onclick = () => remSheet(null);
       root.addEventListener('click', (e) => {
         const ed = e.target.closest('[data-edit]'); if (ed) return remSheet(+ed.dataset.edit);
@@ -442,24 +442,24 @@
           '<div class="dhikr" style="text-align:center">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</div>' +
         '</div>' +
         '<p class="sec-title">بطاقة الأوقات</p><div class="card list">' +
-          '<div class="item"><span class="grow">ثابتة بالإشعارات وشاشة القفل<br><span class="small muted">الصلاة القادمة والوقت المتبقي وأوقات اليوم</span></span>' + sw('sCard', S.persistentNotif !== false) + '</div>' +
+          '<div class="item"><span class="grow">ثابتة في الإشعارات وشاشة القفل<br><span class="small muted">الصلاة القادمة والوقت المتبقي وأوقات اليوم</span></span>' + sw('sCard', S.persistentNotif !== false) + '</div>' +
         '</div>' +
         '<p class="sec-title">إيقاف الأذان والتنبيهات الصوتية</p><div class="card list">' +
           '<div class="item"><span class="grow">بزر الصوت<br><span class="small muted">رفع أو خفض، حتى والشاشة مقفلة</span></span>' + sw('sVol', S.stopByVolume !== false) + '</div>' +
-          '<div class="item"><span class="grow">بهزّ الجهاز<br><span class="small muted">هزّتين قويات ورا بعض</span></span>' + sw('sShake', S.stopByShake !== false) + '</div>' +
+          '<div class="item"><span class="grow">بهزّ الجهاز<br><span class="small muted">هزّتان قويتان متتاليتان</span></span>' + sw('sShake', S.stopByShake !== false) + '</div>' +
         '</div>' +
         '<p class="sec-title">العدّاد</p><div class="card list">' +
           '<div class="item"><span class="grow">الاهتزاز<br><span class="small muted">هزّة مع كل نقرة، وهزّتان قويتان عند اكتمال العدد</span></span>' + sw('sVib', S.vibrate) + '</div>' +
           '<div class="item"><span class="grow">صوت قطرة الماء</span>' + sw('sDrop', S.dropSound) + '</div>' +
         '</div>' +
         '<p class="note small">عقد التسبيح بالأنامل هو السنة، والعدّاد وسيلة مساعدة.</p>' +
-        '<p class="sec-title">التاريخ الهجري</p><div class="card stack"><div class="small muted">إذا التاريخ يختلف عن رؤية الهلال عندكم، عدّله:</div>' +
+        '<p class="sec-title">التاريخ الهجري</p><div class="card stack"><div class="small muted">إذا اختلف التاريخ عن رؤية الهلال عندكم، عدّله:</div>' +
           seg('sHijri', [[-2, '−2'], [-1, '−1'], [0, '0'], [1, '+1'], [2, '+2']], S.hijriOffset) + '<div class="small" id="hijriNow">' + esc(T.hijri().text) + '</div></div>' +
         '<div id="health"></div>' +
         '<div id="evlog"></div>' +
         (T.native.has ? '<p class="sec-title">المصحف</p><div class="card row"><span class="grow small" id="cacheSize"></span><button class="btn sm" id="cacheClear">مسح</button></div>' : '') +
         '<p class="sec-title">النسخ الاحتياطي</p><div class="card stack">' +
-          '<div class="small muted">انسخ بياناتك (أذكارك، بستانك، أدعيتك، الإعدادات) واحفظها بمكان آمن، وترجّعها بأي وقت.</div>' +
+          '<div class="small muted">انسخ بياناتك (أذكارك، بستانك، أدعيتك، الإعدادات) واحفظها في مكان آمن، واسترجعها في أي وقت.</div>' +
           '<div class="row"><button class="btn grow" id="bOut">' + ic('copy') + ' نسخ البيانات</button><button class="btn grow" id="bIn">استرجاع</button></div></div>' +
         '<p class="small muted" style="text-align:center;margin-top:20px">طمأنينة ' + esc(st && st.version ? st.version : '2') + '<br>' + esc((window.PRAYER_DATA || {}).region || '') + '</p>' +
         '</div>';
@@ -471,8 +471,8 @@
       const cs = $('#cacheSize', root);
       if (cs) {
         const mb = (Number(T.native.call('cacheSize')) || 0) / 1048576;
-        cs.textContent = mb < 0.1 ? 'لا يوجد تفسير محفوظ' : 'التفسير المحفوظ: ' + mb.toFixed(1) + ' ميگا';
-        $('#cacheClear', root).onclick = () => T.confirm('تمسح التفسير المحفوظ؟ يتحمّل من جديد لمن تفتحه.', 'مسح', () => { T.native.call('clearCache'); T.refresh(); }, true);
+        cs.textContent = mb < 0.1 ? 'لا يوجد تفسير محفوظ' : 'التفسير المحفوظ: ' + mb.toFixed(1) + ' ميغابايت';
+        $('#cacheClear', root).onclick = () => T.confirm('أتريد مسح التفسير المحفوظ؟ سيُحمَّل من جديد عند فتحه.', 'مسح', () => { T.native.call('clearCache'); T.refresh(); }, true);
       }
       segOn('sTheme', (v) => { S.theme = v; T.save(); T.applyTheme(); T.refresh(); });
       segOn('sFont', (v) => { S.fontScale = +v; T.save(); T.applyTheme(); T.refresh(); });
@@ -485,7 +485,7 @@
       T.renderHealth($('#health', root), true);
       T.renderLog($('#evlog', root));
       $('#bOut', root).onclick = () => T.copy(T.exportState());
-      $('#bIn', root).onclick = () => T.sheet('<div class="stack"><p class="h2">استرجاع البيانات</p><p class="small muted">الصق النص اللي نسخته سابقاً. البيانات الحالية راح تتبدّل.</p>' +
+      $('#bIn', root).onclick = () => T.sheet('<div class="stack"><p class="h2">استرجاع البيانات</p><p class="small muted">الصق النص الذي نسخته سابقاً. ستُستبدل البيانات الحالية.</p>' +
         '<textarea class="input" id="bTxt" style="min-height:140px;direction:ltr"></textarea><button class="btn primary" id="bGo">استرجاع</button></div>', (s) => {
         $('#bGo', s).onclick = () => {
           try { T.importState($('#bTxt', s).value.trim()); T.closeSheet(); T.applyTheme(); T.syncNative(); T.toast('تم الاسترجاع'); T.refresh(); }

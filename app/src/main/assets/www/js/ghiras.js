@@ -100,7 +100,7 @@
         for (let i = 0; i < show; i++) html += PALM.replace('<svg', '<svg class="' + (animateLast && i === show - 1 ? 'new' : '') + '"');
         box.innerHTML = html || '<div class="muted small" style="grid-column:1/-1;text-align:center;align-self:center">كل ذكر يغرس نخلة</div>';
         $('#gCount', root).textContent = n;
-        $('#gHint', root).textContent = 'غرستَ اليوم ' + n + ' نخلة' + (n > 60 ? ' (يظهر آخر 60)' : '');
+        $('#gHint', root).textContent = 'غرستَ اليوم ' + n + ' نخلة' + (n > 60 ? ' (تظهر آخر 60)' : '');
       };
 
       const dropAnim = () => {
@@ -163,7 +163,7 @@
         if (S.count > 0) { S.count--; T.save(); drawPlant(); }
       };
       const rs = $('#gReset', root);
-      if (rs) rs.onclick = () => T.confirm('تبدأ الغرسة من جديد؟', 'تصفير', () => { S.count = 0; justDone = false; T.save(); drawPlant(); }, true);
+      if (rs) rs.onclick = () => T.confirm('أتريد بدء الغرسة من جديد؟', 'تصفير', () => { S.count = 0; justDone = false; T.save(); drawPlant(); }, true);
       $('#gGarden', root).onclick = () => T.go('garden');
       return () => { justDone = false; };
     }
@@ -230,7 +230,7 @@
       const doneToday = T.state.myAdhkarLog.filter(x => x.d === T.dateKey()).length;
       return '<div class="stack">' +
         '<button class="btn primary block" id="aAdd">' + ICONS.plus.replace('<svg', '<svg width="20" height="20"') + ' أضف ذكراً</button>' +
-        (list.length ? '<div class="card list">' + items + '</div>' : '<div class="empty">ما أضفت أذكاراً بعد.<br>اختر من الأذكار الثابتة أو اكتب ذكراً خاصاً.</div>') +
+        (list.length ? '<div class="card list">' + items + '</div>' : '<div class="empty">لم تُضف أذكاراً بعد.<br>اختر من الأذكار الثابتة أو اكتب ذكراً خاصاً.</div>') +
         (doneToday ? '<p class="small muted" style="text-align:center">أتممت اليوم ' + doneToday + ' إبريق</p>' : '') +
         '<p class="note small">الأذكار المضافة تملأ إبريقاً، ولا تُزرع شجرة؛ لأن الغرس في الحديث مخصوص بأذكار معيّنة.</p>' +
         '</div>';
@@ -305,7 +305,7 @@
         };
         const del = $('#eDel', s);
         if (del) del.onclick = () => {
-          T.confirm('تحذف هذا الذكر؟', 'حذف', () => {
+          T.confirm('أتريد حذف هذا الذكر؟', 'حذف', () => {
             T.state.myAdhkar.splice(index, 1); T.save(); T.back();
           }, true);
         };

@@ -44,17 +44,17 @@
       const eid = nextHijriStart(10, today);
       return '<div class="ramadan">' + moon + '<div class="small" style="opacity:.85">رمضان مبارك</div>' +
         '<div class="big">' + h.day + '</div><div class="h2" style="color:inherit">من رمضان ' + h.year + ' هـ</div>' +
-        (eid ? '<div class="small" style="opacity:.85;margin-top:6px">باقي على العيد ' + eid.days + ' ' + (eid.days === 1 ? 'يوم' : 'أيام') + ' تقريباً</div>' : '') + '</div>';
+        (eid ? '<div class="small" style="opacity:.85;margin-top:6px">المتبقي على العيد ' + eid.days + ' ' + (eid.days === 1 ? 'يوم' : 'أيام') + ' تقريباً</div>' : '') + '</div>';
     }
     const r = nextHijriStart(9, today);
     if (!r) return '';
     const w = Math.floor(r.days / 7), dd = r.days % 7;
     return '<div class="ramadan">' + moon +
-      '<div class="small" style="opacity:.85">باقي على رمضان</div>' +
+      '<div class="small" style="opacity:.85">المتبقي على رمضان</div>' +
       '<div class="big">' + r.days + '</div><div class="h2" style="color:inherit">' + (r.days === 1 ? 'يوم' : 'يوم') + '</div>' +
       '<div class="small" style="opacity:.85;margin-top:4px">' + (w ? w + ' أسبوع' + (dd ? ' و' + dd + ' أيام' : '') : '') + '</div>' +
       '<div class="small" style="margin-top:8px">أول رمضان: ' + esc(gFull(r.date)) + '</div>' +
-      '<div class="tiny" style="opacity:.7;margin-top:4px">تقريبي، ويتحدد بالرؤية</div></div>';
+      '<div class="tiny" style="opacity:.7;margin-top:4px">تقريبي، ويُحدَّد بالرؤية</div></div>';
   }
 
   T.register('calendar', {
@@ -97,7 +97,7 @@
           '<div class="row tiny muted" style="gap:14px;flex-wrap:wrap"><span><i class="ok-dot" style="display:inline-block;width:7px;height:7px;background:var(--gold);vertical-align:middle"></i> الأيام البيض</span><span>الرقم الكبير هجري، والصغير ميلادي</span></div>' +
         '</div>' +
         '<button class="tile wide" id="cGuide"><span class="ic">' + ICONS.calendar + '</span><span class="grow"><b>الأيام الفاضلة</b><br><span class="small muted">الصيام المستحب ويوم الجمعة</span></span></button>' +
-        '<p class="small muted" style="text-align:center">التاريخ الهجري تقريبي حسب تقويم أم القرى. إذا يختلف عندكم، عدّله من الإعدادات.</p>' +
+        '<p class="small muted" style="text-align:center">التاريخ الهجري تقريبي بحسب تقويم أم القرى. إذا اختلف عندكم، فعدّله من الإعدادات.</p>' +
         '</div>';
     },
     mount(root, params) {

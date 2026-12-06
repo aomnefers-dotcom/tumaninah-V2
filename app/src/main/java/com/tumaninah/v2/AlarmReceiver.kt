@@ -53,7 +53,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 val note = play(
                     context, cfg, "pre_adhan_baqi_qalil",
                     "بقي القليل على موعد صلاة $name",
-                    "هيّئ قلبك لذكر الله • باقي $mins دقائق", Notifier.ID_PRE
+                    "هيّئ قلبك لذكر الله • بقي $mins دقائق", Notifier.ID_PRE
                 )
                 EventLog.add(context, "قبل أذان $name", sched, note)
             }
@@ -97,7 +97,7 @@ class AlarmReceiver : BroadcastReceiver() {
             // الموبايل صامت: إشعار فقط (مع اهتزاز إذا مفعّل)
             Notifier.simple(context, notifId, Notifier.CH_SILENT, title, body, "prayer")
             if (cfg.vibrate) Notifier.vibrate(context, longArrayOf(0, 350, 200, 350), strong = true)
-            return "الموبايل صامت: إشعار فقط"
+            return "الهاتف صامت: إشعار فقط"
         }
         val ok = AudioService.start(context, sound, title, body, notifId, AudioService.USAGE_ADHAN)
         return if (ok) "صوت" else "النظام منع الصوت: إشعار فقط"
