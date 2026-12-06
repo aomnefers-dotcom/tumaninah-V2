@@ -14,14 +14,29 @@
       return;
     }
     if (sec === 'repeat') { T.go('home'); T.go('repeat'); return; }
+    if (sec.indexOf('ayah:') === 0) { const p = sec.split(':'); T.go('quran'); T.openAyah(+p[1], +p[2]); return; }
     if (sec === 'prayer' || sec === 'prayer_times') { T.go('prayer'); return; }
     if (sec === 'ghiras') { T.go('ghiras'); return; }
     if (T.screens[sec]) { T.go('home'); T.go(sec); }
   }
 
+  /** عدّ ويدجت العداد: يُضاف إلى مجموع اليوم وإلى بستان غِراس */
+  function syncWidget() {
+    let w = null;
+    try { w = JSON.parse(T.native.call('takeWidgetCounts') || '{}'); } catch (_) { w = null; }
+    if (!w || !w.total) return;
+    T.ensureToday();
+    T.state.day.tasbih = (T.state.day.tasbih || 0) + w.total;
+    const g = T.state.ghiras, k = T.dateKey();
+    if (w.palms) g.palmsByDay[k] = (g.palmsByDay[k] || 0) + w.palms;
+    Object.keys(w.trees || {}).forEach(id => { for (let i = 0; i < w.trees[id]; i++) g.trees.push({ d: k, id }); });
+    T.save();
+  }
+
   window.App = {
     back: () => T.back(),
     onResume() {
+      syncWidget();
       const before = T.state.day.date;
       T.ensureToday();
       const cur = T.current().name;
@@ -56,6 +71,7 @@
   }
 
   T.ensureToday();
+  syncWidget();
   T.syncNative();
   T.go('home');
   window.App.openFromNative();

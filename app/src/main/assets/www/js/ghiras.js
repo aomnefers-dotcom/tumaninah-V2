@@ -37,6 +37,19 @@
   T.PALM = PALM; T.TREE_MINI = TREE_MINI;
 
   const g = () => T.state.ghiras;
+  /** مرحلة اليوم حسب أوقات الصلاة: فجر، نهار، عصر، ليل */
+  function phase() {
+    const t = T.dayTimes(), c = T.nowMin();
+    if (c >= t[0] && c < t[1] + 40) return 'dawn';
+    if (c >= t[1] + 40 && c < t[3]) return 'day';
+    if (c >= t[3] && c < t[4] + 15) return 'dusk';
+    return 'night';
+  }
+  T.ghirasPhase = phase;
+  const SKY = '<svg class="sky" viewBox="0 0 400 290" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+    '<g class="stars">' + Array.from({ length: 26 }, (_, i) => '<circle cx="' + ((i * 97) % 390 + 5) + '" cy="' + ((i * 53) % 150 + 8) + '" r="' + (i % 3 === 0 ? 1.6 : 1) + '"/>').join('') + '</g>' +
+    '<g class="moon"><circle cx="330" cy="54" r="18"/><circle cx="339" cy="48" r="16" class="cut"/></g>' +
+    '<circle class="sun" cx="70" cy="70" r="22"/></svg>';
   const activeItem = () => D.GHIRAS_FIXED_ITEMS.find(x => x.id === g().activeId) || D.GHIRAS_FIXED_ITEMS[0];
   const target = () => Math.max(1, Number(g().target) || 33);
   const palmsToday = () => g().palmsByDay[T.dateKey()] || 0;
@@ -55,8 +68,8 @@
         '<div class="seg" id="gTarget">' + [33, 100].map(n => '<button data-n="' + n + '" class="' + (tgt === n ? 'on' : '') + '">' + n + '</button>').join('') +
         '<button data-n="custom" class="' + ([33, 100].includes(tgt) ? '' : 'on') + '">' + ([33, 100].includes(tgt) ? 'رقم آخر' : tgt) + '</button></div>';
       const scene = isPalm
-        ? '<div class="scene" id="gScene"><div class="ground"></div><div class="palms" id="gPalms"></div><div class="stage-lbl">بستان اليوم</div></div>'
-        : '<div class="scene" id="gScene"><div class="ground"></div><div class="glow"></div><div class="plant" id="gPlant"></div><div class="stage-lbl" id="gStage"></div><div class="pct" id="gPct"></div></div>';
+        ? '<div class="scene ph-' + phase() + '" id="gScene">' + SKY + '<div class="ground"></div><div class="palms" id="gPalms"></div><div class="stage-lbl">بستان اليوم</div></div>'
+        : '<div class="scene ph-' + phase() + '" id="gScene">' + SKY + '<div class="ground"></div><div class="glow"></div><div class="plant" id="gPlant"></div><div class="stage-lbl" id="gStage"></div><div class="pct" id="gPct"></div></div>';
       return '<div class="stack">' +
         '<div class="chips" id="gChips">' + chips + '</div>' + seg + scene +
         '<div class="dhikr" style="text-align:center">' + esc(it.text) + '</div>' +

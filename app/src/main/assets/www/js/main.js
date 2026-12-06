@@ -102,12 +102,15 @@
         '<div id="banners" class="stack"></div>' +
         (sug ? '<button class="suggest" data-go="reader:' + sug.id + '"><span class="ic" style="color:var(--gold)">' + ICONS[SECTION_ICONS[sug.id]].replace('<svg', '<svg width="30" height="30"') + '</span><span class="grow"><b>' + esc(D.SECTIONS[sug.id].title) + '</b><span>' + esc(sug.why) + (sug.p.done ? ' • أنجزت ' + sug.p.done + ' من ' + sug.p.total : '') + '</span></span></button>' : '') +
         (st > 1 ? '<div class="banner"><span class="dot"></span><span>أتممت أذكارك ' + st + ' أيام متتالية، ثبّتك الله.</span></div>' : '') +
+        (function () { const h = T.hadithToday(); return '<article class="dcard hadith-card"><div class="row between"><div class="lbl">حديث اليوم</div>' + T.starBtn('hadith:' + h[0].slice(0, 30)) + '</div><div class="dhikr" style="font-size:calc(19px * var(--scale));line-height:1.9">«' + esc(h[0]) + '»</div><div class="source">' + esc(h[1]) + '</div></article>'; })() +
         '<button class="tile wide" data-go="ghiras" style="background:var(--green-soft);border-color:transparent"><span class="ic" style="background:var(--card)">' + ICONS.sprout + '</span><span class="grow"><b>غِراس الجنة</b><br><span class="small muted">اسقِ غرستك بالتسبيح والتحميد والتهليل والتكبير</span></span></button>' +
         '<div class="tiles">' + tiles + '</div>' +
       '</div>';
     },
     mount(root) {
       root.addEventListener('click', (e) => {
+        const fv = e.target.closest('[data-fav]');
+        if (fv) { const h = T.hadithToday(); fv.classList.toggle('on', T.toggleFav({ k: fv.dataset.fav, type: 'dua', title: 'حديث', text: '«' + h[0] + '»', src: h[1] })); return; }
         const b = e.target.closest('[data-go]');
         if (!b) return;
         const [name, arg] = b.dataset.go.split(':');

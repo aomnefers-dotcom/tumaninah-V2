@@ -18,6 +18,8 @@ class PrayerWidget : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = manager.getAppWidgetIds(ComponentName(context, PrayerWidget::class.java))
             if (ids.isNotEmpty()) render(context, manager, ids)
+            try { CounterWidget.updateAll(context) } catch (_: Exception) {}
+            try { AyahWidget.updateAll(context) } catch (_: Exception) {}
         }
 
         private fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {

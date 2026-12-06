@@ -337,6 +337,40 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun customAdhanName(): String = CustomAdhan.name(ctx)
 
+        // ---------- الويدجت ----------
+        @JavascriptInterface
+        fun takeWidgetCounts(): String = CounterWidget.takePending(ctx)
+
+        @JavascriptInterface
+        fun ayahToday(): String = AyahWidget.today(ctx)?.toString() ?: ""
+
+        // ---------- تحميل التلاوة ----------
+        @JavascriptInterface
+        fun audioPath(rec: String, s: Int, a: Int): String = AudioDownloads.path(ctx, rec, s, a)
+
+        @JavascriptInterface
+        fun dlStatus(rec: String): String = AudioDownloads.status(ctx, rec)
+
+        @JavascriptInterface
+        fun dlSize(): Double = AudioDownloads.sizeBytes(ctx).toDouble()
+
+        @JavascriptInterface
+        fun dlDelete(rec: String, s: Int) { AudioDownloads.delete(ctx, rec, s) }
+
+        @JavascriptInterface
+        fun dlCancel() { AudioDownloads.cancel() }
+
+        @JavascriptInterface
+        fun dlSurah(rec: String, s: Int, count: Int, id: Int) {
+            var last = 0L
+            AudioDownloads.downloadSurah(ctx, rec, s, count,
+                progress = { done, total ->
+                    val now = System.currentTimeMillis()
+                    if (done == total || now - last > 400) { last = now; js("window.T && T.dlProg(" + id + "," + done + "," + total + ")") }
+                },
+                done = { ok -> js("window.T && T.dlDone(" + id + "," + ok + ")") })
+        }
+
         /** إبقاء الشاشة شغّالة (وضع ساعة الجامع) */
         @JavascriptInterface
         fun keepAwake(on: Boolean) {

@@ -273,7 +273,7 @@ body.notabs #screen{padding-bottom:84px}
 /* ===== التفسير ===== */
 .aframe{position:relative;border:2px solid var(--gold);border-radius:18px;padding:24px 14px 12px;margin-top:10px;background:var(--page);box-shadow:inset 0 0 0 3px var(--page),inset 0 0 0 4px var(--gold-soft)}
 .abadge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--gold);color:#fff;padding:2px 16px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
-.tsel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tsel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .tsel button{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:0;min-height:56px}
 .tsel button b{font-size:16px}
 .tsel button span{font-size:11.5px;color:var(--muted)}
@@ -344,3 +344,22 @@ body.notabs .mclock{margin:-4px -14px -84px}
 .pbar[hidden]{display:none}
 .mbar{gap:6px;padding-inline:8px}
 .mbar .btn{white-space:nowrap;padding:4px 8px;font-size:13.5px}
+
+.pbar .icon-btn.on{background:rgba(231,201,137,.25);color:#E7C989}
+
+/* ===== غِراس حسب وقت اليوم ===== */
+.scene .sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scene .sky .stars,.scene .sky .moon,.scene .sky .sun{opacity:0;transition:opacity .8s}
+.scene.ph-dawn{background:linear-gradient(180deg,#F3D9C9 0%,#F7EBDD 55%,var(--card) 100%)}
+.scene.ph-dawn .sun{opacity:.9;fill:#F2B97E;transform:translateY(120px)}
+.scene.ph-day{background:linear-gradient(180deg,#DCEAEC 0%,#EEF3EE 60%,var(--card) 100%)}
+.scene.ph-day .sun{opacity:.85;fill:#F4D58D}
+.scene.ph-dusk{background:linear-gradient(180deg,#E9C79A 0%,#F2DFC2 55%,var(--card) 100%)}
+.scene.ph-dusk .sun{opacity:.85;fill:#E6A15C;transform:translate(250px,90px)}
+.scene.ph-night{background:linear-gradient(180deg,#14233A 0%,#1E3146 60%,#27384A 100%)}
+.scene.ph-night .stars{opacity:.85;fill:#F3EBD5}
+.scene.ph-night .moon{opacity:1;fill:#F1E3B8}
+.scene.ph-night .moon .cut{fill:#14233A}
+.scene.ph-night .stage-lbl{color:#C9D3DD}
+.scene.ph-night .ground{opacity:.35}
+.hadith-card .dhikr{color:var(--ink)}

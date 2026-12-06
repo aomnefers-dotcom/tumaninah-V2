@@ -9,7 +9,8 @@
   const TAFSIRS = [
     { id: 'ibnkathir', slug: 'ar-tafsir-ibn-kathir', name: 'ابن كثير', sub: 'ت 774 هـ' },
     { id: 'tabari', slug: 'ar-tafsir-al-tabari', name: 'الطبري', sub: 'ت 310 هـ' },
-    { id: 'baghawi', slug: 'ar-tafsir-al-baghawi', name: 'البغوي', sub: 'ت 516 هـ' }
+    { id: 'baghawi', slug: 'ar-tafsir-al-baghawi', name: 'البغوي', sub: 'ت 516 هـ' },
+    { id: 'muyassar', slug: 'ar-tafsir-muyassar', name: 'الميسّر', sub: 'مختصر' }
   ];
   const tafsirUrls = (slug, s, a) => [
     'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/' + slug + '/' + s + '/' + a + '.json',
@@ -92,14 +93,33 @@
     if (bar) {
       bar.hidden = !P.on;
       if (P.on) {
-        $('#pbT', bar).textContent = 'سورة ' + meta(P.s)[0] + '، الآية ' + P.a + ' • ' + reciter()[1];
+        $('#pbT', bar).textContent = 'سورة ' + meta(P.s)[0] + '، الآية ' + P.a + ' • ' + reciter()[1] + sleepLabel();
+        const sb = $('#pbZ', bar); if (sb) sb.classList.toggle('on', !!P.sleepEnd);
         $('#pbP', bar).innerHTML = P.paused ? ICONS.play : ICONS.pause;
       }
     }
     const lb = $('#mListen');
     if (lb) { lb.classList.toggle('on', P.on && !P.paused); lb.innerHTML = (P.on && !P.paused) ? ICONS.pause : ICONS.headphones; }
   }
+  let sleepTimer = null;
+  function setSleep(mins) {
+    clearInterval(sleepTimer); P.sleepEnd = null;
+    if (mins === 'surah') { P.sleepEnd = 'surah'; hl(); return; }
+    if (!mins) { hl(); return; }
+    P.sleepEnd = Date.now() + mins * 60000;
+    sleepTimer = setInterval(() => {
+      if (typeof P.sleepEnd === 'number' && Date.now() >= P.sleepEnd) { clearInterval(sleepTimer); P.sleepEnd = null; stopAudio(); }
+      else hl();
+    }, 15000);
+    hl();
+  }
+  function sleepLabel() {
+    if (!P.sleepEnd) return '';
+    if (P.sleepEnd === 'surah') return ' • تتوقف بنهاية السورة';
+    return ' • تتوقف بعد ' + Math.max(1, Math.ceil((P.sleepEnd - Date.now()) / 60000)) + ' د';
+  }
   function stopAudio() {
+    clearInterval(sleepTimer); P.sleepEnd = null;
     if (P.audio) { try { P.audio.pause(); P.audio.removeAttribute('src'); P.audio.load(); } catch (_) {} }
     P.on = false; P.paused = false; hl();
   }
@@ -107,6 +127,7 @@
     if (!P.audio) {
       P.audio = new Audio();
       P.audio.addEventListener('ended', () => {
+        if (P.sleepEnd && P.sleepEnd === 'surah' && P.a >= meta(P.s)[1]) { P.sleepEnd = null; stopAudio(); T.toast('انتهت السورة، أُوقفت التلاوة'); return; }
         let s2 = P.s, a2 = P.a + 1;
         if (a2 > meta(s2)[1]) { s2++; a2 = 1; }
         if (s2 > 114) { stopAudio(); return; }
@@ -118,7 +139,8 @@
       P.audio.addEventListener('error', () => { if (P.on) { T.toast('تعذّر تشغيل التلاوة، تأكد من الاتصال بالإنترنت'); stopAudio(); } });
     }
     P.s = s; P.a = a; P.on = true; P.paused = false;
-    P.audio.src = audioUrl(reciter()[0], s, a);
+    const local = T.native.call('audioPath', reciter()[0], s, a);
+    P.audio.src = local ? 'file://' + local : audioUrl(reciter()[0], s, a);
     P.audio.play().catch(() => {});
     hl();
   }
@@ -181,7 +203,8 @@
       return '<div class="stack">' + khatmah +
         '<button class="btn block" id="qFind" style="justify-content:flex-start;color:var(--muted)">' + ic('search') + ' ابحث في القرآن الكريم</button>' +
         '<div class="card stack" style="gap:8px"><div class="row between"><b>' + ic('headphones') + ' القارئ</b><span class="small muted">التلاوة تحتاج اتصالاً بالإنترنت</span></div>' +
-          '<div class="chips" id="qRec">' + RECITERS.map(r => '<button class="chip' + (r[0] === reciter()[0] ? ' on' : '') + '" data-r="' + r[0] + '">' + r[1] + '</button>').join('') + '</div></div>' +
+          '<div class="chips" id="qRec">' + RECITERS.map(r => '<button class="chip' + (r[0] === reciter()[0] ? ' on' : '') + '" data-r="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
+          '<button class="btn sm soft" id="qDl" style="align-self:flex-start">' + ic('down', 16) + ' تحميل التلاوة للاستماع بدون إنترنت</button></div>' +
         '<div class="card stack" style="gap:10px"><div class="row between"><b>مدة الختمة بالأيام</b><span class="small muted">' + k.perDay + ' صفحة يومياً</span></div>' +
           '<div class="seg" id="kDays">' + [7, 10, 15, 20, 30, 60].map(n => '<button data-n="' + n + '" class="' + (q.days === n ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
           '<div class="row"><input class="input grow" id="pgIn" type="number" inputmode="numeric" min="1" max="604" placeholder="اذهب إلى صفحة (1 - 604)"><button class="btn primary" id="pgGo">اذهب</button></div>' +
@@ -197,6 +220,7 @@
       const q = Q();
       $('#kGo', root).onclick = () => T.go('mushaf', { page: Math.max(1, Math.min(TOTAL, q.page || 1)) });
       $('#qFind', root).onclick = () => T.go('qsearch');
+      $('#qDl', root).onclick = () => T.go('qdl');
       $('#qRec', root).onclick = (e) => { const b = e.target.closest('[data-r]'); if (b) { q.reciter = b.dataset.r; T.save(); T.refresh(); } };
       $('#kDays', root).onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { q.days = +b.dataset.n; T.save(); T.refresh(); } };
       $('#pgGo', root).onclick = () => {
@@ -263,7 +287,7 @@
       p.page = Math.max(1, Math.min(TOTAL, p.page || 1));
       const q = Q();
       return '<div class="mwrap" id="mw"><div class="mpage" id="mp">' + pageHtml(p.page) + '</div></div>' +
-        '<div class="pbar" id="pbar" hidden><button class="icon-btn" id="pbS" aria-label="إيقاف">' + ICONS.stop + '</button><button class="icon-btn" id="pbP" aria-label="إيقاف مؤقت">' + ICONS.pause + '</button><span class="t" id="pbT"></span></div>' +
+        '<div class="pbar" id="pbar" hidden><button class="icon-btn" id="pbS" aria-label="إيقاف">' + ICONS.stop + '</button><button class="icon-btn" id="pbP" aria-label="إيقاف مؤقت">' + ICONS.pause + '</button><span class="t" id="pbT"></span><button class="icon-btn" id="pbZ" aria-label="مؤقت النوم">' + ICONS.moon + '</button></div>' +
         '<div class="mbar">' +
           '<button class="btn sm" id="mPrev"' + (p.page <= 1 ? ' disabled' : '') + '>السابقة</button>' +
           '<button class="btn sm ico" id="mListen" aria-label="استماع">' + ICONS.headphones + '</button>' +
@@ -292,6 +316,10 @@
       };
       $('#pbS', root).onclick = stopAudio;
       $('#pbP', root).onclick = togglePause;
+      $('#pbZ', root).onclick = () => T.sheet('<div class="stack"><p class="h2">مؤقت النوم</p><p class="small muted">تتوقف التلاوة تلقائياً بعد المدة التي تختارها.</p>' +
+        '<div class="list">' + [[15, 'بعد 15 دقيقة'], [30, 'بعد 30 دقيقة'], [60, 'بعد ساعة'], ['surah', 'بنهاية السورة'], [0, 'إلغاء المؤقت']].map(o => '<button class="surah-row" data-z="' + o[0] + '"><span class="grow"><b>' + o[1] + '</b></span></button>').join('') + '</div></div>', (sh) => {
+          sh.onclick = (e) => { const b = e.target.closest('[data-z]'); if (!b) return; const v = b.dataset.z; setSleep(v === 'surah' ? 'surah' : +v); T.closeSheet(); if (v !== '0') T.toast('ضُبط مؤقت النوم'); };
+        });
       $('#mMemo', root).onclick = () => {
         q.memo = !q.memo; T.save();
         body.classList.toggle('memo', q.memo);
@@ -356,6 +384,58 @@
       const onResize = () => fit(page);
       window.addEventListener('resize', onResize);
       return () => { window.removeEventListener('resize', onResize); if (!P.turning) stopAudio(); };
+    }
+  });
+
+  // ---------- تحميل التلاوة ----------
+  const DL = { id: 0, s: 0, done: 0, total: 0, active: false };
+  T.dlProg = (id, done, total) => {
+    if (id !== DL.id) return;
+    DL.done = done; DL.total = total;
+    const el = $('#dl_' + DL.s); if (el) el.textContent = 'جاري التحميل ' + done + ' من ' + total;
+    const bar = $('#dlb_' + DL.s); if (bar) bar.style.width = Math.round(done / total * 100) + '%';
+  };
+  T.dlDone = (id, ok) => {
+    if (id !== DL.id) return;
+    DL.active = false;
+    T.toast(ok ? 'اكتمل تحميل سورة ' + meta(DL.s)[0] : 'توقف التحميل، تأكد من الاتصال وأعد المحاولة');
+    if (T.current().name === 'qdl') T.refresh();
+  };
+  T.register('qdl', {
+    title: 'التلاوة بدون إنترنت',
+    sub: () => reciter()[1],
+    render() {
+      if (!ensureQuran()) return LOADING;
+      if (!T.native.has) return '<div class="empty">التحميل يعمل داخل التطبيق على الهاتف فقط.</div>';
+      let st = {};
+      try { st = JSON.parse(T.native.call('dlStatus', reciter()[0]) || '{}'); } catch (_) { st = {}; }
+      const mb = (Number(T.native.call('dlSize')) || 0) / 1048576;
+      return '<div class="stack"><div class="note small">تُحفظ التلاوة داخل الهاتف بصوت <b>' + esc(reciter()[1]) + '</b>، وتعمل بعدها من دون إنترنت. السورة الطويلة قد تأخذ عشرات الميغابايت. المساحة المستخدمة الآن: ' + mb.toFixed(1) + ' ميغابايت.</div>' +
+        (DL.active ? '<button class="btn danger" id="dlStop">إيقاف التحميل الجاري</button>' : '') +
+        '<div class="card" style="padding:4px 14px">' + window.QURAN.meta.map((m, i) => {
+          const s = i + 1, have = st[String(s)] || 0, full = have >= m[1];
+          const busy = DL.active && DL.s === s;
+          return '<div class="surah-row" style="flex-wrap:wrap"><span class="n">' + s + '</span><span class="grow"><b>' + esc(m[0]) + '</b><br><span class="small muted" id="dl_' + s + '">' +
+            (busy ? 'جاري التحميل ' + DL.done + ' من ' + DL.total : full ? 'محمّلة بالكامل' : have ? 'محمّل ' + have + ' من ' + m[1] + ' آية' : m[1] + ' آية') + '</span></span>' +
+            (full ? '<button class="btn sm" data-del="' + s + '">' + ic('trash', 16) + '</button>' : '<button class="btn sm ' + (busy ? '' : 'soft') + '" data-get="' + s + '"' + (DL.active ? ' disabled' : '') + '>' + ic('down', 16) + (have ? ' إكمال' : ' تحميل') + '</button>') +
+            (busy ? '<div class="bar" style="flex:1 1 100%;margin-top:6px"><i id="dlb_' + s + '" style="width:' + (DL.total ? Math.round(DL.done / DL.total * 100) : 0) + '%"></i></div>' : '') +
+            '</div>';
+        }).join('') + '</div></div>';
+    },
+    mount(root) {
+      if (!window.QURAN || !T.native.has) return;
+      const stop = $('#dlStop', root); if (stop) stop.onclick = () => { T.native.call('dlCancel'); };
+      root.addEventListener('click', (e) => {
+        const g = e.target.closest('[data-get]');
+        if (g) {
+          const s = +g.dataset.get;
+          DL.id++; DL.s = s; DL.done = 0; DL.total = meta(s)[1]; DL.active = true;
+          T.native.call('dlSurah', reciter()[0], s, meta(s)[1], DL.id);
+          T.refresh(); return;
+        }
+        const d = e.target.closest('[data-del]');
+        if (d) T.confirm('أتريد حذف تلاوة سورة ' + meta(+d.dataset.del)[0] + ' من الهاتف؟', 'حذف', () => { T.native.call('dlDelete', reciter()[0], +d.dataset.del); T.refresh(); }, true);
+      });
     }
   });
 
