@@ -1,0 +1,177 @@
+package com.tumaninah.v2
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import java.util.Calendar
+
+/**
+ * يجدول كل التنبيهات. كل صلاة لها منبّه مستقل (مو سلسلة وحدة)،
+ * فإذا فات منبّه ما يخرب الباقي. يُعاد الحساب عند فتح التطبيق، وبعد كل تنبيه،
+ * وبعد إعادة تشغيل الموبايل أو تغيير الوقت.
+ */
+object Scheduler {
+    const val ACTION_ADHAN = "com.tumaninah.v2.ADHAN"
+    const val ACTION_PRE = "com.tumaninah.v2.PRE"
+    const val ACTION_HOUR = "com.tumaninah.v2.HOUR"
+    const val ACTION_HALF = "com.tumaninah.v2.HALF"
+    const val ACTION_REMINDER = "com.tumaninah.v2.REMINDER"
+    const val ACTION_TEST = "com.tumaninah.v2.TEST"
+
+    const val EXTRA_KEY = "key"
+    const val EXTRA_MINUTES = "minutes"
+    const val EXTRA_INDEX = "index"
+
+    private const val REQ_ADHAN = 100
+    private const val REQ_PRE = 200
+    private const val REQ_HOUR = 300
+    private const val REQ_HALF = 301
+    private const val REQ_REMINDER = 400
+    private const val MAX_REMINDERS = 40
+    private const val REQ_TEST = 999
+
+    private fun am(context: Context) = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+    fun canExact(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) am(context).canScheduleExactAlarms() else true
+
+    private fun pending(context: Context, action: String, req: Int, fill: (Intent) -> Unit = {}): PendingIntent {
+        val intent = Intent(context, AlarmReceiver::class.java).setAction(action)
+        fill(intent)
+        return PendingIntent.getBroadcast(
+            context, req, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun cancel(context: Context, action: String, req: Int) {
+        val intent = Intent(context, AlarmReceiver::class.java).setAction(action)
+        val pi = PendingIntent.getBroadcast(
+            context, req, intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (pi != null) {
+            am(context).cancel(pi)
+            pi.cancel()
+        }
+    }
+
+    /** منبّه دقيق. alarmClock=true للأذان (أقوى طريقة، تشتغل حتى بوضع توفير الطاقة) */
+    private fun set(context: Context, at: Long, pi: PendingIntent, alarmClock: Boolean) {
+        val manager = am(context)
+        try {
+            if (canExact(context)) {
+                if (alarmClock) {
+                    val show = PendingIntent.getActivity(
+                        context, 0, Intent(context, MainActivity::class.java),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
+                } else {
+                    manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                }
+            } else {
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        } catch (_: SecurityException) {
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
+    }
+
+    fun rescheduleAll(context: Context) {
+        val cfg = ConfigStore.load(context)
+        val now = System.currentTimeMillis()
+
+        PrayerTimes.KEYS.forEachIndexed { i, key ->
+            // الأذان
+            val wantAdhan = cfg.adhanEnabled && (cfg.prayers[key] == true)
+            val at = if (wantAdhan) PrayerTimes.nextFor(context, cfg, key, 0, now) else null
+            if (at != null) {
+                set(context, at, pending(context, ACTION_ADHAN, REQ_ADHAN + i) {
+                    it.putExtra(EXTRA_KEY, key)
+                }, alarmClock = true)
+            } else {
+                cancel(context, ACTION_ADHAN, REQ_ADHAN + i)
+            }
+
+            // التنبيه قبل الأذان
+            val pre = cfg.preMinutes[key] ?: 0
+            val preAt = if (cfg.adhanEnabled && key != "sunrise" && pre > 0)
+                PrayerTimes.nextFor(context, cfg, key, pre, now) else null
+            if (preAt != null) {
+                set(context, preAt, pending(context, ACTION_PRE, REQ_PRE + i) {
+                    it.putExtra(EXTRA_KEY, key)
+                    it.putExtra(EXTRA_MINUTES, pre)
+                }, alarmClock = false)
+            } else {
+                cancel(context, ACTION_PRE, REQ_PRE + i)
+            }
+        }
+
+        // الاستغفار رأس كل ساعة، والصلاة على النبي ﷺ عند منتصفها
+        scheduleHourly(context, cfg, ACTION_HOUR, REQ_HOUR, 0, cfg.hourEnabled, now)
+        scheduleHourly(context, cfg, ACTION_HALF, REQ_HALF, 30, cfg.halfEnabled, now)
+
+        // تذكيرات المستخدم
+        for (i in 0 until MAX_REMINDERS) {
+            val r = cfg.reminders.getOrNull(i)
+            val at = if (r != null && r.enabled) nextReminder(r, now) else null
+            if (at != null) {
+                set(context, at, pending(context, ACTION_REMINDER, REQ_REMINDER + i) {
+                    it.putExtra(EXTRA_INDEX, i)
+                }, alarmClock = false)
+            } else {
+                cancel(context, ACTION_REMINDER, REQ_REMINDER + i)
+            }
+        }
+    }
+
+    private fun scheduleHourly(
+        context: Context, cfg: Config, action: String, req: Int,
+        minute: Int, enabled: Boolean, now: Long
+    ) {
+        if (!enabled) {
+            cancel(context, action, req); return
+        }
+        val c = Calendar.getInstance().apply {
+            timeInMillis = now
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= now + 2_000L) add(Calendar.HOUR_OF_DAY, 1)
+        }
+        repeat(26) {
+            val mod = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)
+            if (!cfg.isQuiet(mod)) {
+                set(context, c.timeInMillis, pending(context, action, req), alarmClock = false)
+                return
+            }
+            c.add(Calendar.HOUR_OF_DAY, 1)
+        }
+        cancel(context, action, req)
+    }
+
+    private fun nextReminder(r: Reminder, now: Long): Long? {
+        for (dayOffset in 0..7) {
+            val c = Calendar.getInstance().apply {
+                timeInMillis = now
+                add(Calendar.DAY_OF_YEAR, dayOffset)
+                set(Calendar.HOUR_OF_DAY, r.hour)
+                set(Calendar.MINUTE, r.minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val dow = c.get(Calendar.DAY_OF_WEEK) - 1 // 0 = الأحد
+            if (c.timeInMillis > now + 2_000L && r.days.contains(dow)) return c.timeInMillis
+        }
+        return null
+    }
+
+    /** تجربة الأذان بعد ثوانٍ — نفس طريق المنبّه الحقيقي */
+    fun scheduleTest(context: Context, seconds: Int) {
+        val at = System.currentTimeMillis() + seconds.coerceIn(3, 120) * 1000L
+        set(context, at, pending(context, ACTION_TEST, REQ_TEST), alarmClock = true)
+    }
+}

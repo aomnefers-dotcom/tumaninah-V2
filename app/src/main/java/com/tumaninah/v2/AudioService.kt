@@ -1,0 +1,201 @@
+package com.tumaninah.v2
+
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+
+/**
+ * خدمة تشغيل الأذان والمقاطع الصوتية. تشتغل كخدمة أمامية حتى ما يقطعها النظام
+ * بنص الأذان، وإشعارها فيه زر «إيقاف».
+ */
+class AudioService : Service() {
+
+    companion object {
+        const val ACTION_PLAY = "com.tumaninah.v2.PLAY"
+        const val ACTION_STOP = "com.tumaninah.v2.STOP"
+        const val USAGE_ADHAN = 1
+        const val USAGE_CLIP = 2
+        const val USAGE_PREVIEW = 3
+
+        @Volatile var isPlaying: Boolean = false
+            private set
+
+        fun start(context: Context, sound: String, title: String, body: String, notifId: Int, usage: Int) {
+            val i = Intent(context, AudioService::class.java).apply {
+                action = ACTION_PLAY
+                putExtra("sound", sound)
+                putExtra("title", title)
+                putExtra("body", body)
+                putExtra("id", notifId)
+                putExtra("usage", usage)
+            }
+            try {
+                ContextCompat.startForegroundService(context, i)
+            } catch (_: Exception) {
+                // إذا رفض النظام تشغيل الخدمة، على الأقل يطلع إشعار بصوت
+                Notifier.simple(context, notifId, Notifier.CH_REMINDER, title, body, "prayer")
+            }
+        }
+
+        fun stop(context: Context) {
+            try {
+                context.startService(Intent(context, AudioService::class.java).setAction(ACTION_STOP))
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private var player: MediaPlayer? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var focusRequest: AudioFocusRequest? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            finish()
+            return START_NOT_STICKY
+        }
+        val sound = intent?.getStringExtra("sound") ?: "adhan_qattami"
+        val title = intent?.getStringExtra("title") ?: "طمأنينة"
+        val body = intent?.getStringExtra("body") ?: ""
+        val id = intent?.getIntExtra("id", Notifier.ID_ADHAN) ?: Notifier.ID_ADHAN
+        val usage = intent?.getIntExtra("usage", USAGE_ADHAN) ?: USAGE_ADHAN
+
+        val notification = Notifier.playing(this, title, body, id)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceCompat.startForeground(
+                    this, id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                )
+            } else {
+                startForeground(id, notification)
+            }
+        } catch (_: Exception) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        playSound(sound, usage)
+        return START_NOT_STICKY
+    }
+
+    private fun playSound(name: String, usage: Int) {
+        releasePlayer()
+        val resId = resources.getIdentifier(name, "raw", packageName)
+        if (resId == 0) {
+            finish(); return
+        }
+        val attrs = AudioAttributes.Builder()
+            .setUsage(
+                when (usage) {
+                    USAGE_ADHAN -> AudioAttributes.USAGE_ALARM
+                    USAGE_PREVIEW -> AudioAttributes.USAGE_MEDIA
+                    else -> AudioAttributes.USAGE_NOTIFICATION_EVENT
+                }
+            )
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tumaninah:audio").apply {
+                setReferenceCounted(false)
+                acquire(6 * 60 * 1000L)
+            }
+        } catch (_: Exception) {
+        }
+
+        requestFocus(attrs)
+
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val mp = MediaPlayer.create(this, resId, attrs, am.generateAudioSessionId())
+            if (mp == null) {
+                finish(); return
+            }
+            player = mp
+            isPlaying = true
+            mp.setOnCompletionListener { finish() }
+            mp.setOnErrorListener { _, _, _ -> finish(); true }
+            mp.start()
+        } catch (_: Exception) {
+            finish()
+        }
+    }
+
+    private fun requestFocus(attrs: AudioAttributes) {
+        val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(attrs)
+                    .build()
+                focusRequest = req
+                am.requestAudioFocus(req)
+            } else {
+                @Suppress("DEPRECATION")
+                am.requestAudioFocus(null, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun abandonFocus() {
+        val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                focusRequest?.let { am.abandonAudioFocusRequest(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                am.abandonAudioFocus(null)
+            }
+        } catch (_: Exception) {
+        }
+        focusRequest = null
+    }
+
+    private fun releasePlayer() {
+        try {
+            player?.let {
+                if (it.isPlaying) it.stop()
+                it.release()
+            }
+        } catch (_: Exception) {
+        }
+        player = null
+        isPlaying = false
+    }
+
+    private fun finish() {
+        releasePlayer()
+        abandonFocus()
+        try {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+        } catch (_: Exception) {
+        }
+        wakeLock = null
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        releasePlayer()
+        abandonFocus()
+        try {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+        } catch (_: Exception) {
+        }
+        super.onDestroy()
+    }
+}

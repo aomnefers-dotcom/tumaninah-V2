@@ -1,0 +1,276 @@
+package com.tumaninah.v2
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.util.Base64
+import android.view.View
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.FileProvider
+import org.json.JSONObject
+import java.io.File
+
+class MainActivity : Activity() {
+
+    companion object {
+        const val EXTRA_SECTION = "section"
+        private const val REQ_NOTIF = 41
+    }
+
+    private lateinit var web: WebView
+    @Volatile private var pendingSection: String? = null
+
+    @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Notifier.ensureChannels(this)
+        pendingSection = intent?.getStringExtra(EXTRA_SECTION)
+
+        web = WebView(this)
+        web.setBackgroundColor(Color.parseColor("#F3EFE6"))
+        web.overScrollMode = View.OVER_SCROLL_NEVER
+        with(web.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            allowFileAccess = true
+            textZoom = 100
+            setSupportZoom(false)
+        }
+        web.webChromeClient = WebChromeClient()
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url
+                if (url.scheme == "file") return false
+                return try {
+                    startActivity(Intent(Intent.ACTION_VIEW, url)); true
+                } catch (_: Exception) {
+                    true
+                }
+            }
+        }
+        web.addJavascriptInterface(Bridge(), "Native")
+        setContentView(web)
+        web.loadUrl("file:///android_asset/www/index.html")
+
+        try { Scheduler.rescheduleAll(this) } catch (_: Exception) {}
+        try { PrayerWidget.updateAll(this) } catch (_: Exception) {}
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        val s = intent?.getStringExtra(EXTRA_SECTION)
+        if (!s.isNullOrBlank()) {
+            pendingSection = s
+            js("window.App && App.openFromNative()")
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        js("window.App && App.onResume()")
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        web.evaluateJavascript("(window.App && App.back()) ? '1' : '0'") { result ->
+            if (result == null || !result.contains("1")) {
+                @Suppress("DEPRECATION")
+                super.onBackPressed()
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        js("window.App && App.onResume()")
+    }
+
+    private fun js(code: String) {
+        runOnUiThread {
+            try { web.evaluateJavascript(code, null) } catch (_: Exception) {}
+        }
+    }
+
+    /** الجسر بين الواجهة (JavaScript) والأندرويد */
+    inner class Bridge {
+        private val ctx: Context get() = this@MainActivity
+
+        @JavascriptInterface
+        fun saveConfig(json: String) {
+            ConfigStore.save(ctx, json)
+            try { Scheduler.rescheduleAll(ctx) } catch (_: Exception) {}
+            try { PrayerWidget.updateAll(ctx) } catch (_: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun status(): String {
+            val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+            val battery = if (Build.VERSION.SDK_INT >= 23) pm.isIgnoringBatteryOptimizations(ctx.packageName) else true
+            val o = JSONObject()
+            o.put("notifications", Notifier.canPost(ctx))
+            o.put("exact", Scheduler.canExact(ctx))
+            o.put("battery", battery)
+            o.put("playing", AudioService.isPlaying)
+            o.put("sdk", Build.VERSION.SDK_INT)
+            o.put("maker", Build.MANUFACTURER ?: "")
+            o.put("version", try {
+                ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+            } catch (_: Exception) { "" })
+            return o.toString()
+        }
+
+        @JavascriptInterface
+        fun askNotifications() {
+            runOnUiThread {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+                } else if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) {
+                    openSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openExactAlarm() {
+            if (Build.VERSION.SDK_INT >= 31) {
+                openSettings(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+            }
+        }
+
+        @SuppressLint("BatteryLife")
+        @JavascriptInterface
+        fun askBattery() {
+            if (Build.VERSION.SDK_INT >= 23) {
+                openSettings(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+            }
+        }
+
+        @JavascriptInterface
+        fun openAppSettings() {
+            openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
+
+        @JavascriptInterface
+        fun preview(sound: String) {
+            val allowed = setOf("adhan_qattami", "adhan_madinah", "pre_adhan_baqi_qalil", "dhikr_hour_istighfar", "dhikr_half_salat")
+            if (sound !in allowed) return
+            AudioService.start(ctx, sound, "تجربة الصوت", "اضغط «إيقاف» للإيقاف", Notifier.ID_ADHAN, AudioService.USAGE_PREVIEW)
+        }
+
+        @JavascriptInterface
+        fun stopSound() {
+            AudioService.stop(ctx)
+        }
+
+        @JavascriptInterface
+        fun testAlarm(seconds: Int) {
+            Scheduler.scheduleTest(ctx, seconds)
+        }
+
+        @JavascriptInterface
+        fun vibrate(ms: Int) {
+            Notifier.vibrate(ctx, longArrayOf(0, ms.coerceIn(5, 600).toLong()))
+        }
+
+        @JavascriptInterface
+        fun copyText(text: String) {
+            runOnUiThread {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("طمأنينة", text))
+            }
+        }
+
+        @JavascriptInterface
+        fun shareText(text: String) {
+            runOnUiThread {
+                val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                try { startActivity(Intent.createChooser(i, "مشاركة")) } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun shareImage(base64Png: String, text: String) {
+            try {
+                val clean = base64Png.substringAfter("base64,", base64Png)
+                val bytes = Base64.decode(clean, Base64.DEFAULT)
+                val dir = File(cacheDir, "shared").apply { mkdirs() }
+                val f = File(dir, "dhikr.png")
+                f.writeBytes(bytes)
+                val uri = FileProvider.getUriForFile(ctx, "$packageName.files", f)
+                runOnUiThread {
+                    val i = Intent(Intent.ACTION_SEND)
+                        .setType("image/png")
+                        .putExtra(Intent.EXTRA_STREAM, uri)
+                        .putExtra(Intent.EXTRA_TEXT, text)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    try { startActivity(Intent.createChooser(i, "مشاركة")) } catch (_: Exception) {}
+                }
+            } catch (_: Exception) {
+                shareText(text)
+            }
+        }
+
+        @JavascriptInterface
+        fun takeSection(): String {
+            val s = pendingSection ?: ""
+            pendingSection = null
+            return s
+        }
+
+        @JavascriptInterface
+        fun setBars(color: String, darkIcons: Boolean) {
+            runOnUiThread {
+                try {
+                    val c = Color.parseColor(color)
+                    window.statusBarColor = c
+                    window.navigationBarColor = c
+                    web.setBackgroundColor(c)
+                    if (Build.VERSION.SDK_INT >= 23) {
+                        var flags = window.decorView.systemUiVisibility
+                        flags = if (darkIcons) flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        else flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+                        if (Build.VERSION.SDK_INT >= 26) {
+                            flags = if (darkIcons) flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                            else flags and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+                        }
+                        @Suppress("DEPRECATION")
+                        window.decorView.systemUiVisibility = flags
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+
+        private fun openSettings(i: Intent) {
+            runOnUiThread {
+                try {
+                    startActivity(i)
+                } catch (_: Exception) {
+                    try {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                    } catch (_: Exception) {}
+                }
+            }
+        }
+    }
+}
