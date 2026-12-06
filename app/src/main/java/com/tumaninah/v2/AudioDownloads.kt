@@ -83,4 +83,56 @@ object AudioDownloads {
             done(ok)
         }
     }
+
+    /** يحمّل ملف سورة كاملة (للقرّاء المتاحين بالسورة كاملة) ويحفظه باسم SSS000.mp3. progress بالنسبة المئوية */
+    fun downloadFile(
+        context: Context, rec: String, s: Int, url: String,
+        progress: (Int, Int) -> Unit, done: (Boolean) -> Unit
+    ) {
+        cancelled = false
+        exec.execute {
+            val d = dir(context, rec)
+            val f = File(d, name(s, 0))
+            if (f.exists() && f.length() > 500) { progress(100, 100); done(true); return@execute }
+            var ok = false
+            for (attempt in 0 until 3) {
+                if (cancelled) break
+                val tmp = File(d, name(s, 0) + ".part")
+                try {
+                    val c = URL(url).openConnection() as HttpURLConnection
+                    c.connectTimeout = 15000
+                    c.readTimeout = 30000
+                    if (c.responseCode == 200) {
+                        val total = c.contentLengthLong
+                        var got = 0L
+                        var lastPct = -1
+                        c.inputStream.use { inp ->
+                            tmp.outputStream().use { out ->
+                                val buf = ByteArray(32 * 1024)
+                                while (true) {
+                                    if (cancelled) break
+                                    val n = inp.read(buf)
+                                    if (n < 0) break
+                                    out.write(buf, 0, n)
+                                    got += n
+                                    if (total > 0) {
+                                        val pct = (got * 100 / total).toInt()
+                                        if (pct != lastPct) { lastPct = pct; progress(pct, 100) }
+                                    }
+                                }
+                            }
+                        }
+                        c.disconnect()
+                        if (!cancelled && tmp.length() > 500 && (total <= 0 || tmp.length() == total) && tmp.renameTo(f)) { ok = true; break }
+                    } else {
+                        c.disconnect()
+                    }
+                } catch (_: Exception) {
+                }
+                tmp.delete()
+            }
+            if (ok) progress(100, 100)
+            done(ok)
+        }
+    }
 }

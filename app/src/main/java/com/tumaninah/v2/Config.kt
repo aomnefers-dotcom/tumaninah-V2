@@ -41,6 +41,11 @@ data class Config(
     val quietEnd: Int = 6 * 60,
     val reminders: List<Reminder> = emptyList()
 ) {
+    companion object {
+        /** أصوات الأذان المضمّنة في التطبيق (res/raw/adhan_*.mp3) */
+        val VOICES = setOf("qattami", "madinah", "dosari", "daghriri", "surehi", "makkah")
+    }
+
     /** اسم ملف الصوت لأذان صلاة معيّنة */
     fun voiceFor(key: String): String = adhanVoices[key] ?: adhanStyle
 

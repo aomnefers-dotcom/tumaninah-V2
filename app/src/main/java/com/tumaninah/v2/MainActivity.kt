@@ -9,6 +9,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -24,6 +25,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
+import androidx.print.PrintHelper
 import org.json.JSONObject
 import java.io.File
 
@@ -252,7 +254,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun preview(sound: String) {
-            val allowed = setOf("adhan_qattami", "adhan_madinah", "adhan_dosari", "pre_adhan_baqi_qalil", "dhikr_hour_istighfar", "dhikr_half_salat", CustomAdhan.SOUND)
+            val allowed = Config.VOICES.map { "adhan_$it" }.toSet() + setOf("pre_adhan_baqi_qalil", "dhikr_hour_istighfar", "dhikr_half_salat", CustomAdhan.SOUND)
             if (sound !in allowed) return
             AudioService.start(ctx, sound, "تجربة الصوت", "اضغط «إيقاف» لإيقاف الصوت", Notifier.ID_ADHAN, AudioService.USAGE_PREVIEW)
         }
@@ -333,7 +335,7 @@ class MainActivity : Activity() {
                 val clean = base64Png.substringAfter("base64,", base64Png)
                 val bytes = Base64.decode(clean, Base64.DEFAULT)
                 val dir = File(cacheDir, "shared").apply { mkdirs() }
-                val f = File(dir, "dhikr.png")
+                val f = File(dir, "share.png")
                 f.writeBytes(bytes)
                 val uri = FileProvider.getUriForFile(ctx, "$packageName.files", f)
                 runOnUiThread {
@@ -347,6 +349,23 @@ class MainActivity : Activity() {
             } catch (_: Exception) {
                 shareText(text)
             }
+        }
+
+        /** طباعة صورة (جدول الشهر) أو حفظها PDF من نافذة الطباعة */
+        @JavascriptInterface
+        fun printImage(base64Png: String, name: String) {
+            try {
+                val bytes = Base64.decode(base64Png.substringAfter("base64,", base64Png), Base64.DEFAULT)
+                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return
+                runOnUiThread {
+                    try {
+                        val ph = PrintHelper(this@MainActivity)
+                        ph.scaleMode = PrintHelper.SCALE_MODE_FIT
+                        ph.orientation = PrintHelper.ORIENTATION_PORTRAIT
+                        ph.printBitmap(name, bmp)
+                    } catch (_: Exception) {}
+                }
+            } catch (_: Exception) {}
         }
 
         /** تحميل نص من النت مع حفظه. النتيجة ترجع لـ T.netDone(id, ok, text) */
@@ -447,6 +466,18 @@ class MainActivity : Activity() {
         fun dlSurah(rec: String, s: Int, count: Int, id: Int) {
             var last = 0L
             AudioDownloads.downloadSurah(ctx, rec, s, count,
+                progress = { done, total ->
+                    val now = System.currentTimeMillis()
+                    if (done == total || now - last > 400) { last = now; js("window.T && T.dlProg(" + id + "," + done + "," + total + ")") }
+                },
+                done = { ok -> js("window.T && T.dlDone(" + id + "," + ok + ")") })
+        }
+
+        @JavascriptInterface
+        fun dlSurahFile(rec: String, s: Int, url: String, id: Int) {
+            if (!url.startsWith("https://cdn.mp3quran.net/")) { js("window.T && T.dlDone(" + id + ",false)"); return }
+            var last = 0L
+            AudioDownloads.downloadFile(ctx, rec, s, url,
                 progress = { done, total ->
                     val now = System.currentTimeMillis()
                     if (done == total || now - last > 400) { last = now; js("window.T && T.dlProg(" + id + "," + done + "," + total + ")") }

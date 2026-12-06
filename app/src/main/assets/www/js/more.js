@@ -35,6 +35,7 @@
           '<button class="btn sm" id="dNext">التالي</button></div>' +
         (shift !== 0 ? '<button class="btn sm soft" id="dToday" style="align-self:center">رجوع لليوم</button>' : '') +
         '<div class="card list ptable">' + rows + '</div>' +
+        '<button class="btn soft" id="pMonth">' + ic('calendar') + ' جدول الشهر للطباعة أو المشاركة</button>' +
         '<div id="health"></div>' +
 
         '<p class="sec-title">التنبيه قبل الصلاة</p>' +
@@ -136,6 +137,7 @@
         T.sheet(draw(), mount);
       };
       $$('.vrow', root).forEach(b => { b.onclick = () => voiceSheet(b.dataset.v); });
+      $('#pMonth', root).onclick = () => T.go('pmonth', {});
       const pk = $('#aPick', root); if (pk) pk.onclick = () => T.native.call('pickAdhan');
       $('#aTest', root).onclick = () => {
         if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');

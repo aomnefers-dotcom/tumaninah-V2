@@ -82,19 +82,23 @@
   }
 
   // ---------- التلاوة الصوتية (من everyayah.com، تحتاج إنترنت) ----------
-  const RECITERS = [['Alafasy_128kbps', 'مشاري العفاسي'], ['Husary_128kbps', 'محمود خليل الحصري'], ['Minshawy_Murattal_128kbps', 'محمد صديق المنشاوي'], ['Abdul_Basit_Murattal_192kbps', 'عبد الباسط عبد الصمد'], ['Yasser_Ad-Dussary_128kbps', 'ياسر الدوسري'], ['Muhammad_Ayyoub_128kbps', 'محمد أيوب']];
+  const RECITERS = [['Alafasy_128kbps', 'مشاري العفاسي'], ['Husary_128kbps', 'محمود خليل الحصري'], ['Minshawy_Murattal_128kbps', 'محمد صديق المنشاوي'], ['Abdul_Basit_Murattal_192kbps', 'عبد الباسط عبد الصمد'], ['Yasser_Ad-Dussary_128kbps', 'ياسر الدوسري'], ['Muhammad_Ayyoub_128kbps', 'محمد أيوب'], ['MaherAlMuaiqly128kbps', 'ماهر المعيقلي'],
+    // قرّاء متاحون بالسورة كاملة فقط (من mp3quran.net): تبدأ التلاوة من أول السورة
+    ['mp3q_idrees_abkar', 'إدريس أبكر', 'https://cdn.mp3quran.net/audio/idrees-abkar/r1/'], ['mp3q_luhaidan', 'محمد اللحيدان', 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/']];
+  const wholeSurah = () => !!reciter()[2];
+  const surahUrl = (s) => reciter()[2] + pad3(s) + '.mp3';
   const pad3 = (n) => String(n).padStart(3, '0');
   const audioUrl = (rec, s, a) => 'https://everyayah.com/data/' + rec + '/' + pad3(s) + pad3(a) + '.mp3';
   const P = { audio: null, on: false, paused: false, s: 0, a: 0, turning: false };
   function reciter() { const q = Q(); return RECITERS.find(r => r[0] === q.reciter) || RECITERS[0]; }
   function hl() {
     $$('.mbody .ay.playing').forEach(x => x.classList.remove('playing'));
-    if (P.on) $$('.mbody .ay[data-s="' + P.s + '"][data-a="' + P.a + '"]').forEach(x => x.classList.add('playing'));
+    if (P.on && !P.whole) $$('.mbody .ay[data-s="' + P.s + '"][data-a="' + P.a + '"]').forEach(x => x.classList.add('playing'));
     const bar = $('#pbar');
     if (bar) {
       bar.hidden = !P.on;
       if (P.on) {
-        $('#pbT', bar).textContent = 'سورة ' + meta(P.s)[0] + '، الآية ' + P.a + ' • ' + reciter()[1] + sleepLabel();
+        $('#pbT', bar).textContent = 'سورة ' + meta(P.s)[0] + (P.whole ? ' كاملة' : '، الآية ' + P.a) + ' • ' + reciter()[1] + sleepLabel();
         const sb = $('#pbZ', bar); if (sb) sb.classList.toggle('on', !!P.sleepEnd);
         $('#pbP', bar).innerHTML = P.paused ? ICONS.play : ICONS.pause;
       }
@@ -128,9 +132,9 @@
     if (!P.audio) {
       P.audio = new Audio();
       P.audio.addEventListener('ended', () => {
-        if (P.sleepEnd && P.sleepEnd === 'surah' && P.a >= meta(P.s)[1]) { P.sleepEnd = null; stopAudio(); T.toast('انتهت السورة، أُوقفت التلاوة'); return; }
+        if (P.sleepEnd && P.sleepEnd === 'surah' && (P.whole || P.a >= meta(P.s)[1])) { P.sleepEnd = null; stopAudio(); T.toast('انتهت السورة، أُوقفت التلاوة'); return; }
         let s2 = P.s, a2 = P.a + 1;
-        if (a2 > meta(s2)[1]) { s2++; a2 = 1; }
+        if (P.whole || a2 > meta(s2)[1]) { s2++; a2 = 1; }
         if (s2 > 114) { stopAudio(); return; }
         const cur = T.current();
         const pg = pageOf(s2, a2);
@@ -139,9 +143,14 @@
       });
       P.audio.addEventListener('error', () => { if (P.on) { T.toast('تعذّر تشغيل التلاوة، تأكد من الاتصال بالإنترنت'); stopAudio(); } });
     }
+    P.whole = wholeSurah();
+    if (P.whole) {
+      if (a > 1 && !(P.on && P.s === s)) T.toast('تلاوة ' + reciter()[1] + ' متاحة بالسورة كاملة، فتبدأ من أول السورة');
+      a = 1;
+    }
     P.s = s; P.a = a; P.on = true; P.paused = false;
-    const local = T.native.call('audioPath', reciter()[0], s, a);
-    P.audio.src = local ? 'file://' + local : audioUrl(reciter()[0], s, a);
+    const local = T.native.call('audioPath', reciter()[0], s, P.whole ? 0 : a);
+    P.audio.src = local ? 'file://' + local : (P.whole ? surahUrl(s) : audioUrl(reciter()[0], s, a));
     P.audio.play().catch(() => {});
     hl();
   }
@@ -208,6 +217,7 @@
         '<button class="tile wide" id="qTasmee" style="background:var(--green-soft);border-color:transparent"><span class="ic" style="background:var(--card)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" width="20" height="20"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span class="grow"><b>التسميع</b><br><span class="small muted">اقرأ من حفظك بصوتك، وتظهر الكلمات الصحيحة</span></span></button>' +
         '<div class="card stack" style="gap:8px"><div class="row between"><b>' + ic('headphones') + ' القارئ</b><span class="small muted">التلاوة تحتاج اتصالاً بالإنترنت</span></div>' +
           '<div class="chips" id="qRec">' + RECITERS.map(r => '<button class="chip' + (r[0] === reciter()[0] ? ' on' : '') + '" data-r="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
+          (wholeSurah() ? '<p class="small muted" style="margin:6px 0 0">تلاوة ' + esc(reciter()[1]) + ' متاحة بالسورة كاملة: تبدأ من أول السورة، ولا تُظلَّل الآية أثناء القراءة.</p>' : '') +
           '<button class="btn sm soft" id="qDl" style="align-self:flex-start">' + ic('down', 16) + ' تحميل التلاوة للاستماع بدون إنترنت</button></div>' +
         '<div class="card stack" style="gap:10px"><div class="row between"><b>مدة الختمة بالأيام</b><span class="small muted">' + k.perDay + ' صفحة يومياً</span></div>' +
           '<div class="seg" id="kDays">' + [7, 10, 15, 20, 30, 60].map(n => '<button data-n="' + n + '" class="' + (q.days === n ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
@@ -397,7 +407,7 @@
   T.dlProg = (id, done, total) => {
     if (id !== DL.id) return;
     DL.done = done; DL.total = total;
-    const el = $('#dl_' + DL.s); if (el) el.textContent = 'جاري التحميل ' + done + ' من ' + total;
+    const el = $('#dl_' + DL.s); if (el) el.textContent = wholeSurah() ? 'جاري التحميل ' + done + '%' : 'جاري التحميل ' + done + ' من ' + total;
     const bar = $('#dlb_' + DL.s); if (bar) bar.style.width = Math.round(done / total * 100) + '%';
   };
   T.dlDone = (id, ok) => {
@@ -418,10 +428,10 @@
       return '<div class="stack"><div class="note small">تُحفظ التلاوة داخل الهاتف بصوت <b>' + esc(reciter()[1]) + '</b>، وتعمل بعدها من دون إنترنت. السورة الطويلة قد تأخذ عشرات الميغابايت. المساحة المستخدمة الآن: ' + mb.toFixed(1) + ' ميغابايت.</div>' +
         (DL.active ? '<button class="btn danger" id="dlStop">إيقاف التحميل الجاري</button>' : '') +
         '<div class="card" style="padding:4px 14px">' + window.QURAN.meta.map((m, i) => {
-          const s = i + 1, have = st[String(s)] || 0, full = have >= m[1];
+          const s = i + 1, have = st[String(s)] || 0, full = wholeSurah() ? have >= 1 : have >= m[1];
           const busy = DL.active && DL.s === s;
           return '<div class="surah-row" style="flex-wrap:wrap"><span class="n">' + s + '</span><span class="grow"><b>' + esc(m[0]) + '</b><br><span class="small muted" id="dl_' + s + '">' +
-            (busy ? 'جاري التحميل ' + DL.done + ' من ' + DL.total : full ? 'محمّلة بالكامل' : have ? 'محمّل ' + have + ' من ' + m[1] + ' آية' : m[1] + ' آية') + '</span></span>' +
+            (busy ? (wholeSurah() ? 'جاري التحميل ' + DL.done + '%' : 'جاري التحميل ' + DL.done + ' من ' + DL.total) : full ? 'محمّلة بالكامل' : have ? 'محمّل ' + have + ' من ' + m[1] + ' آية' : m[1] + ' آية') + '</span></span>' +
             (full ? '<button class="btn sm" data-del="' + s + '">' + ic('trash', 16) + '</button>' : '<button class="btn sm ' + (busy ? '' : 'soft') + '" data-get="' + s + '"' + (DL.active ? ' disabled' : '') + '>' + ic('down', 16) + (have ? ' إكمال' : ' تحميل') + '</button>') +
             (busy ? '<div class="bar" style="flex:1 1 100%;margin-top:6px"><i id="dlb_' + s + '" style="width:' + (DL.total ? Math.round(DL.done / DL.total * 100) : 0) + '%"></i></div>' : '') +
             '</div>';
@@ -434,8 +444,9 @@
         const g = e.target.closest('[data-get]');
         if (g) {
           const s = +g.dataset.get;
-          DL.id++; DL.s = s; DL.done = 0; DL.total = meta(s)[1]; DL.active = true;
-          T.native.call('dlSurah', reciter()[0], s, meta(s)[1], DL.id);
+          DL.id++; DL.s = s; DL.done = 0; DL.active = true;
+          if (wholeSurah()) { DL.total = 100; T.native.call('dlSurahFile', reciter()[0], s, surahUrl(s), DL.id); }
+          else { DL.total = meta(s)[1]; T.native.call('dlSurah', reciter()[0], s, meta(s)[1], DL.id); }
           T.refresh(); return;
         }
         const d = e.target.closest('[data-del]');
