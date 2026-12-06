@@ -363,3 +363,25 @@ body.notabs .mclock{margin:-4px -14px -84px}
 .scene.ph-night .stage-lbl{color:#C9D3DD}
 .scene.ph-night .ground{opacity:.35}
 .hadith-card .dhikr{color:var(--ink)}
+
+/* ===== التسميع ===== */
+.tsbox{background:var(--page);border:2px solid var(--gold);border-radius:14px;padding:12px 14px;font-family:Amiri,serif;font-size:calc(22px * var(--scale));line-height:2.2;text-align:justify;box-shadow:inset 0 0 0 3px var(--page),inset 0 0 0 4px var(--gold-soft)}
+.tsbox .tsh{margin:.2em 0;text-align:center;border:1.5px solid var(--gold);border-radius:10px;background:var(--gold-soft);font-size:.8em;line-height:1.9;font-weight:700}
+.tsbox .end{font-family:AmiriQuran,Amiri,serif;color:var(--gold)}
+.tw{position:relative;color:transparent;border-bottom:2px dotted var(--line);border-radius:4px;transition:color .25s,background .25s}
+.tw.now{border-bottom:2.5px solid var(--green);background:var(--green-soft)}
+.tw.ok{color:var(--ink);border-bottom-color:transparent}
+.tw.fixed{color:var(--ink);border-bottom:2px solid var(--danger)}
+.tw.help{color:var(--gold);border-bottom-color:transparent}
+.tw.hint:not(.ok):not(.fixed):not(.help)::before{content:attr(data-hint);position:absolute;right:0;color:var(--muted);opacity:.7}
+.tw.bad{animation:bad .5s}
+@keyframes bad{0%,100%{background:var(--green-soft)}30%,70%{background:rgba(164,73,61,.25)}}
+.tserr{background:rgba(164,73,61,.12);color:var(--danger);border:1px solid rgba(164,73,61,.35);border-radius:14px;padding:10px 14px;font-size:14px}
+.tserr.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.tserr[hidden],#tsSum[hidden]{display:none}
+.tsbar{display:flex;align-items:center;justify-content:center;gap:12px}
+.btn.mic{min-height:56px;border-radius:999px;padding:8px 22px;background:var(--green);border-color:var(--green);color:var(--green-ink);font-weight:700;gap:8px}
+.btn.mic svg{width:24px;height:24px}
+.btn.mic.on{background:var(--danger);border-color:var(--danger);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(164,73,61,.15)}}

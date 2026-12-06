@@ -60,6 +60,7 @@
     return lo + 1;
   }
   T.quranPageOf = pageOf;
+  T.quranMeta = (s) => meta(s);
   function juzOf(s, a) {
     const J = window.QURAN.juz; let j = 1;
     for (let i = 0; i < J.length; i++) if (cmp(J[i][0], J[i][1], s, a) <= 0) j = i + 1;
@@ -156,6 +157,8 @@
     if (window.QURAN) go(); else { ensureQuran(); const w = setInterval(() => { if (window.QURAN) { clearInterval(w); go(); } }, 150); setTimeout(() => clearInterval(w), 8000); }
   };
 
+  T.quranPageAyahs = (p) => pageAyahs(p);
+
   // ---------- الختمة ----------
   function khatmahInfo() {
     const q = Q();
@@ -202,6 +205,7 @@
       }
       return '<div class="stack">' + khatmah +
         '<button class="btn block" id="qFind" style="justify-content:flex-start;color:var(--muted)">' + ic('search') + ' ابحث في القرآن الكريم</button>' +
+        '<button class="tile wide" id="qTasmee" style="background:var(--green-soft);border-color:transparent"><span class="ic" style="background:var(--card)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" width="20" height="20"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span class="grow"><b>التسميع</b><br><span class="small muted">اقرأ من حفظك بصوتك، وتظهر الكلمات الصحيحة</span></span></button>' +
         '<div class="card stack" style="gap:8px"><div class="row between"><b>' + ic('headphones') + ' القارئ</b><span class="small muted">التلاوة تحتاج اتصالاً بالإنترنت</span></div>' +
           '<div class="chips" id="qRec">' + RECITERS.map(r => '<button class="chip' + (r[0] === reciter()[0] ? ' on' : '') + '" data-r="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
           '<button class="btn sm soft" id="qDl" style="align-self:flex-start">' + ic('down', 16) + ' تحميل التلاوة للاستماع بدون إنترنت</button></div>' +
@@ -220,6 +224,7 @@
       const q = Q();
       $('#kGo', root).onclick = () => T.go('mushaf', { page: Math.max(1, Math.min(TOTAL, q.page || 1)) });
       $('#qFind', root).onclick = () => T.go('qsearch');
+      $('#qTasmee', root).onclick = () => T.go('tasmee', { page: q.page || 1 });
       $('#qDl', root).onclick = () => T.go('qdl');
       $('#qRec', root).onclick = (e) => { const b = e.target.closest('[data-r]'); if (b) { q.reciter = b.dataset.r; T.save(); T.refresh(); } };
       $('#kDays', root).onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { q.days = +b.dataset.n; T.save(); T.refresh(); } };

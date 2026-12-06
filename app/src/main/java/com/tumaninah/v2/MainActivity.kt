@@ -33,9 +33,11 @@ class MainActivity : Activity() {
         const val EXTRA_SECTION = "section"
         private const val REQ_NOTIF = 41
         private const val REQ_PICK_ADHAN = 42
+        private const val REQ_MIC = 43
     }
 
     private lateinit var web: WebView
+    private var recognizer: android.speech.SpeechRecognizer? = null
     @Volatile private var pendingSection: String? = null
 
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
@@ -117,8 +119,65 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    override fun onDestroy() {
+        try { recognizer?.destroy() } catch (_: Exception) {}
+        recognizer = null
+        super.onDestroy()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        try { recognizer?.cancel() } catch (_: Exception) {}
+        js("window.T && T.sr && T.sr.onPaused && T.sr.onPaused()")
+    }
+
+    /** يبدأ الاستماع: النتائج الجزئية والنهائية ترجع لـ T.sr في الواجهة */
+    private fun startSpeech(lang: String) {
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+            js("window.T && T.sr && T.sr.onError(-1)"); return
+        }
+        if (recognizer == null) {
+            recognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(this).apply {
+                setRecognitionListener(object : android.speech.RecognitionListener {
+                    override fun onReadyForSpeech(params: Bundle?) { js("window.T && T.sr && T.sr.onReady()") }
+                    override fun onBeginningOfSpeech() {}
+                    override fun onRmsChanged(rmsdB: Float) {}
+                    override fun onBufferReceived(buffer: ByteArray?) {}
+                    override fun onEndOfSpeech() {}
+                    override fun onError(error: Int) { js("window.T && T.sr && T.sr.onError(" + error + ")") }
+                    override fun onResults(results: Bundle?) { send("onFinal", results) }
+                    override fun onPartialResults(partialResults: Bundle?) { send("onPartial", partialResults) }
+                    override fun onEvent(eventType: Int, params: Bundle?) {}
+                })
+            }
+        }
+        val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang)
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)
+            putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+            putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 4000)
+            putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 4000)
+        }
+        try { recognizer?.startListening(i) } catch (_: Exception) { js("window.T && T.sr && T.sr.onError(5)") }
+    }
+
+    private fun send(fn: String, b: Bundle?) {
+        val list = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()
+        val arr = org.json.JSONArray()
+        list.forEach { arr.put(it) }
+        js("window.T && T.sr && T.sr." + fn + "(" + arr.toString() + ")")
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_MIC) {
+            val ok = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            js("window.T && T.sr && T.sr.onPerm(" + ok + ")")
+            return
+        }
         js("window.App && App.onResume()")
     }
 
@@ -336,6 +395,30 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun customAdhanName(): String = CustomAdhan.name(ctx)
+
+        // ---------- التسميع (تحويل الكلام لنص) ----------
+        @JavascriptInterface
+        fun micGranted(): Boolean = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+        @JavascriptInterface
+        fun askMic() {
+            runOnUiThread { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC) }
+        }
+
+        @JavascriptInterface
+        fun srStart(lang: String) {
+            runOnUiThread { startSpeech(lang) }
+        }
+
+        @JavascriptInterface
+        fun srStop() {
+            runOnUiThread { try { recognizer?.stopListening() } catch (_: Exception) {} }
+        }
+
+        @JavascriptInterface
+        fun srCancel() {
+            runOnUiThread { try { recognizer?.cancel() } catch (_: Exception) {} }
+        }
 
         // ---------- الويدجت ----------
         @JavascriptInterface
