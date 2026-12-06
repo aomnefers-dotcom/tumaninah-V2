@@ -41,7 +41,7 @@
     const zero = {}; PRAYERS.forEach(k => zero[k] = 0);
     return {
       v: 1,
-      settings: { theme: 'auto', fontScale: 1, vibrate: true, dropSound: false, hijriOffset: 0 },
+      settings: { theme: 'auto', fontScale: 1, vibrate: true, dropSound: false, hijriOffset: 0, stopByVolume: true, stopByShake: true },
       prayer: {
         adhanEnabled: true, adhanStyle: 'qattami', respectSilent: true,
         prayers: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
@@ -121,6 +121,7 @@
     const cfg = {
       adhanEnabled: p.adhanEnabled, adhanStyle: p.adhanStyle, respectSilent: p.respectSilent,
       prayers: p.prayers, pre: preMap(), offsets: p.offsets, vibrate: T.state.settings.vibrate,
+      stopByVolume: T.state.settings.stopByVolume !== false, stopByShake: T.state.settings.stopByShake !== false,
       hourEnabled: r.hourEnabled, halfEnabled: r.halfEnabled,
       quietEnabled: r.quietEnabled, quietStart: r.quietStart, quietEnd: r.quietEnd,
       reminders: r.list.map(x => ({ id: x.id, title: x.title, body: x.body || '', section: x.section || '', time: x.time, days: x.days, enabled: !!x.enabled }))

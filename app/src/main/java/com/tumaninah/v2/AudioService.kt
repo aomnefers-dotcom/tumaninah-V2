@@ -1,8 +1,17 @@
 package com.tumaninah.v2
 
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.media.VolumeProvider
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -61,6 +70,100 @@ class AudioService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var focusRequest: AudioFocusRequest? = null
 
+    // ---------- الإيقاف السريع: زر الصوت أو هزّ الجهاز ----------
+    private var session: MediaSession? = null
+    private var volumeReceiver: BroadcastReceiver? = null
+    private var sensorManager: SensorManager? = null
+    private var shakeListener: SensorEventListener? = null
+    private var startedAt = 0L
+
+    private fun startStoppers() {
+        val cfg = ConfigStore.load(this)
+        startedAt = System.currentTimeMillis()
+
+        if (cfg.stopByVolume) {
+            // 1) جلسة وسائط نشطة: أي ضغطة على زر الصوت (رفع أو خفض) توصلنا حتى والشاشة مقفلة
+            try {
+                val s = MediaSession(this, "tumaninah-stop")
+                s.setPlaybackToRemote(object : VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 100, 50) {
+                    override fun onAdjustVolume(direction: Int) {
+                        quickStop()
+                    }
+                })
+                s.setPlaybackState(
+                    PlaybackState.Builder()
+                        .setState(PlaybackState.STATE_PLAYING, 0L, 1f)
+                        .setActions(PlaybackState.ACTION_STOP or PlaybackState.ACTION_PAUSE)
+                        .build()
+                )
+                s.setCallback(object : MediaSession.Callback() {
+                    override fun onStop() = quickStop()
+                    override fun onPause() = quickStop()
+                })
+                s.isActive = true
+                session = s
+            } catch (_: Exception) {
+            }
+            // 2) احتياط: تغيّر مستوى الصوت من أي زر
+            try {
+                val r = object : BroadcastReceiver() {
+                    override fun onReceive(c: Context?, i: Intent?) {
+                        if (System.currentTimeMillis() - startedAt > 700) quickStop()
+                    }
+                }
+                val f = IntentFilter("android.media.VOLUME_CHANGED_ACTION")
+                if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED)
+                else registerReceiver(r, f)
+                volumeReceiver = r
+            } catch (_: Exception) {
+            }
+        }
+
+        if (cfg.stopByShake) {
+            // هزّتان قويتان خلال ثانية = إيقاف (حتى ما ينكتم من حركة عادية بالجيب)
+            try {
+                val sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+                val acc = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+                if (acc != null) {
+                    val l = object : SensorEventListener {
+                        private var lastShake = 0L
+                        override fun onSensorChanged(e: SensorEvent) {
+                            val gx = e.values[0] / SensorManager.GRAVITY_EARTH
+                            val gy = e.values[1] / SensorManager.GRAVITY_EARTH
+                            val gz = e.values[2] / SensorManager.GRAVITY_EARTH
+                            val g = Math.sqrt((gx * gx + gy * gy + gz * gz).toDouble())
+                            if (g > 2.4) {
+                                val now = System.currentTimeMillis()
+                                if (now - startedAt < 800) return
+                                if (lastShake in (now - 1000)..(now - 120)) quickStop()
+                                lastShake = now
+                            }
+                        }
+                        override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+                    }
+                    sm.registerListener(l, acc, SensorManager.SENSOR_DELAY_GAME)
+                    sensorManager = sm
+                    shakeListener = l
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun stopStoppers() {
+        try { session?.isActive = false; session?.release() } catch (_: Exception) {}
+        session = null
+        try { volumeReceiver?.let { unregisterReceiver(it) } } catch (_: Exception) {}
+        volumeReceiver = null
+        try { shakeListener?.let { sensorManager?.unregisterListener(it) } } catch (_: Exception) {}
+        shakeListener = null
+        sensorManager = null
+    }
+
+    private fun quickStop() {
+        android.os.Handler(mainLooper).post { finish() }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -93,6 +196,7 @@ class AudioService : Service() {
     }
 
     private fun playSound(name: String, usage: Int) {
+        stopStoppers()
         releasePlayer()
         val resId = resources.getIdentifier(name, "raw", packageName)
         if (resId == 0) {
@@ -131,6 +235,7 @@ class AudioService : Service() {
             mp.setOnCompletionListener { finish() }
             mp.setOnErrorListener { _, _, _ -> finish(); true }
             mp.start()
+            startStoppers()
         } catch (_: Exception) {
             finish()
         }
@@ -180,6 +285,7 @@ class AudioService : Service() {
     }
 
     private fun finish() {
+        stopStoppers()
         releasePlayer()
         abandonFocus()
         try {
@@ -192,6 +298,7 @@ class AudioService : Service() {
     }
 
     override fun onDestroy() {
+        stopStoppers()
         releasePlayer()
         abandonFocus()
         try {

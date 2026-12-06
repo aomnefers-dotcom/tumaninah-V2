@@ -95,6 +95,7 @@ object Notifier {
             .setContentText(body)
             .setColor(0xFF1F5A4A.toInt())
             .setOngoing(true)
+            .setSubText("للإيقاف: زر الصوت أو هزّ الجهاز")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openApp(context, "prayer", id))
