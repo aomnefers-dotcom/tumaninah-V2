@@ -87,31 +87,63 @@
     }
   });
 
-  /** بطاقة صحة التنبيهات: الإشعارات، المنبّهات الدقيقة، البطارية */
+  /** هل الجهاز من الشركات اللي تقتل التطبيقات بالخلفية وتحتاج «التشغيل التلقائي» */
+  const AUTOSTART_MAKERS = /xiaomi|redmi|poco|oppo|realme|oneplus|vivo|iqoo|huawei|honor|tecno|infinix|itel/;
+  T.healthState = function () {
+    const st = T.native.status();
+    if (!st) return null;
+    const maker = String(st.maker || '').toLowerCase();
+    const needAuto = AUTOSTART_MAKERS.test(maker);
+    let autoOk = true;
+    if (needAuto) { try { autoOk = localStorage.getItem('tmn_autostart_ok') === '1'; } catch (_) { autoOk = false; } }
+    return { st, maker, needAuto, autoOk, allOk: st.notifications && st.exact && st.battery && autoOk };
+  };
+
+  /** بطاقة صحة التنبيهات: الإشعارات، المنبّهات الدقيقة، البطارية، التشغيل التلقائي */
   T.renderHealth = function (el, always) {
     if (!el) return;
-    const st = T.native.status();
-    if (!st) { el.innerHTML = always ? '<div class="note small">إعدادات الإشعارات تظهر داخل التطبيق على الموبايل.</div>' : ''; return; }
-    const allOk = st.notifications && st.exact && st.battery;
-    if (allOk && !always) { el.innerHTML = ''; return; }
-    const row = (ok, title, hint, id) => '<div class="item"><span class="ok-dot' + (ok ? ' ok' : '') + '"></span><span class="grow">' + title + '<br><span class="small muted">' + hint + '</span></span>' +
-      (ok ? '<span class="small muted">مفعّل</span>' : '<button class="btn sm primary" id="' + id + '">تفعيل</button>') + '</div>';
-    const maker = String(st.maker || '').toLowerCase();
-    const tip = /xiaomi|redmi|poco/.test(maker)
-      ? 'بأجهزة شاومي: من إعدادات التطبيق فعّل «التشغيل التلقائي» (Autostart)، وخلي «توفير البطارية» على «بلا قيود».'
-      : /samsung/.test(maker) ? 'بأجهزة سامسونج: من إعدادات البطارية، لا تحط التطبيق ضمن «التطبيقات النائمة».'
-      : /huawei|honor/.test(maker) ? 'بأجهزة هواوي: من «تشغيل التطبيقات» خلي التطبيق «إدارة يدوية» وفعّل كل الخيارات.' : '';
-    el.innerHTML = '<p class="sec-title">حتى يوصلك الأذان بوقته</p><div class="card list">' +
+    const h = T.healthState();
+    if (!h) { el.innerHTML = always ? '<div class="note small">إعدادات الإشعارات تظهر داخل التطبيق على الموبايل.</div>' : ''; return; }
+    if (h.allOk && !always) { el.innerHTML = ''; return; }
+    const st = h.st;
+    const row = (ok, title, hint, id, btn) => '<div class="item"><span class="ok-dot' + (ok ? ' ok' : '') + '"></span><span class="grow">' + title + '<br><span class="small muted">' + hint + '</span></span>' +
+      (ok ? '<span class="small muted">مفعّل</span>' : '<button class="btn sm primary" id="' + id + '">' + (btn || 'تفعيل') + '</button>') + '</div>';
+    const isXiaomi = /xiaomi|redmi|poco/.test(h.maker);
+    el.innerHTML = '<p class="sec-title">حتى يوصلك الأذان والأذكار بوقتها</p><div class="card list">' +
       row(st.notifications, 'الإشعارات', 'حتى يظهر إشعار الأذان', 'hN') +
       row(st.exact, 'المنبّهات الدقيقة', 'حتى يؤذّن بالدقيقة', 'hE') +
-      row(st.battery, 'استثناء من توفير البطارية', 'أهم شي: بدونه ممكن يتأخر الأذان أو ما يطلع', 'hB') +
-      (tip ? '<div class="item small">' + esc(tip) + '<button class="btn sm" id="hApp" style="flex:none">الإعدادات</button></div>' : '') +
+      row(st.battery, 'استثناء من توفير البطارية', 'بدونه النظام يأخّر التنبيهات أو يمنعها', 'hB') +
+      (h.needAuto ? row(h.autoOk, 'التشغيل التلقائي', 'أهم إعداد بهذا الجهاز: بدونه ما يصحى التطبيق والشاشة مقفلة', 'hA', 'فتح') +
+        (h.autoOk ? '' : '<div class="item small"><span class="grow">بعد ما تفعّله للتطبيق، ارجع واضغط:</span><button class="btn sm soft" id="hAok">فعّلته</button></div>') : '') +
+      (isXiaomi ? '<div class="item small"><span class="grow">بإعدادات التطبيق ← توفير البطارية: اختار «بلا قيود». وبقائمة التطبيقات المفتوحة، اسحب التطبيق لتحت وقفّله حتى ما يتسكّر.</span><button class="btn sm" id="hApp" style="flex:none">الإعدادات</button></div>' : '') +
       '</div>';
     const on = (id, fn) => { const b = $('#' + id, el); if (b) b.onclick = fn; };
     on('hN', () => T.native.call('askNotifications'));
     on('hE', () => T.native.call('openExactAlarm'));
     on('hB', () => T.native.call('askBattery'));
+    on('hA', () => T.native.call('openAutostart'));
+    on('hAok', () => { try { localStorage.setItem('tmn_autostart_ok', '1'); } catch (_) {} T.renderHealth(el, always); });
     on('hApp', () => T.native.call('openAppSettings'));
+  };
+
+  /** سجل آخر التنبيهات من الأندرويد */
+  T.renderLog = function (el) {
+    if (!el) return;
+    let list = [];
+    try { list = JSON.parse(T.native.call('getLog') || '[]'); } catch (_) { list = []; }
+    if (!T.native.has) { el.innerHTML = ''; return; }
+    const tm = (ms) => { const d = new Date(ms); return T.fmt12(d.getHours() * 60 + d.getMinutes()); };
+    const day = (ms) => { const d = new Date(ms); return T.dateKey(d) === T.dateKey() ? 'اليوم' : (d.getMonth() + 1) + '/' + d.getDate(); };
+    el.innerHTML = '<p class="sec-title">سجل التنبيهات</p><div class="card">' +
+      (list.length ? '<div class="list">' + list.slice(0, 20).map(e => {
+        const late = e.sched ? Math.round((e.fired - e.sched) / 60000) : 0;
+        return '<div class="item small"><span class="grow"><b>' + esc(e.label) + '</b><br><span class="muted">' + esc(day(e.fired)) + ' • وصل ' + esc(tm(e.fired)) +
+          (e.sched ? (late >= 2 ? ' • متأخر ' + late + ' د' : ' • بوقته') : '') + ' • ' + esc(e.note || '') + '</span></span>' +
+          '<span class="ok-dot' + (late < 2 ? ' ok' : '') + '"></span></div>';
+      }).join('') + '</div><button class="btn sm" id="logClear" style="margin-top:8px">مسح السجل</button>'
+        : '<div class="small muted">ما وصل أي تنبيه بعد. إذا تأخر أو ما وصل تنبيه، ارجع هنا وشوف السجل.</div>') + '</div>';
+    const c = $('#logClear', el);
+    if (c) c.onclick = () => { T.native.call('clearLog'); T.renderLog(el); };
   };
 
   // ---------- القبلة ----------
@@ -283,7 +315,7 @@
 
   // ---------- التذكيرات ----------
   const DAYS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
-  const SECTION_OPTS = [['', 'الرئيسية'], ['morning', 'أذكار الصباح'], ['evening', 'أذكار المساء'], ['prayer', 'أذكار بعد الصلاة'], ['sleep', 'أذكار النوم'], ['wakeup', 'أذكار الاستيقاظ'], ['ghiras', 'غِراس الجنة'], ['tasbih', 'المسبحة'], ['khatmah', 'ورد القرآن'], ['myadhkar', 'أذكاري']];
+  const SECTION_OPTS = [['', 'الرئيسية'], ['morning', 'أذكار الصباح'], ['evening', 'أذكار المساء'], ['prayer', 'أذكار بعد الصلاة'], ['sleep', 'أذكار النوم'], ['wakeup', 'أذكار الاستيقاظ'], ['ghiras', 'غِراس الجنة'], ['tasbih', 'العداد'], ['khatmah', 'ورد القرآن'], ['myadhkar', 'أذكاري']];
   function remSheet(index) {
     const r = index != null ? T.state.rem.list[index] : { title: '', body: '', time: '07:00', days: [0, 1, 2, 3, 4, 5, 6], section: '', enabled: true };
     const days = r.days.slice();
@@ -363,13 +395,14 @@
           '<div class="dhikr" style="text-align:center">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</div>' +
         '</div>' +
         '<p class="sec-title">العدّاد</p><div class="card list">' +
-          '<div class="item"><span class="grow">اهتزاز خفيف مع كل ذكر</span>' + sw('sVib', S.vibrate) + '</div>' +
+          '<div class="item"><span class="grow">الاهتزاز<br><span class="small muted">هزّة مع كل نقرة، وهزّتان قويتان عند اكتمال العدد</span></span>' + sw('sVib', S.vibrate) + '</div>' +
           '<div class="item"><span class="grow">صوت قطرة الماء</span>' + sw('sDrop', S.dropSound) + '</div>' +
         '</div>' +
         '<p class="note small">عقد التسبيح بالأنامل هو السنة، والعدّاد وسيلة مساعدة.</p>' +
         '<p class="sec-title">التاريخ الهجري</p><div class="card stack"><div class="small muted">إذا التاريخ يختلف عن رؤية الهلال عندكم، عدّله:</div>' +
           seg('sHijri', [[-2, '−2'], [-1, '−1'], [0, '0'], [1, '+1'], [2, '+2']], S.hijriOffset) + '<div class="small" id="hijriNow">' + esc(T.hijri().text) + '</div></div>' +
         '<div id="health"></div>' +
+        '<div id="evlog"></div>' +
         '<p class="sec-title">النسخ الاحتياطي</p><div class="card stack">' +
           '<div class="small muted">انسخ بياناتك (أذكارك، بستانك، أدعيتك، الإعدادات) واحفظها بمكان آمن، وترجّعها بأي وقت.</div>' +
           '<div class="row"><button class="btn grow" id="bOut">' + ic('copy') + ' نسخ البيانات</button><button class="btn grow" id="bIn">استرجاع</button></div></div>' +
@@ -385,6 +418,7 @@
       $('#sVib', root).onclick = () => { S.vibrate = !S.vibrate; T.save(); T.syncNative(); T.refresh(); };
       $('#sDrop', root).onclick = () => { S.dropSound = !S.dropSound; T.save(); T.refresh(); if (S.dropSound) T.dropSound(); };
       T.renderHealth($('#health', root), true);
+      T.renderLog($('#evlog', root));
       $('#bOut', root).onclick = () => T.copy(T.exportState());
       $('#bIn', root).onclick = () => T.sheet('<div class="stack"><p class="h2">استرجاع البيانات</p><p class="small muted">الصق النص اللي نسخته سابقاً. البيانات الحالية راح تتبدّل.</p>' +
         '<textarea class="input" id="bTxt" style="min-height:140px;direction:ltr"></textarea><button class="btn primary" id="bGo">استرجاع</button></div>', (s) => {

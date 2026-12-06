@@ -30,7 +30,7 @@ class AudioService : Service() {
         @Volatile var isPlaying: Boolean = false
             private set
 
-        fun start(context: Context, sound: String, title: String, body: String, notifId: Int, usage: Int) {
+        fun start(context: Context, sound: String, title: String, body: String, notifId: Int, usage: Int): Boolean {
             val i = Intent(context, AudioService::class.java).apply {
                 action = ACTION_PLAY
                 putExtra("sound", sound)
@@ -39,11 +39,13 @@ class AudioService : Service() {
                 putExtra("id", notifId)
                 putExtra("usage", usage)
             }
-            try {
+            return try {
                 ContextCompat.startForegroundService(context, i)
+                true
             } catch (_: Exception) {
                 // إذا رفض النظام تشغيل الخدمة، على الأقل يطلع إشعار بصوت
                 Notifier.simple(context, notifId, Notifier.CH_REMINDER, title, body, "prayer")
+                false
             }
         }
 

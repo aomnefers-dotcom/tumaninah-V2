@@ -103,7 +103,8 @@ object Notifier {
             .build()
     }
 
-    fun vibrate(context: Context, pattern: LongArray) {
+    /** اهتزاز. strong = بأقوى شدة يسمح بيها الجهاز */
+    fun vibrate(context: Context, pattern: LongArray, strong: Boolean = false) {
         try {
             val v: Vibrator? = if (Build.VERSION.SDK_INT >= 31) {
                 (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
@@ -113,7 +114,14 @@ object Notifier {
             }
             if (v == null || !v.hasVibrator()) return
             if (Build.VERSION.SDK_INT >= 26) {
-                v.vibrate(VibrationEffect.createWaveform(pattern, -1))
+                val effect = if (v.hasAmplitudeControl()) {
+                    val amp = if (strong) 255 else 180
+                    val amps = IntArray(pattern.size) { i -> if (i % 2 == 0) 0 else amp }
+                    VibrationEffect.createWaveform(pattern, amps, -1)
+                } else {
+                    VibrationEffect.createWaveform(pattern, -1)
+                }
+                v.vibrate(effect)
             } else {
                 @Suppress("DEPRECATION")
                 v.vibrate(pattern, -1)

@@ -115,8 +115,16 @@
   // ---------- اهتزاز وصوت ----------
   T.buzz = function (ms) {
     if (!T.state.settings.vibrate) return;
-    if (T.native.has) T.native.call('vibrate', ms || 12);
-    else if (navigator.vibrate) { try { navigator.vibrate(ms || 12); } catch (_) {} }
+    if (T.native.has) T.native.call('vibrate', ms || 30);
+    else if (navigator.vibrate) { try { navigator.vibrate(ms || 30); } catch (_) {} }
+  };
+  /** هزّة خفيفة لكن محسوسة مع كل نقرة */
+  T.buzzTap = () => T.buzz(32);
+  /** هزّتان قويتان عند اكتمال العدد */
+  T.buzzStrong = function () {
+    if (!T.state.settings.vibrate) return;
+    if (T.native.has) T.native.call('vibrateStrong');
+    else if (navigator.vibrate) { try { navigator.vibrate([260, 110, 260]); } catch (_) {} }
   };
   let dropAudio = null;
   T.dropSound = function () {

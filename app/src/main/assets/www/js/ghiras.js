@@ -136,7 +136,7 @@
         if (isPalm) {
           const k = T.dateKey();
           S.palmsByDay[k] = (S.palmsByDay[k] || 0) + 1;
-          T.buzz(10); T.save(); drawPalms(true);
+          T.buzzTap(); T.save(); drawPalms(true);
           return;
         }
         if (justDone) { justDone = false; S.count = 0; }
@@ -146,9 +146,9 @@
           S.trees.push({ d: T.dateKey(), id: it.id });
           S.trees = S.trees.slice(-3000);
           S.count = 0; justDone = true;
-          T.buzz(70);
+          T.buzzStrong();
         } else {
-          T.buzz(10);
+          T.buzzTap();
         }
         T.save();
         setTimeout(drawPlant, 180);
@@ -343,11 +343,11 @@
         if (a.count >= a.target) {
           T.state.myAdhkarLog.push({ d: T.dateKey(), text: a.text, n: a.target });
           T.state.myAdhkarLog = T.state.myAdhkarLog.slice(-1000);
-          a.count = 0; T.buzz(70); T.toast('امتلأ الإبريق، تقبّل الله');
+          a.count = 0; T.buzzStrong(); T.toast('امتلأ الإبريق، تقبّل الله');
           draw();
           const box = $('#pBox svg .water', root);
           if (box) { box.setAttribute('y', '10'); box.setAttribute('height', '64'); setTimeout(draw, 700); }
-        } else { T.buzz(10); draw(); }
+        } else { T.buzzTap(); draw(); }
         T.save();
       };
       $('#pUndo', root).onclick = () => { if (a.count > 0) { a.count--; T.save(); draw(); } };

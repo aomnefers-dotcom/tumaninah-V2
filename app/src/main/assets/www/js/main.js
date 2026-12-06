@@ -1,4 +1,4 @@
-/* الرئيسية، قارئ الأذكار، المسبحة */
+/* الرئيسية، قارئ الأذكار، العداد */
 (function () {
   'use strict';
   const { $, $$, esc, ICONS } = T;
@@ -75,7 +75,7 @@
         const extra = p.complete ? '<span class="done">' + ICONS.check + '</span>' : (p.done ? '<span class="prog">' + p.done + '/' + p.total + '</span>' : '');
         return tile('reader:' + id, D.SECTIONS[id].title, SECTION_ICONS[id], extra);
       }).join('');
-      tiles += tile('tasbih', 'المسبحة', 'beads');
+      tiles += tile('tasbih', 'العداد', 'beads');
       tiles += tile('reader:jawami', D.SECTIONS.jawami.title, 'hands');
       tiles += tile('reader:ruqyah', D.SECTIONS.ruqyah.title, 'shield');
       tiles += tile('duas', 'أدعية مصنّفة', 'list');
@@ -95,6 +95,7 @@
           '<div class="strip" id="hStrip"></div>' +
           '<div class="dates"><span>' + esc(T.gregText()) + '</span><span>' + esc(T.hijri().text) + '</span></div>' +
         '</section>' +
+        '<div id="setup"></div>' +
         '<div id="banners" class="stack"></div>' +
         (sug ? '<button class="suggest" data-go="reader:' + sug.id + '"><span class="ic" style="color:var(--gold)">' + ICONS[SECTION_ICONS[sug.id]].replace('<svg', '<svg width="30" height="30"') + '</span><span class="grow"><b>' + esc(D.SECTIONS[sug.id].title) + '</b><span>' + esc(sug.why) + (sug.p.done ? ' • أنجزت ' + sug.p.done + ' من ' + sug.p.total : '') + '</span></span></button>' : '') +
         (st > 1 ? '<div class="banner"><span class="dot"></span><span>أتممت أذكارك ' + st + ' أيام متتالية، ثبّتك الله.</span></div>' : '') +
@@ -110,6 +111,11 @@
         if (name === 'reader') T.go('reader', { id: arg });
         else T.go(name, {}, { push: name === 'ghiras' });
       });
+      const h = T.healthState && T.healthState();
+      if (h && !h.allOk) {
+        $('#setup', root).innerHTML = '<button class="banner warn" id="setupBtn" style="width:100%;text-align:right"><span class="dot"></span><span class="grow"><b>إعدادات ناقصة</b><br>بدونها ممكن يتأخر الأذان أو ما يوصل والشاشة مقفلة. اضغط هنا وكمّلها.</span></button>';
+        $('#setupBtn', root).onclick = () => T.go('settings');
+      }
       const bEl = $('#banners', root);
       bEl.innerHTML = banners().map(b => '<div class="banner' + (b.warn ? ' warn' : '') + '"><span class="dot"></span><span>' + esc(b.text) + '</span></div>').join('');
       const tick = () => {
@@ -177,9 +183,9 @@
         pill.textContent = done ? '✓' : String(it.count - counts[id]);
         card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
         if (done) {
-          T.buzz(40);
           card.classList.add('done');
           const pr = update();
+          if (pr.complete) T.buzzStrong(); else T.buzz(70);
           if (pr.complete) {
             if (sec.daily && !T.state.doneDays.includes(T.state.day.date)) {
               T.state.doneDays.push(T.state.day.date);
@@ -192,7 +198,7 @@
             if (next) setTimeout(() => next.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
           }
         } else {
-          T.buzz(12);
+          T.buzzTap();
         }
       };
       root.addEventListener('click', (e) => {
@@ -211,7 +217,7 @@
     }
   });
 
-  // ---------- المسبحة ----------
+  // ---------- العداد ----------
   const CIRC = 2 * Math.PI * 88;
   function tasbihText() {
     const t = T.state.tasbih;
@@ -221,7 +227,7 @@
   }
 
   T.register('tasbih', {
-    title: 'المسبحة',
+    title: 'العداد',
     render() {
       const t = T.state.tasbih;
       const chips = D.READY_ADHKAR.filter(x => !x.isCustom).map(x =>
@@ -236,7 +242,7 @@
         '<div class="mid"><div><div class="num" id="tNum">0</div><div class="small muted" id="tOf"></div></div></div></div>' +
         '<div class="seg" id="tTarget">' + targets.map(n => '<button data-n="' + n + '" class="' + (t.target === n ? 'on' : '') + '">' + n + '</button>').join('') +
         '<button data-n="0" class="' + (targets.includes(t.target) ? '' : 'on') + '">∞</button></div>' +
-        '<button class="tapzone" id="tTap">اضغط للتسبيح<small id="tToday"></small></button>' +
+        '<button class="tapzone" id="tTap">اضغط للعدّ<small id="tToday"></small></button>' +
         '<div class="row"><button class="btn grow" id="tUndo">' + ICONS.undo.replace('<svg', '<svg width="18" height="18"') + ' تراجع</button>' +
         '<button class="btn grow danger" id="tReset">' + ICONS.reset.replace('<svg', '<svg width="18" height="18"') + ' تصفير</button></div>' +
         '<p class="note small">عقد التسبيح بالأنامل هو السنة، والعدّاد وسيلة مساعدة.</p>' +
@@ -275,7 +281,7 @@
       $('#tTap', root).onclick = () => {
         t.count++; T.state.day.tasbih = (T.state.day.tasbih || 0) + 1;
         const hit = t.target && t.count % t.target === 0;
-        T.buzz(hit ? 60 : 10);
+        if (hit) T.buzzStrong(); else T.buzzTap();
         if (hit) T.toast('أتممت ' + t.target);
         T.save(); draw();
       };

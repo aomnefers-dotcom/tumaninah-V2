@@ -23,6 +23,7 @@ object Scheduler {
     const val EXTRA_KEY = "key"
     const val EXTRA_MINUTES = "minutes"
     const val EXTRA_INDEX = "index"
+    const val EXTRA_AT = "at"
 
     private const val REQ_ADHAN = 100
     private const val REQ_PRE = 200
@@ -58,7 +59,10 @@ object Scheduler {
         }
     }
 
-    /** منبّه دقيق. alarmClock=true للأذان (أقوى طريقة، تشتغل حتى بوضع توفير الطاقة) */
+    /**
+     * منبّه دقيق. نستخدم setAlarmClock لكل التنبيهات: هو الوحيد اللي النظام ما يأخّره
+     * بوضع السكون (Doze) ولا يجمّعه مع غيره، فيوصل بالدقيقة حتى والشاشة مقفلة.
+     */
     private fun set(context: Context, at: Long, pi: PendingIntent, alarmClock: Boolean) {
         val manager = am(context)
         try {
@@ -91,6 +95,7 @@ object Scheduler {
             if (at != null) {
                 set(context, at, pending(context, ACTION_ADHAN, REQ_ADHAN + i) {
                     it.putExtra(EXTRA_KEY, key)
+                    it.putExtra(EXTRA_AT, at)
                 }, alarmClock = true)
             } else {
                 cancel(context, ACTION_ADHAN, REQ_ADHAN + i)
@@ -103,8 +108,9 @@ object Scheduler {
             if (preAt != null) {
                 set(context, preAt, pending(context, ACTION_PRE, REQ_PRE + i) {
                     it.putExtra(EXTRA_KEY, key)
+                    it.putExtra(EXTRA_AT, preAt)
                     it.putExtra(EXTRA_MINUTES, pre)
-                }, alarmClock = false)
+                }, alarmClock = true)
             } else {
                 cancel(context, ACTION_PRE, REQ_PRE + i)
             }
@@ -121,7 +127,8 @@ object Scheduler {
             if (at != null) {
                 set(context, at, pending(context, ACTION_REMINDER, REQ_REMINDER + i) {
                     it.putExtra(EXTRA_INDEX, i)
-                }, alarmClock = false)
+                    it.putExtra(EXTRA_AT, at)
+                }, alarmClock = true)
             } else {
                 cancel(context, ACTION_REMINDER, REQ_REMINDER + i)
             }
@@ -145,7 +152,8 @@ object Scheduler {
         repeat(26) {
             val mod = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)
             if (!cfg.isQuiet(mod)) {
-                set(context, c.timeInMillis, pending(context, action, req), alarmClock = false)
+                val at = c.timeInMillis
+                set(context, at, pending(context, action, req) { it.putExtra(EXTRA_AT, at) }, alarmClock = true)
                 return
             }
             c.add(Calendar.HOUR_OF_DAY, 1)
@@ -172,6 +180,6 @@ object Scheduler {
     /** تجربة الأذان بعد ثوانٍ — نفس طريق المنبّه الحقيقي */
     fun scheduleTest(context: Context, seconds: Int) {
         val at = System.currentTimeMillis() + seconds.coerceIn(3, 120) * 1000L
-        set(context, at, pending(context, ACTION_TEST, REQ_TEST), alarmClock = true)
+        set(context, at, pending(context, ACTION_TEST, REQ_TEST) { it.putExtra(EXTRA_AT, at) }, alarmClock = true)
     }
 }

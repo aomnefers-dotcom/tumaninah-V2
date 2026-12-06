@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -191,6 +192,45 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun vibrate(ms: Int) {
             Notifier.vibrate(ctx, longArrayOf(0, ms.coerceIn(5, 600).toLong()))
+        }
+
+        /** اهتزاز قوي مزدوج عند اكتمال العدد */
+        @JavascriptInterface
+        fun vibrateStrong() {
+            Notifier.vibrate(ctx, longArrayOf(0, 260, 110, 260), strong = true)
+        }
+
+        @JavascriptInterface
+        fun getLog(): String = EventLog.json(ctx)
+
+        @JavascriptInterface
+        fun clearLog() {
+            EventLog.clear(ctx)
+        }
+
+        /** صفحة «التشغيل التلقائي» بأجهزة شاومي وأوبو وفيفو وهواوي */
+        @JavascriptInterface
+        fun openAutostart() {
+            val targets = listOf(
+                ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+                ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+                ComponentName("com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity"),
+                ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+                ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+                ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity")
+            )
+            runOnUiThread {
+                for (c in targets) {
+                    try {
+                        startActivity(Intent().setComponent(c).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        return@runOnUiThread
+                    } catch (_: Exception) {
+                    }
+                }
+                try {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                } catch (_: Exception) {}
+            }
         }
 
         @JavascriptInterface
