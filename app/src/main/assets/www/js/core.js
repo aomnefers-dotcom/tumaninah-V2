@@ -257,7 +257,12 @@
     if (cleanup) { try { cleanup(); } catch (_) {} cleanup = null; }
     const cur = T.current();
     const def = screens[cur.name];
-    const top = T.$('#top'), screen = T.$('#screen'), tabbar = T.$('#tabbar');
+    const top = T.$('#top'), tabbar = T.$('#tabbar');
+    // عنصر جديد لكل عرض: حتى ما تتراكم مستمعات النقر من المرات السابقة
+    // (كان هذا سبب نزول العداد 2 أو 3 مرات بالنقرة الوحدة)
+    const oldScreen = T.$('#screen');
+    const screen = oldScreen.cloneNode(false);
+    oldScreen.replaceWith(screen);
     const isRoot = stack.length === 1 && ROOTS.includes(cur.name);
     const title = typeof def.title === 'function' ? def.title(cur.params) : def.title;
     const sub = def.sub ? (typeof def.sub === 'function' ? def.sub(cur.params) : def.sub) : '';
