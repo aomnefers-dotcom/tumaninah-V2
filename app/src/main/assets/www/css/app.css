@@ -40,7 +40,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .icon-btn:active{background:var(--line)}
 .icon-btn svg{width:22px;height:22px}
 #screen{flex:1;padding:4px 14px 110px}
-.tabbar{position:fixed;inset:auto 0 0 0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.tabbar{position:fixed;inset:auto 0 0 0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 .tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;color:var(--muted);border-radius:14px}
 .tabbar button svg{width:23px;height:23px}
 .tabbar button.on{color:var(--green);font-weight:700}
@@ -199,3 +199,22 @@ textarea.input{min-height:96px;resize:vertical;line-height:1.7}
 .days{display:flex;gap:6px;flex-wrap:wrap}
 .days button{min-width:44px;min-height:38px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:13px}
 .days button.on{background:var(--green);color:var(--green-ink);border-color:var(--green)}
+
+/* ===== التقويم ===== */
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cal-head .t{text-align:center;flex:1}
+.cal-head .t b{display:block;font-size:20px;line-height:1.3}
+.cal-head .t span{font-size:13px;color:var(--muted)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{text-align:center;font-size:12px;color:var(--muted);padding:4px 0}
+.cal .d{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:54px;border-radius:12px;background:var(--card2);line-height:1.15}
+.cal .d b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.cal .d span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cal .d.fri{background:var(--green-soft)}
+.cal .d.today{background:var(--green);color:var(--green-ink)}
+.cal .d.today span{color:var(--green-ink);opacity:.85}
+.cal .d .dot{position:absolute;top:5px;left:6px;width:5px;height:5px;border-radius:50%;background:var(--gold)}
+.ramadan{position:relative;overflow:hidden;background:var(--green);color:var(--green-ink);border-radius:24px;padding:18px;text-align:center}
+:root[data-theme=dark] .ramadan{background:#1A3A31;color:#F1ECE1}
+.ramadan .big{font-size:56px;font-weight:700;line-height:1.05;color:#E7C989;font-variant-numeric:tabular-nums}
+.ramadan .moon{position:absolute;top:-18px;left:-18px;width:110px;opacity:.12}

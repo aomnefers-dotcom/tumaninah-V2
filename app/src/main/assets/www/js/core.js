@@ -207,17 +207,26 @@
   };
 
   // ---------- التاريخ الهجري ----------
+  let fmtH = null, fmtHParts = null, fmtHMonth = null;
+  /** التاريخ الهجري (أم القرى + تعديل المستخدم): نص، يوم، شهر، سنة، اسم الشهر */
   T.hijri = function (date) {
     date = new Date((date || new Date()).getTime() + (Number(T.state.settings.hijriOffset) || 0) * 86400000);
     try {
       const cal = 'islamic-umalqura';
-      const text = new Intl.DateTimeFormat('ar-u-ca-' + cal + '-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
-      const parts = new Intl.DateTimeFormat('en-u-ca-' + cal, { day: 'numeric', month: 'numeric' }).formatToParts(date);
-      const day = +((parts.find(p => p.type === 'day') || {}).value || 1);
-      const month = +((parts.find(p => p.type === 'month') || {}).value || 1);
-      return { text: text.replace(' هـ', '') + ' هـ', day, month };
+      if (!fmtH) {
+        fmtH = new Intl.DateTimeFormat('ar-u-ca-' + cal + '-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+        fmtHParts = new Intl.DateTimeFormat('en-u-ca-' + cal, { day: 'numeric', month: 'numeric', year: 'numeric' });
+        fmtHMonth = new Intl.DateTimeFormat('ar-u-ca-' + cal + '-nu-latn', { month: 'long' });
+      }
+      const parts = fmtHParts.formatToParts(date);
+      const get = (t) => +(((parts.find(p => p.type === t) || {}).value || '0').replace(/\D/g, '')) || 0;
+      return {
+        text: fmtH.format(date).replace(' هـ', '') + ' هـ',
+        day: get('day'), month: get('month'), year: get('year'),
+        monthName: fmtHMonth.format(date)
+      };
     } catch (_) {
-      return { text: '', day: 0, month: 0 };
+      return { text: '', day: 0, month: 0, year: 0, monthName: '' };
     }
   };
   T.gregText = (d) => {
@@ -229,7 +238,7 @@
   const screens = {};
   T.screens = screens;
   T.register = (name, def) => { screens[name] = def; };
-  const ROOTS = ['home', 'prayer', 'ghiras', 'settings'];
+  const ROOTS = ['home', 'prayer', 'calendar', 'ghiras', 'settings'];
   let stack = [{ name: 'home', params: {} }];
   let cleanup = null;
 
