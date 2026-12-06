@@ -177,7 +177,7 @@ textarea.input{min-height:96px;resize:vertical;line-height:1.7}
 /* ===== أوقات الصلاة ===== */
 .ptable .item{min-height:64px}
 .ptable .pn{font-weight:700;font-size:17px;width:64px}
-.ptable .pt{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;flex:1}
+.ptable .pt{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;flex:1;white-space:nowrap}
 .ptable .item.next{background:var(--green-soft);border-radius:14px;padding-inline:10px;border-bottom-color:transparent}
 .bell{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--muted);display:grid;place-items:center}
 .bell.on{color:var(--green);background:var(--green-soft)}

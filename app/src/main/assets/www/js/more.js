@@ -7,31 +7,45 @@
   const sw = (id, on) => '<button class="switch' + (on ? ' on' : '') + '" id="' + id + '" role="switch" aria-checked="' + !!on + '"></button>';
 
   // ---------- أوقات الصلاة ----------
-  let dayShift = 0;
+  const PRE_TEXT = 'بقي القليل على موعد الصلاة، هيّئ قلبك لذكر الله';
   T.register('prayer', {
     title: 'أوقات الصلاة',
     sub: () => (window.PRAYER_DATA || {}).region || '',
-    render() {
+    render(params) {
       const P = T.state.prayer;
-      const day = new Date(); day.setDate(day.getDate() + dayShift);
+      const shift = params.shift || 0;
+      const day = new Date(); day.setDate(day.getDate() + shift);
       const times = T.dayTimes(day);
       const next = T.nextPrayer();
-      const preOpts = [0, 5, 10, 15, 20, 30];
       const rows = T.PRAYERS.map((k, i) => {
-        const isNext = dayShift === 0 && next && next.dayOffset === 0 && next.idx === i;
+        const isNext = shift === 0 && next && next.dayOffset === 0 && next.idx === i;
         const on = P.adhanEnabled && P.prayers[k];
         return '<div class="item' + (isNext ? ' next' : '') + '">' +
           '<span class="pn">' + T.PRAYER_NAMES[k] + '</span><span class="pt">' + T.fmt12(times[i]) + '</span>' +
-          (k === 'sunrise' ? '' :
-            '<select class="mini-sel" data-pre="' + k + '" aria-label="تنبيه قبل الأذان">' + preOpts.map(n => '<option value="' + n + '"' + (P.pre[k] === n ? ' selected' : '') + '>' + (n ? 'قبل ' + n + ' د' : 'بدون تنبيه') + '</option>').join('') + '</select>') +
+          (k !== 'sunrise' && P.preOn && P.preFor[k] ? '<span class="badge">قبلها ' + P.preMin + ' د</span>' : '') +
           '<button class="bell' + (on ? ' on' : '') + '" data-bell="' + k + '" aria-label="الأذان">' + (on ? ICONS.bell : ICONS.bellOff) + '</button>' +
           '</div>';
       }).join('');
-      const label = dayShift === 0 ? 'اليوم' : dayShift === 1 ? 'غداً' : dayShift === -1 ? 'أمس' : T.dateKey(day);
+      const label = shift === 0 ? 'اليوم' : shift === 1 ? 'غداً' : shift === -1 ? 'أمس' : '';
+      const five = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
       return '<div class="stack">' +
-        '<div class="row between"><button class="btn sm" id="dPrev">السابق</button><b>' + esc(label) + ' • ' + esc(T.gregText(day)) + '</b><button class="btn sm" id="dNext">التالي</button></div>' +
+        '<div class="row between"><button class="btn sm" id="dPrev">السابق</button>' +
+          '<b style="text-align:center">' + (label ? esc(label) + ' • ' : '') + esc(T.gregText(day)) + '</b>' +
+          '<button class="btn sm" id="dNext">التالي</button></div>' +
+        (shift !== 0 ? '<button class="btn sm soft" id="dToday" style="align-self:center">رجوع لليوم</button>' : '') +
         '<div class="card list ptable">' + rows + '</div>' +
         '<div id="health"></div>' +
+
+        '<p class="sec-title">التنبيه قبل الصلاة</p>' +
+        '<div class="card stack">' +
+          '<div class="row"><span class="grow"><b>تنبيه قبل الأذان</b><br><span class="small muted">«' + PRE_TEXT + '»</span></span>' + sw('preOn', P.preOn) + '</div>' +
+          (P.preOn ?
+            '<div class="field"><label>قبل الأذان بـ</label><div class="seg" id="preMin">' + [5, 10, 15, 20, 30].map(n => '<button data-n="' + n + '" class="' + (P.preMin === n ? 'on' : '') + '">' + n + ' د</button>').join('') + '</div></div>' +
+            '<div class="field"><label>لأي صلاة</label><div class="days" id="preFor">' + five.map(k => '<button data-k="' + k + '" class="' + (P.preFor[k] ? 'on' : '') + '">' + T.PRAYER_NAMES[k] + '</button>').join('') + '</div></div>' +
+            '<div class="row"><button class="btn sm soft" id="prePlay">' + ic('play') + ' استماع للتنبيه</button><button class="btn sm" id="preStop">' + ic('stop') + ' إيقاف</button></div>'
+          : '') +
+        '</div>' +
+
         '<p class="sec-title">الأذان</p>' +
         '<div class="card list">' +
           '<div class="item"><span class="grow">تشغيل الأذان</span>' + sw('aOn', P.adhanEnabled) + '</div>' +
@@ -45,11 +59,15 @@
         '</div></details>' +
         '</div>';
     },
-    mount(root) {
+    mount(root, params) {
       const P = T.state.prayer;
+      const shift = params.shift || 0;
       const changed = (refresh) => { T.save(); T.syncNative(); if (refresh) T.refresh(); };
-      $('#dPrev', root).onclick = () => { dayShift--; T.refresh(); };
-      $('#dNext', root).onclick = () => { dayShift++; T.refresh(); };
+      const goDay = (n) => { params.shift = n; T.refresh(); };
+      $('#dPrev', root).onclick = () => goDay(shift - 1);
+      $('#dNext', root).onclick = () => goDay(shift + 1);
+      const today = $('#dToday', root);
+      if (today) today.onclick = () => goDay(0);
       root.addEventListener('click', (e) => {
         const b = e.target.closest('[data-bell]');
         if (b) {
@@ -64,14 +82,20 @@
           P.offsets[k] = Math.max(-60, Math.min(60, (P.offsets[k] || 0) + (+o.dataset.d)));
           $('#off_' + k, root).textContent = (P.offsets[k] > 0 ? '+' : '') + P.offsets[k];
           T.save(); clearTimeout(o._t); o._t = setTimeout(() => { T.syncNative(); }, 500);
-          const times = T.dayTimes(new Date(Date.now() + dayShift * 86400000));
-          $$('.ptable .pt', root)[T.PRAYERS.indexOf(k)].textContent = T.fmt12(times[T.PRAYERS.indexOf(k)]);
+          const d = new Date(); d.setDate(d.getDate() + shift);
+          const i = T.PRAYERS.indexOf(k);
+          $$('.ptable .pt', root)[i].textContent = T.fmt12(T.dayTimes(d)[i]);
         }
       });
-      root.addEventListener('change', (e) => {
-        const s = e.target.closest('[data-pre]');
-        if (s) { P.pre[s.dataset.pre] = +s.value; changed(false); T.toast(+s.value ? 'سيصلك تنبيه قبل الأذان بـ ' + s.value + ' دقيقة' : 'أُلغي التنبيه'); }
-      });
+      $('#preOn', root).onclick = () => { P.preOn = !P.preOn; changed(true); if (P.preOn) T.toast('سيصلك تنبيه قبل الأذان بـ ' + P.preMin + ' دقائق'); };
+      const pm = $('#preMin', root);
+      if (pm) pm.onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { P.preMin = +b.dataset.n; changed(true); } };
+      const pf = $('#preFor', root);
+      if (pf) pf.onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { P.preFor[b.dataset.k] = !P.preFor[b.dataset.k]; changed(true); } };
+      const pp = $('#prePlay', root);
+      if (pp) pp.onclick = () => T.native.has ? T.native.call('preview', 'pre_adhan_baqi_qalil') : T.toast('يشتغل داخل التطبيق فقط');
+      const ps = $('#preStop', root);
+      if (ps) ps.onclick = () => T.native.call('stopSound');
       $('#aOn', root).onclick = () => { P.adhanEnabled = !P.adhanEnabled; changed(true); };
       $('#aSilent', root).onclick = () => { P.respectSilent = !P.respectSilent; changed(true); };
       $('#aStyle', root).onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { P.adhanStyle = b.dataset.s; changed(true); } };
@@ -83,7 +107,6 @@
         T.toast('سيؤذّن بعد 10 ثوانٍ. جرّب تطفي الشاشة');
       };
       T.renderHealth($('#health', root));
-      return () => { dayShift = 0; };
     }
   });
 

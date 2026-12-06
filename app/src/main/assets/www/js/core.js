@@ -45,7 +45,8 @@
       prayer: {
         adhanEnabled: true, adhanStyle: 'qattami', respectSilent: true,
         prayers: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
-        pre: T.clone(zero), offsets: T.clone(zero)
+        pre: T.clone(zero), offsets: T.clone(zero),
+        preOn: false, preMin: 10, preFor: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }
       },
       rem: { hourEnabled: false, halfEnabled: false, quietEnabled: true, quietStart: '23:00', quietEnd: '06:00', list: [] },
       day: { date: T.dateKey(), counts: {}, tasbih: 0 },
@@ -78,6 +79,15 @@
   }
 
   T.state = load();
+  (function migrate() {
+    const p = T.state.prayer;
+    const vals = PRAYERS.map(k => Number((p.pre || {})[k]) || 0).filter(v => v > 0);
+    if (vals.length && !p._preMigrated) {
+      p.preOn = true; p.preMin = vals[0];
+      PRAYERS.forEach(k => { if (k !== 'sunrise') p.preFor[k] = (Number(p.pre[k]) || 0) > 0; });
+    }
+    p._preMigrated = true;
+  })();
   T.save = function () {
     try { localStorage.setItem(KEY, JSON.stringify(T.state)); } catch (_) {}
   };
@@ -100,11 +110,17 @@
   };
 
   /** إرسال إعدادات الأذان والتذكيرات للأندرويد (يعيد جدولة المنبّهات) */
+  /** دقائق التنبيه قبل كل صلاة (0 = بدون) */
+  function preMap() {
+    const p = T.state.prayer, out = {};
+    PRAYERS.forEach(k => { out[k] = (p.preOn && k !== 'sunrise' && p.preFor[k]) ? (Number(p.preMin) || 10) : 0; });
+    return out;
+  }
   T.syncNative = function () {
     const p = T.state.prayer, r = T.state.rem;
     const cfg = {
       adhanEnabled: p.adhanEnabled, adhanStyle: p.adhanStyle, respectSilent: p.respectSilent,
-      prayers: p.prayers, pre: p.pre, offsets: p.offsets, vibrate: T.state.settings.vibrate,
+      prayers: p.prayers, pre: preMap(), offsets: p.offsets, vibrate: T.state.settings.vibrate,
       hourEnabled: r.hourEnabled, halfEnabled: r.halfEnabled,
       quietEnabled: r.quietEnabled, quietStart: r.quietStart, quietEnd: r.quietEnd,
       reminders: r.list.map(x => ({ id: x.id, title: x.title, body: x.body || '', section: x.section || '', time: x.time, days: x.days, enabled: !!x.enabled }))

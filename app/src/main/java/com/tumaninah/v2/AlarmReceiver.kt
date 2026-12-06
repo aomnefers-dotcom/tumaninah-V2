@@ -46,7 +46,8 @@ class AlarmReceiver : BroadcastReceiver() {
                 val name = PrayerTimes.NAMES[key] ?: ""
                 val note = play(
                     context, cfg, "pre_adhan_baqi_qalil",
-                    "باقي $mins دقيقة على أذان $name", PrayerTimes.region, Notifier.ID_PRE
+                    "بقي القليل على موعد صلاة $name",
+                    "هيّئ قلبك لذكر الله • باقي $mins دقائق", Notifier.ID_PRE
                 )
                 EventLog.add(context, "قبل أذان $name", sched, note)
             }
