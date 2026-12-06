@@ -39,7 +39,7 @@ class AudioService : Service() {
         @Volatile var isPlaying: Boolean = false
             private set
 
-        fun start(context: Context, sound: String, title: String, body: String, notifId: Int, usage: Int): Boolean {
+        fun start(context: Context, sound: String, title: String, body: String, notifId: Int, usage: Int, section: String = "prayer"): Boolean {
             val i = Intent(context, AudioService::class.java).apply {
                 action = ACTION_PLAY
                 putExtra("sound", sound)
@@ -47,6 +47,7 @@ class AudioService : Service() {
                 putExtra("body", body)
                 putExtra("id", notifId)
                 putExtra("usage", usage)
+                putExtra("section", section)
             }
             return try {
                 ContextCompat.startForegroundService(context, i)
@@ -177,7 +178,8 @@ class AudioService : Service() {
         val id = intent?.getIntExtra("id", Notifier.ID_ADHAN) ?: Notifier.ID_ADHAN
         val usage = intent?.getIntExtra("usage", USAGE_ADHAN) ?: USAGE_ADHAN
 
-        val notification = Notifier.playing(this, title, body, id)
+        val section = intent?.getStringExtra("section") ?: "prayer"
+        val notification = Notifier.playing(this, title, body, id, section)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ServiceCompat.startForeground(

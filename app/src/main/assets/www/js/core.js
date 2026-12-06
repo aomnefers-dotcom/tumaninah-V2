@@ -46,9 +46,11 @@
         adhanEnabled: true, adhanStyle: 'qattami', respectSilent: true,
         prayers: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
         pre: T.clone(zero), offsets: T.clone(zero),
-        preOn: false, preMin: 10, preFor: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }
+        preOn: false, preMin: 10, preFor: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
+        iqama: { fajr: 20, dhuhr: 15, asr: 15, maghrib: 5, isha: 15 }
       },
-      rem: { hourEnabled: false, halfEnabled: false, quietEnabled: true, quietStart: '23:00', quietEnd: '06:00', list: [] },
+      rem: { hourEnabled: false, halfEnabled: false, quietEnabled: true, quietStart: '23:00', quietEnd: '06:00', list: [], adhkarMorning: false, adhkarEvening: false, adhkarAfter: 20 },
+      favs: [],
       day: { date: T.dateKey(), counts: {}, tasbih: 0 },
       doneDays: [],
       tasbih: { id: 'rd1', custom: '', target: 33, count: 0 },
@@ -56,7 +58,7 @@
       myAdhkar: [], myAdhkarLog: [],
       myDuas: [],
       khatmah: { days: 30, done: 0, start: T.dateKey() },
-      quran: { mark: null, tafsir: 'ibnkathir', view: 'surah' }
+      quran: { mark: null, tafsir: 'ibnkathir', view: 'surah', reciter: 'Alafasy_128kbps', memo: false }
     };
   }
 
@@ -125,6 +127,7 @@
       stopByVolume: T.state.settings.stopByVolume !== false, stopByShake: T.state.settings.stopByShake !== false,
       persistentNotif: T.state.settings.persistentNotif !== false,
       palette: T.state.settings.palette || 'green',
+      adhkarMorning: !!r.adhkarMorning, adhkarEvening: !!r.adhkarEvening, adhkarAfter: Number(r.adhkarAfter) || 20,
       hourEnabled: r.hourEnabled, halfEnabled: r.halfEnabled,
       quietEnabled: r.quietEnabled, quietStart: r.quietStart, quietEnd: r.quietEnd,
       reminders: r.list.map(x => ({ id: x.id, title: x.title, body: x.body || '', section: x.section || '', time: x.time, days: x.days, enabled: !!x.enabled }))
@@ -302,6 +305,7 @@
     const isRoot = stack.length === 1 && ROOTS.includes(cur.name);
     const title = typeof def.title === 'function' ? def.title(cur.params) : def.title;
     const sub = def.sub ? (typeof def.sub === 'function' ? def.sub(cur.params) : def.sub) : '';
+    top.style.display = def.bare ? 'none' : '';
     top.innerHTML =
       (isRoot ? '' : '<button class="icon-btn" id="backBtn" aria-label="رجوع">' + ICONS.back + '</button>') +
       '<h1>' + T.esc(title) + (sub ? '<span class="sub">' + T.esc(sub) + '</span>' : '') + '</h1>' +

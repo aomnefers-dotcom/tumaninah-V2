@@ -22,7 +22,7 @@
         const isNext = shift === 0 && next && next.dayOffset === 0 && next.idx === i;
         const on = P.adhanEnabled && P.prayers[k];
         return '<div class="item' + (isNext ? ' next' : '') + '">' +
-          '<span class="pn">' + T.PRAYER_NAMES[k] + '</span><span class="pt">' + T.fmt12(times[i]) + '</span>' +
+          '<span class="pn">' + T.PRAYER_NAMES[k] + ((P.iqama || {})[k] ? '<br><span class="tiny muted" style="font-weight:400">إقامة ' + T.fmt12(T.iqamaTime(k, times[i])).replace(/ [صم]$/, '') + '</span>' : '') + '</span><span class="pt">' + T.fmt12(times[i]) + '</span>' +
           (k !== 'sunrise' && P.preOn && P.preFor[k] ? '<span class="badge">قبلها ' + P.preMin + ' د</span>' : '') +
           '<button class="bell' + (on ? ' on' : '') + '" data-bell="' + k + '" aria-label="الأذان">' + (on ? ICONS.bell : ICONS.bellOff) + '</button>' +
           '</div>';
@@ -56,6 +56,10 @@
           '<div class="item"><span class="grow">احترام الوضع الصامت<br><span class="small muted">إذا كان الهاتف صامتاً: إشعار واهتزاز من دون صوت</span></span>' + sw('aSilent', P.respectSilent) + '</div>' +
           '<div class="item"><button class="btn sm soft" id="aPlay">' + ic('play') + ' استماع</button><button class="btn sm" id="aStop">' + ic('stop') + ' إيقاف</button><span class="grow"></span><button class="btn sm" id="aTest">تجربة بعد 10 ثوانٍ</button></div>' +
         '</div>' +
+        '<details class="card"><summary class="h2" style="cursor:pointer">أوقات الإقامة</summary>' +
+          '<p class="small muted">كم دقيقة بعد الأذان تُقام الصلاة في مسجدك؟ يظهر عدّاد الإقامة في الرئيسية وساعة الجامع.</p><div class="list">' +
+          ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k => '<div class="item"><span class="grow">' + T.PRAYER_NAMES[k] + '</span><button class="btn sm" data-iq="' + k + '" data-d="-5">−</button><b style="width:60px;text-align:center" id="iq_' + k + '">' + ((P.iqama || {})[k] || 0) + ' د</b><button class="btn sm" data-iq="' + k + '" data-d="5">+</button></div>').join('') +
+        '</div></details>' +
         '<details class="card"><summary class="h2" style="cursor:pointer">تعديل الأوقات بالدقائق</summary>' +
           '<p class="small muted">إذا اختلف أذان مسجدك عن الجدول، فعدّل كل صلاة بالدقائق.</p><div class="list">' +
           T.PRAYERS.map(k => '<div class="item"><span class="grow">' + T.PRAYER_NAMES[k] + '</span><button class="btn sm" data-off="' + k + '" data-d="-1">−</button><b style="width:44px;text-align:center" id="off_' + k + '">' + (P.offsets[k] > 0 ? '+' : '') + P.offsets[k] + '</b><button class="btn sm" data-off="' + k + '" data-d="1">+</button></div>').join('') +
@@ -78,6 +82,14 @@
           if (!P.adhanEnabled) { P.adhanEnabled = true; P.prayers[k] = true; }
           else P.prayers[k] = !P.prayers[k];
           changed(true); return;
+        }
+        const iqb = e.target.closest('[data-iq]');
+        if (iqb) {
+          const k = iqb.dataset.iq;
+          P.iqama = P.iqama || {};
+          P.iqama[k] = Math.max(0, Math.min(60, (Number(P.iqama[k]) || 0) + (+iqb.dataset.d)));
+          $('#iq_' + k, root).textContent = P.iqama[k] + ' د';
+          T.save(); return;
         }
         const o = e.target.closest('[data-off]');
         if (o) {
@@ -262,7 +274,7 @@
       const cat = D.CATEGORIZED_DUAS[duaCat];
       return '<div class="stack"><div class="chips" id="dc">' + keys.map(k => '<button class="chip' + (k === duaCat ? ' on' : '') + '" data-k="' + k + '">' + esc(D.CATEGORIZED_DUAS[k].title) + '</button>').join('') + '</div>' +
         cat.items.map((it, i) => '<article class="dcard"><div class="lbl">' + esc(it.label) + '</div><div class="dhikr">' + esc(it.text) + '</div><div class="source">' + esc(it.source) + '</div>' +
-          '<div class="foot"><button class="btn sm" data-copy="' + i + '">' + ic('copy', 16) + ' نسخ</button><button class="btn sm soft" data-share="' + i + '">' + ic('share', 16) + ' مشاركة</button></div></article>').join('') +
+          '<div class="foot"><div class="row"><button class="btn sm" data-copy="' + i + '">' + ic('copy', 16) + ' نسخ</button>' + T.starBtn('dua:' + duaCat + ':' + i) + '</div><button class="btn sm soft" data-share="' + i + '">' + ic('share', 16) + ' مشاركة</button></div></article>').join('') +
         '</div>';
     },
     mount(root) {
@@ -270,6 +282,12 @@
         const c = e.target.closest('[data-k]');
         if (c) { duaCat = c.dataset.k; T.refresh(); return; }
         const cat = D.CATEGORIZED_DUAS[duaCat];
+        const fv = e.target.closest('[data-fav]');
+        if (fv) {
+          const it = cat.items[+fv.dataset.fav.split(':')[2]];
+          fv.classList.toggle('on', T.toggleFav({ k: fv.dataset.fav, type: 'dua', title: it.label, text: it.text, src: it.source }));
+          return;
+        }
         const cp = e.target.closest('[data-copy]');
         if (cp) { const it = cat.items[+cp.dataset.copy]; T.copy(it.text + '\n\n' + it.source); return; }
         const sh = e.target.closest('[data-share]');
@@ -366,7 +384,7 @@
       '<div class="field"><label>العنوان</label><input class="input" id="rT" value="' + esc(r.title) + '" placeholder="مثلاً: أذكار الصباح"></div>' +
       '<div class="field"><label>الوقت</label><input class="input" id="rTime" type="time" value="' + esc(r.time) + '"></div>' +
       '<div class="field"><label>الأيام</label><div class="days" id="rDays">' + DAYS.map((n, i) => '<button data-d="' + i + '" class="' + (days.includes(i) ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div>' +
-      '<div class="field"><label>عند الضغط على الإشعار افتح</label><select class="input" id="rSec">' + SECTION_OPTS.map(o => '<option value="' + o[0] + '"' + (r.section === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>عند الضغط على الإشعار افتح</label><select class="input" id="rSec">' + (SECTION_OPTS.some(o => o[0] === r.section) ? SECTION_OPTS : SECTION_OPTS.concat([[r.section, r.title]])).map(o => '<option value="' + o[0] + '"' + (r.section === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>' +
       '<div class="field"><label>نص الإشعار (اختياري)</label><input class="input" id="rB" value="' + esc(r.body || '') + '" placeholder="ألا بذكر الله تطمئن القلوب"></div>' +
       '<button class="btn primary" id="rS">حفظ</button>' + (index != null ? '<button class="btn danger" id="rDel">' + ic('trash') + ' حذف</button>' : '') + '</div>', (s) => {
       $('#rDays', s).onclick = (e) => {
@@ -386,11 +404,17 @@
       if (del) del.onclick = () => T.confirm('أتريد حذف هذا التذكير؟', 'حذف', () => { T.state.rem.list.splice(index, 1); T.save(); T.syncNative(); T.refresh(); }, true);
     });
   }
+  const REM_PRESETS = [
+    { id: 'preset_kahf', title: 'سورة الكهف يوم الجمعة', hint: 'تذكير صباح كل جمعة', body: '«مَن قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين» • صححه الألباني', time: '09:00', days: [5], section: 'surah:18' },
+    { id: 'preset_mulk', title: 'سورة الملك قبل النوم', hint: 'تذكير كل ليلة', body: '«سورة من القرآن ثلاثون آية شفعت لرجل حتى غُفر له، وهي تبارك الذي بيده الملك» • رواه الترمذي (2891)', time: '22:00', days: [0, 1, 2, 3, 4, 5, 6], section: 'surah:67' },
+    { id: 'preset_baqarah', title: 'سورة البقرة في البيت', hint: 'تذكير مرة في الأسبوع', body: '«إن الشيطان ينفر من البيت الذي تُقرأ فيه سورة البقرة» • رواه مسلم (780)', time: '10:00', days: [6], section: 'surah:2' }
+  ];
   T.register('reminders', {
     title: 'التذكيرات',
     render() {
       const R = T.state.rem;
-      const list = R.list.map((r, i) => '<div class="item"><button class="grow" data-edit="' + i + '" style="border:0;background:none;text-align:right;padding:0"><b>' + esc(r.title) + '</b><br><span class="small muted">' +
+      const PRESETS = REM_PRESETS;
+      const list = R.list.map((r, i) => r.id && String(r.id).indexOf('preset_') === 0 ? '' : '<div class="item"><button class="grow" data-edit="' + i + '" style="border:0;background:none;text-align:right;padding:0"><b>' + esc(r.title) + '</b><br><span class="small muted">' +
         esc(T.fmt12((+r.time.split(':')[0]) * 60 + (+r.time.split(':')[1]))) + ' • ' + (r.days.length === 7 ? 'كل يوم' : r.days.map(d => DAYS[d]).join('، ')) + '</span></button>' + sw('rs_' + i, r.enabled) + '</div>').join('');
       return '<div class="stack">' +
         '<p class="sec-title">أذكار صوتية خلال اليوم</p><div class="card list">' +
@@ -399,8 +423,22 @@
           '<div class="item"><span class="grow">وقت الهدوء (من دون أذكار صوتية)</span>' + sw('qOn', R.quietEnabled) + '</div>' +
           (R.quietEnabled ? '<div class="item"><span class="small muted">من</span><input class="input" type="time" id="qS" value="' + esc(R.quietStart) + '" style="width:130px"><span class="small muted">إلى</span><input class="input" type="time" id="qE" value="' + esc(R.quietEnd) + '" style="width:130px"></div>' : '') +
         '</div>' +
+        '<p class="sec-title">أذكار الصباح والمساء بوقتها</p><div class="card list">' +
+          '<div class="item"><span class="grow">أذكار الصباح بعد الفجر</span>' + sw('amOn', R.adhkarMorning) + '</div>' +
+          '<div class="item"><span class="grow">أذكار المساء بعد العصر</span>' + sw('pmOn', R.adhkarEvening) + '</div>' +
+          '<div class="item" style="flex-wrap:wrap"><span class="grow small muted">بعد الصلاة بـ</span><div class="seg" id="amAfter" style="flex:1 1 100%">' + [10, 20, 30, 45, 60].map(n => '<button data-n="' + n + '" class="' + ((R.adhkarAfter || 20) === n ? 'on' : '') + '">' + n + ' د</button>').join('') + '</div></div>' +
+        '</div>' +
+        '<p class="sec-title">سور الأيام</p><div class="card list">' +
+          PRESETS.map(pr => {
+            const idx = R.list.findIndex(x => x.id === pr.id);
+            const it = idx >= 0 ? R.list[idx] : null;
+            return '<div class="item"><button class="grow" ' + (it ? 'data-edit="' + idx + '"' : '') + ' style="border:0;background:none;text-align:right;padding:0"><b>' + esc(pr.title) + '</b><br><span class="small muted">' +
+              esc(it ? T.fmt12((+it.time.split(':')[0]) * 60 + (+it.time.split(':')[1])) + ' • ' + (it.days.length === 7 ? 'كل يوم' : it.days.map(d => DAYS[d]).join('، ')) + ' • اضغط لتعديل الوقت' : pr.hint) + '</span></button>' +
+              sw('pr_' + pr.id, it && it.enabled) + '</div>';
+          }).join('') +
+        '</div>' +
         '<p class="sec-title">تذكيراتك</p>' +
-        (R.list.length ? '<div class="card list">' + list + '</div>' : '<div class="empty">لا توجد تذكيرات بعد</div>') +
+        (list.replace(/\s/g, '') ? '<div class="card list">' + list + '</div>' : '<div class="empty">لا توجد تذكيرات بعد</div>') +
         '<button class="btn primary block" id="rAdd">' + ic('plus', 20) + ' تذكير جديد</button>' +
         '</div>';
     },
@@ -416,8 +454,18 @@
       $('#pHour', root).onclick = () => T.native.has ? T.native.call('preview', 'dhikr_hour_istighfar') : T.toast('يعمل داخل التطبيق فقط');
       $('#pHalf', root).onclick = () => T.native.has ? T.native.call('preview', 'dhikr_half_salat') : T.toast('يعمل داخل التطبيق فقط');
       $('#rAdd', root).onclick = () => remSheet(null);
+      $('#amOn', root).onclick = () => { R.adhkarMorning = !R.adhkarMorning; ch(true); };
+      $('#pmOn', root).onclick = () => { R.adhkarEvening = !R.adhkarEvening; ch(true); };
+      $('#amAfter', root).onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { R.adhkarAfter = +b.dataset.n; ch(true); } };
       root.addEventListener('click', (e) => {
         const ed = e.target.closest('[data-edit]'); if (ed) return remSheet(+ed.dataset.edit);
+        const pr = e.target.closest('[id^="pr_"]');
+        if (pr) {
+          const id = pr.id.slice(3), idx = R.list.findIndex(x => x.id === id);
+          if (idx >= 0) R.list.splice(idx, 1);
+          else { const d = REM_PRESETS.find(x => x.id === id); R.list.push({ id: d.id, title: d.title, body: d.body, time: d.time, days: d.days.slice(), section: d.section, enabled: true }); }
+          ch(true); return;
+        }
         const s = e.target.closest('[id^="rs_"]');
         if (s) { const i = +s.id.slice(3); R.list[i].enabled = !R.list[i].enabled; ch(true); }
       });

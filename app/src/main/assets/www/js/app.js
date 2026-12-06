@@ -6,6 +6,14 @@
   function openSection(sec) {
     if (!sec) return;
     if (D.SECTIONS[sec]) { T.go('home'); T.go('reader', { id: sec }); return; }
+    if (sec.indexOf('surah:') === 0) {
+      const n = +sec.split(':')[1];
+      T.go('quran');
+      const open = () => { T.go('mushaf', { page: window.QURAN.meta[n - 1][3] }); };
+      if (window.QURAN) open(); else { T.ensureQuran(); const w = setInterval(() => { if (window.QURAN) { clearInterval(w); open(); } }, 150); setTimeout(() => clearInterval(w), 8000); }
+      return;
+    }
+    if (sec === 'repeat') { T.go('home'); T.go('repeat'); return; }
     if (sec === 'prayer' || sec === 'prayer_times') { T.go('prayer'); return; }
     if (sec === 'ghiras') { T.go('ghiras'); return; }
     if (T.screens[sec]) { T.go('home'); T.go(sec); }

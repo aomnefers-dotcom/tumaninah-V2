@@ -82,7 +82,7 @@ object Notifier {
         }
     }
 
-    fun playing(context: Context, title: String, body: String, id: Int): Notification {
+    fun playing(context: Context, title: String, body: String, id: Int, section: String = "prayer"): Notification {
         ensureChannels(context)
         val stop = PendingIntent.getService(
             context, id + 100,
@@ -98,7 +98,7 @@ object Notifier {
             .setSubText("للإيقاف: زر الصوت أو هزّ الجهاز")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(openApp(context, "prayer", id))
+            .setContentIntent(openApp(context, section, id))
             .setDeleteIntent(stop)
             .addAction(R.drawable.ic_stop, "إيقاف", stop)
             .build()

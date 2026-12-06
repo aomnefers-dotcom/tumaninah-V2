@@ -42,7 +42,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     cfg.adhanStyle == "madinah" -> "adhan_madinah"
                     else -> "adhan_qattami"
                 }
-                val note = play(context, cfg, sound, title, body, Notifier.ID_ADHAN)
+                val note = play(context, cfg, sound, title, body, Notifier.ID_ADHAN, "repeat")
                 EventLog.add(context, label, sched, note)
             }
 
@@ -73,6 +73,17 @@ class AlarmReceiver : BroadcastReceiver() {
                 EventLog.add(context, label, sched, note)
             }
 
+            Scheduler.ACTION_ADHKAR -> {
+                val morning = intent.getStringExtra(Scheduler.EXTRA_KEY) == "fajr"
+                val title = if (morning) "أذكار الصباح" else "أذكار المساء"
+                Notifier.simple(
+                    context, if (morning) 6101 else 6102, Notifier.CH_REMINDER, title,
+                    if (morning) "حان وقت أذكار الصباح، حصّن يومك بذكر الله" else "حان وقت أذكار المساء، حصّن ليلتك بذكر الله",
+                    if (morning) "morning" else "evening"
+                )
+                EventLog.add(context, title, sched, "إشعار")
+            }
+
             Scheduler.ACTION_REMINDER -> {
                 val idx = intent.getIntExtra(Scheduler.EXTRA_INDEX, -1)
                 val r = cfg.reminders.getOrNull(idx) ?: return
@@ -92,14 +103,14 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     /** يشغّل الصوت، ويرجّع وصف شنو صار (للسجل) */
-    private fun play(context: Context, cfg: Config, sound: String, title: String, body: String, notifId: Int): String {
+    private fun play(context: Context, cfg: Config, sound: String, title: String, body: String, notifId: Int, section: String = "prayer"): String {
         if (cfg.respectSilent && isSilent(context)) {
             // الموبايل صامت: إشعار فقط (مع اهتزاز إذا مفعّل)
-            Notifier.simple(context, notifId, Notifier.CH_SILENT, title, body, "prayer")
+            Notifier.simple(context, notifId, Notifier.CH_SILENT, title, body, section)
             if (cfg.vibrate) Notifier.vibrate(context, longArrayOf(0, 350, 200, 350), strong = true)
             return "الهاتف صامت: إشعار فقط"
         }
-        val ok = AudioService.start(context, sound, title, body, notifId, AudioService.USAGE_ADHAN)
+        val ok = AudioService.start(context, sound, title, body, notifId, AudioService.USAGE_ADHAN, section)
         return if (ok) "صوت" else "النظام منع الصوت: إشعار فقط"
     }
 }

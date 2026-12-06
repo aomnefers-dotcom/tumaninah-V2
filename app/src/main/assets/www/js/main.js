@@ -84,16 +84,20 @@
       tiles += tile('qibla', 'القبلة', 'compass');
       tiles += tile('hijri', 'الأيام الفاضلة', 'calendar');
       tiles += tile('reminders', 'التذكيرات', 'bell');
+      tiles += tile('favorites', 'المفضلة', 'star');
+      tiles += tile('repeat', 'ترديد الأذان', 'mosque');
+      tiles += tile('clock', 'ساعة الجامع', 'clock');
 
       return '<div class="stack">' +
         '<section class="hero" id="hero">' + ARCH +
           '<div class="row between" style="align-items:flex-start">' +
-            '<div><div class="lbl">الصلاة القادمة</div><div class="pname" id="hName">—</div><div class="ptime" id="hTime"></div></div>' +
+            '<div><div class="lbl" id="hLbl">الصلاة القادمة</div><div class="pname" id="hName">—</div><div class="ptime" id="hTime"></div></div>' +
             '<div><div class="lbl" style="text-align:left">بعد</div><div class="count" id="hCount">--:--</div></div>' +
           '</div>' +
           '<div class="strip" id="hStrip"></div>' +
           '<div class="dates"><span>' + esc(T.gregText()) + '</span><span>' + esc(T.hijri().text) + '</span></div>' +
         '</section>' +
+        T.ramadanCardHtml() +
         '<div id="setup"></div>' +
         '<div id="banners" class="stack"></div>' +
         (sug ? '<button class="suggest" data-go="reader:' + sug.id + '"><span class="ic" style="color:var(--gold)">' + ICONS[SECTION_ICONS[sug.id]].replace('<svg', '<svg width="30" height="30"') + '</span><span class="grow"><b>' + esc(D.SECTIONS[sug.id].title) + '</b><span>' + esc(sug.why) + (sug.p.done ? ' • أنجزت ' + sug.p.done + ' من ' + sug.p.total : '') + '</span></span></button>' : '') +
@@ -120,9 +124,19 @@
       const tick = () => {
         const n = T.nextPrayer();
         if (!n) return;
-        $('#hName', root).textContent = n.name;
-        $('#hTime', root).textContent = T.fmt12(n.min) + (n.dayOffset ? ' (غداً)' : '');
-        $('#hCount', root).textContent = T.countdown(n.at - new Date());
+        const iq = T.iqamaState();
+        if (iq) {
+          $('#hLbl', root).textContent = 'رُفع الأذان';
+          $('#hName', root).textContent = 'إقامة ' + iq.name;
+          $('#hTime', root).textContent = T.fmt12(iq.at.getHours() * 60 + iq.at.getMinutes());
+          $('#hCount', root).textContent = T.countdown(iq.at - new Date());
+        } else {
+          $('#hLbl', root).textContent = 'الصلاة القادمة';
+          $('#hName', root).textContent = n.name;
+          $('#hTime', root).textContent = T.fmt12(n.min) + (n.dayOffset ? ' (غداً)' : '');
+          $('#hCount', root).textContent = T.countdown(n.at - new Date());
+        }
+        T.ramadanTick(root);
         const times = T.dayTimes();
         $('#hStrip', root).innerHTML = T.PRAYERS.map((k, i) =>
           '<div class="' + (n.dayOffset === 0 && n.idx === i ? 'now' : '') + '">' + T.PRAYER_NAMES[k] + '<b>' + T.fmt12(times[i]).replace(/ [صم]$/, '') + '</b></div>'
@@ -150,7 +164,7 @@
           '<div class="dhikr">' + esc(it.text) + '</div>' +
           (it.virtue ? '<div class="source">' + esc(it.virtue) + '</div>' : '') +
           '<div class="foot">' +
-            '<div class="row"><button class="icon-btn" data-share="' + it.id + '" aria-label="مشاركة">' + ICONS.share + '</button></div>' +
+            '<div class="row"><button class="icon-btn" data-share="' + it.id + '" aria-label="مشاركة">' + ICONS.share + '</button>' + T.starBtn('dhikr:' + p.id + ':' + it.id) + '</div>' +
             '<button class="counter-pill" data-tap="' + it.id + '">' + (done ? '✓' : (it.count - c) + '') + '</button>' +
           '</div></article>';
       }).join('');
@@ -201,6 +215,14 @@
         }
       };
       root.addEventListener('click', (e) => {
+        const fv = e.target.closest('[data-fav]');
+        if (fv) {
+          const id = fv.dataset.fav.split(':')[2];
+          const it = sec.items.find(x => x.id === id);
+          const on = T.toggleFav({ k: fv.dataset.fav, type: 'dhikr', title: sec.title + ' • ' + it.label, text: it.text, src: it.virtue || '' });
+          fv.classList.toggle('on', on);
+          return;
+        }
         const sh = e.target.closest('[data-share]');
         if (sh) {
           const it = sec.items.find(x => x.id === sh.dataset.share);

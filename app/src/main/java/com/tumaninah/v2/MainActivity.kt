@@ -337,6 +337,24 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun customAdhanName(): String = CustomAdhan.name(ctx)
 
+        /** إبقاء الشاشة شغّالة (وضع ساعة الجامع) */
+        @JavascriptInterface
+        fun keepAwake(on: Boolean) {
+            runOnUiThread {
+                if (on) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+
+        /** السماح بتدوير الشاشة (وضع ساعة الجامع) أو قفلها عمودياً */
+        @JavascriptInterface
+        fun setRotate(free: Boolean) {
+            runOnUiThread {
+                requestedOrientation = if (free) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+                else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+        }
+
         @JavascriptInterface
         fun takeSection(): String {
             val s = pendingSection ?: ""

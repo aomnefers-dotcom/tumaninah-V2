@@ -20,6 +20,7 @@ object Scheduler {
     const val ACTION_REMINDER = "com.tumaninah.v2.REMINDER"
     const val ACTION_TEST = "com.tumaninah.v2.TEST"
     const val ACTION_TICK = "com.tumaninah.v2.TICK"
+    const val ACTION_ADHKAR = "com.tumaninah.v2.ADHKAR"
     const val ACTION_REPOST = "com.tumaninah.v2.REPOST"
 
     const val EXTRA_KEY = "key"
@@ -35,6 +36,8 @@ object Scheduler {
     private const val MAX_REMINDERS = 40
     private const val REQ_TEST = 999
     private const val REQ_TICK = 500
+    private const val REQ_ADHKAR_M = 310
+    private const val REQ_ADHKAR_E = 311
 
     private fun am(context: Context) = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
@@ -122,6 +125,19 @@ object Scheduler {
         // الاستغفار رأس كل ساعة، والصلاة على النبي ﷺ عند منتصفها
         scheduleHourly(context, cfg, ACTION_HOUR, REQ_HOUR, 0, cfg.hourEnabled, now)
         scheduleHourly(context, cfg, ACTION_HALF, REQ_HALF, 30, cfg.halfEnabled, now)
+
+        // أذكار الصباح بعد الفجر، والمساء بعد العصر (بعد دقائق يختارها المستخدم)
+        listOf(Triple("fajr", REQ_ADHKAR_M, cfg.adhkarMorning), Triple("asr", REQ_ADHKAR_E, cfg.adhkarEvening)).forEach { (key, req, on) ->
+            val at = if (on) PrayerTimes.nextFor(context, cfg, key, -cfg.adhkarAfter, now) else null
+            if (at != null) {
+                set(context, at, pending(context, ACTION_ADHKAR, req) {
+                    it.putExtra(EXTRA_KEY, key)
+                    it.putExtra(EXTRA_AT, at)
+                }, alarmClock = true)
+            } else {
+                cancel(context, ACTION_ADHKAR, req)
+            }
+        }
 
         // تحديث بطاقة الأوقات الثابتة عند دخول كل صلاة
         val next = if (cfg.persistentNotif) PrayerTimes.next(context, cfg, now) else null

@@ -35,6 +35,10 @@
     stop: s('<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>'),
     undo: s('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
     reset: s('<path d="M4 4v5h5"/><path d="M5.5 15a7.5 7.5 0 1 0 1.3-8.3L4 9"/>'),
+    search: s('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
+    headphones: s('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/>'),
+    pause: s('<path d="M8 5.5v13M16 5.5v13"/>'),
+    eye: s('<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
     star: s('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>')
   });
 })();
