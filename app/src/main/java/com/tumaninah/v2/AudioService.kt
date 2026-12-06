@@ -198,8 +198,12 @@ class AudioService : Service() {
     private fun playSound(name: String, usage: Int) {
         stopStoppers()
         releasePlayer()
-        val resId = resources.getIdentifier(name, "raw", packageName)
-        if (resId == 0) {
+        val custom = name == CustomAdhan.SOUND
+        val resId = if (custom) 0 else resources.getIdentifier(name, "raw", packageName)
+        if (!custom && resId == 0) {
+            finish(); return
+        }
+        if (custom && !CustomAdhan.exists(this)) {
             finish(); return
         }
         val attrs = AudioAttributes.Builder()
@@ -226,7 +230,15 @@ class AudioService : Service() {
 
         try {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            val mp = MediaPlayer.create(this, resId, attrs, am.generateAudioSessionId())
+            val mp: MediaPlayer? = if (custom) {
+                MediaPlayer().apply {
+                    setAudioAttributes(attrs)
+                    setDataSource(CustomAdhan.file(this@AudioService).absolutePath)
+                    prepare()
+                }
+            } else {
+                MediaPlayer.create(this, resId, attrs, am.generateAudioSessionId())
+            }
             if (mp == null) {
                 finish(); return
             }

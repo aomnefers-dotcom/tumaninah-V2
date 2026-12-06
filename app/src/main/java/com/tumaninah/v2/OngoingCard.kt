@@ -61,7 +61,9 @@ object OngoingCard {
         val timeText = PrayerTimes.format12(next.minuteOfDay) + if (isTomorrow) " (غداً)" else ""
         val base = SystemClock.elapsedRealtime() + (next.atMillis - now)
 
+        val bg = Palette.cardBg(cfg.palette)
         val small = RemoteViews(context.packageName, R.layout.notif_small).apply {
+            setInt(R.id.n_root, "setBackgroundResource", bg)
             setTextViewText(R.id.n_name, next.name)
             setTextViewText(R.id.n_time, timeText)
             setChronometer(R.id.n_count, base, null, true)
@@ -73,6 +75,7 @@ object OngoingCard {
         } catch (_: Exception) { "" }
 
         val big = RemoteViews(context.packageName, R.layout.notif_big).apply {
+            setInt(R.id.n_root, "setBackgroundResource", bg)
             setTextViewText(R.id.n_name, next.name)
             setTextViewText(R.id.n_time, timeText)
             setChronometer(R.id.n_count, base, null, true)
@@ -108,7 +111,7 @@ object OngoingCard {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setColor(0xFF1F5A4A.toInt())
+            .setColor(Palette.color(cfg.palette))
             .setContentIntent(Notifier.openApp(context, "prayer", 4001))
             .setDeleteIntent(repost)
             .build()

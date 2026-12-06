@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     companion object {
         const val EXTRA_SECTION = "section"
         private const val REQ_NOTIF = 41
+        private const val REQ_PICK_ADHAN = 42
     }
 
     private lateinit var web: WebView
@@ -99,6 +100,21 @@ class MainActivity : Activity() {
                 super.onBackPressed()
             }
         }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_PICK_ADHAN) return
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) {
+            js("window.App && App.onAdhanPicked(false, '')"); return
+        }
+        Thread {
+            val err = CustomAdhan.import(this, uri)
+            val msg = org.json.JSONObject.quote(err ?: CustomAdhan.name(this))
+            js("window.App && App.onAdhanPicked(" + (err == null) + ", " + msg + ")")
+        }.start()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -177,7 +193,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun preview(sound: String) {
-            val allowed = setOf("adhan_qattami", "adhan_madinah", "pre_adhan_baqi_qalil", "dhikr_hour_istighfar", "dhikr_half_salat")
+            val allowed = setOf("adhan_qattami", "adhan_madinah", "pre_adhan_baqi_qalil", "dhikr_hour_istighfar", "dhikr_half_salat", CustomAdhan.SOUND)
             if (sound !in allowed) return
             AudioService.start(ctx, sound, "تجربة الصوت", "اضغط «إيقاف» للإيقاف", Notifier.ID_ADHAN, AudioService.USAGE_PREVIEW)
         }
@@ -273,6 +289,53 @@ class MainActivity : Activity() {
                 shareText(text)
             }
         }
+
+        /** تحميل نص من النت مع حفظه. النتيجة ترجع لـ T.netDone(id, ok, text) */
+        @JavascriptInterface
+        fun fetchCached(urlsJson: String, key: String, id: Int) {
+            Thread {
+                val urls = try {
+                    val a = org.json.JSONArray(urlsJson)
+                    (0 until a.length()).map { a.getString(it) }
+                } catch (_: Exception) { emptyList() }
+                val text = NetCache.fetch(ctx, urls, key)
+                val payload = if (text != null) org.json.JSONObject.quote(text) else "''"
+                js("window.T && T.netDone(" + id + ", " + (text != null) + ", " + payload + ")")
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun hasCached(key: String): Boolean = NetCache.cached(ctx, key) != null
+
+        @JavascriptInterface
+        fun cacheSize(): Double = NetCache.sizeBytes(ctx).toDouble()
+
+        @JavascriptInterface
+        fun clearCache() {
+            NetCache.clear(ctx)
+        }
+
+        @JavascriptInterface
+        fun pickAdhan() {
+            runOnUiThread {
+                val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "audio/*"
+                }
+                try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(i, REQ_PICK_ADHAN)
+                } catch (_: Exception) {
+                    try {
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("audio/*"), REQ_PICK_ADHAN)
+                    } catch (_: Exception) {}
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun customAdhanName(): String = CustomAdhan.name(ctx)
 
         @JavascriptInterface
         fun takeSection(): String {

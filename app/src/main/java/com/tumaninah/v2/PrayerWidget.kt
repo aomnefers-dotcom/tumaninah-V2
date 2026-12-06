@@ -25,6 +25,7 @@ class PrayerWidget : AppWidgetProvider() {
             val next = PrayerTimes.next(context, cfg)
             for (id in ids) {
                 val views = RemoteViews(context.packageName, R.layout.widget_prayer)
+                views.setInt(R.id.widget_root, "setBackgroundResource", Palette.cardBg(cfg.palette))
                 if (next != null) {
                     views.setTextViewText(R.id.w_name, next.name)
                     views.setTextViewText(R.id.w_time, PrayerTimes.format12(next.minuteOfDay))

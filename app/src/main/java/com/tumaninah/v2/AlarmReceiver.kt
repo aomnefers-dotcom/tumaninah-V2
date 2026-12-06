@@ -37,7 +37,11 @@ class AlarmReceiver : BroadcastReceiver() {
                 }
                 val title = if (isTest) "تجربة الأذان" else "حان الآن موعد أذان $name"
                 val body = "${PrayerTimes.region} • حيّ على الصلاة"
-                val sound = if (cfg.adhanStyle == "madinah") "adhan_madinah" else "adhan_qattami"
+                val sound = when {
+                    cfg.adhanStyle == "custom" && CustomAdhan.exists(context) -> CustomAdhan.SOUND
+                    cfg.adhanStyle == "madinah" -> "adhan_madinah"
+                    else -> "adhan_qattami"
+                }
                 val note = play(context, cfg, sound, title, body, Notifier.ID_ADHAN)
                 EventLog.add(context, label, sched, note)
             }

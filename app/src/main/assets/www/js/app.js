@@ -19,6 +19,11 @@
       const cur = T.current().name;
       if (before !== T.state.day.date || cur === 'prayer' || cur === 'settings' || cur === 'home') T.refresh();
     },
+    onAdhanPicked(ok, name) {
+      if (ok) { T.state.prayer.adhanStyle = 'custom'; T.save(); T.syncNative(); T.toast('تم: ' + name); }
+      else if (name) T.toast(name);
+      if (T.current().name === 'prayer') T.refresh();
+    },
     openFromNative() {
       const sec = T.native.call('takeSection');
       if (sec) openSection(sec);

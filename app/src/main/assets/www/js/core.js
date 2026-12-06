@@ -41,7 +41,7 @@
     const zero = {}; PRAYERS.forEach(k => zero[k] = 0);
     return {
       v: 1,
-      settings: { theme: 'auto', fontScale: 1, vibrate: true, dropSound: false, hijriOffset: 0, stopByVolume: true, stopByShake: true, persistentNotif: true },
+      settings: { theme: 'auto', fontScale: 1, vibrate: true, dropSound: false, hijriOffset: 0, stopByVolume: true, stopByShake: true, persistentNotif: true, palette: 'green' },
       prayer: {
         adhanEnabled: true, adhanStyle: 'qattami', respectSilent: true,
         prayers: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
@@ -55,7 +55,8 @@
       ghiras: { activeId: 'g_palm', target: 33, customTarget: 33, count: 0, palmsByDay: {}, trees: [] },
       myAdhkar: [], myAdhkarLog: [],
       myDuas: [],
-      khatmah: { days: 30, done: 0, start: T.dateKey() }
+      khatmah: { days: 30, done: 0, start: T.dateKey() },
+      quran: { mark: null, tafsir: 'ibnkathir', view: 'surah' }
     };
   }
 
@@ -123,11 +124,36 @@
       prayers: p.prayers, pre: preMap(), offsets: p.offsets, vibrate: T.state.settings.vibrate,
       stopByVolume: T.state.settings.stopByVolume !== false, stopByShake: T.state.settings.stopByShake !== false,
       persistentNotif: T.state.settings.persistentNotif !== false,
+      palette: T.state.settings.palette || 'green',
       hourEnabled: r.hourEnabled, halfEnabled: r.halfEnabled,
       quietEnabled: r.quietEnabled, quietStart: r.quietStart, quietEnd: r.quietEnd,
       reminders: r.list.map(x => ({ id: x.id, title: x.title, body: x.body || '', section: x.section || '', time: x.time, days: x.days, enabled: !!x.enabled }))
     };
     T.native.call('saveConfig', JSON.stringify(cfg));
+  };
+
+  // ---------- تحميل من النت مع حفظ (التفسير) ----------
+  const netWaiting = {};
+  let netSeq = 1;
+  T.netDone = function (id, ok, text) {
+    const cb = netWaiting[id]; delete netWaiting[id];
+    if (cb) cb(ok, text);
+  };
+  /** يرجّع Promise بالنص. داخل التطبيق: الأندرويد يحمّل ويحفظ. بالمتصفح: fetch عادي */
+  T.net = function (urls, key) {
+    return new Promise((resolve, reject) => {
+      if (T.native.has) {
+        const id = netSeq++;
+        netWaiting[id] = (ok, text) => ok ? resolve(text) : reject(new Error('net'));
+        T.native.call('fetchCached', JSON.stringify(urls), key, id);
+        return;
+      }
+      const tryAt = (i) => {
+        if (i >= urls.length) return reject(new Error('net'));
+        fetch(urls[i]).then(r => r.ok ? r.text() : Promise.reject()).then(resolve).catch(() => tryAt(i + 1));
+      };
+      tryAt(0);
+    });
   };
 
   // ---------- اهتزاز وصوت ----------
@@ -338,6 +364,7 @@
     const s = T.state.settings;
     const dark = s.theme === 'dark' || (s.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.palette = s.palette || 'green';
     document.documentElement.style.setProperty('--scale', String(s.fontScale || 1));
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || (dark ? '#101614' : '#F3EFE6');
     T.native.call('setBars', bg, !dark);

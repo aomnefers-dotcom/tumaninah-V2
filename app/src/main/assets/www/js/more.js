@@ -13,6 +13,7 @@
     sub: () => (window.PRAYER_DATA || {}).region || '',
     render(params) {
       const P = T.state.prayer;
+      const customName = T.native.call('customAdhanName') || '';
       const shift = params.shift || 0;
       const day = new Date(); day.setDate(day.getDate() + shift);
       const times = T.dayTimes(day);
@@ -49,7 +50,9 @@
         '<p class="sec-title">الأذان</p>' +
         '<div class="card list">' +
           '<div class="item"><span class="grow">تشغيل الأذان</span>' + sw('aOn', P.adhanEnabled) + '</div>' +
-          '<div class="item"><span class="grow">صوت الأذان</span><div class="seg" id="aStyle" style="width:190px"><button data-s="qattami" class="' + (P.adhanStyle === 'qattami' ? 'on' : '') + '">القطامي</button><button data-s="madinah" class="' + (P.adhanStyle === 'madinah' ? 'on' : '') + '">المدينة</button></div></div>' +
+          '<div class="item" style="flex-wrap:wrap"><span class="grow">صوت الأذان</span><div class="seg" id="aStyle" style="flex:1 1 100%"><button data-s="qattami" class="' + (P.adhanStyle === 'qattami' ? 'on' : '') + '">القطامي</button><button data-s="madinah" class="' + (P.adhanStyle === 'madinah' ? 'on' : '') + '">المدينة</button><button data-s="custom" class="' + (P.adhanStyle === 'custom' ? 'on' : '') + '">من جهازي</button></div>' +
+            (P.adhanStyle === 'custom' ? '<div class="row small" style="flex:1 1 100%"><span class="grow muted">' + (customName ? 'الملف: ' + esc(customName) : 'ما اخترت ملف بعد') + '</span><button class="btn sm soft" id="aPick">' + (customName ? 'تغيير الملف' : 'اختيار ملف') + '</button></div>' : '') +
+          '</div>' +
           '<div class="item"><span class="grow">احترام الوضع الصامت<br><span class="small muted">إذا الموبايل صامت: إشعار واهتزاز بدون صوت</span></span>' + sw('aSilent', P.respectSilent) + '</div>' +
           '<div class="item"><button class="btn sm soft" id="aPlay">' + ic('play') + ' استماع</button><button class="btn sm" id="aStop">' + ic('stop') + ' إيقاف</button><span class="grow"></span><button class="btn sm" id="aTest">تجربة بعد 10 ثوانٍ</button></div>' +
         '</div>' +
@@ -98,8 +101,17 @@
       if (ps) ps.onclick = () => T.native.call('stopSound');
       $('#aOn', root).onclick = () => { P.adhanEnabled = !P.adhanEnabled; changed(true); };
       $('#aSilent', root).onclick = () => { P.respectSilent = !P.respectSilent; changed(true); };
-      $('#aStyle', root).onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { P.adhanStyle = b.dataset.s; changed(true); } };
-      $('#aPlay', root).onclick = () => { if (!T.native.has) return T.toast('يشتغل داخل التطبيق فقط'); T.native.call('preview', 'adhan_' + P.adhanStyle); };
+      $('#aStyle', root).onclick = (e) => {
+        const b = e.target.closest('[data-s]'); if (!b) return;
+        P.adhanStyle = b.dataset.s; changed(true);
+        if (b.dataset.s === 'custom' && !T.native.call('customAdhanName')) T.native.call('pickAdhan');
+      };
+      const pk = $('#aPick', root); if (pk) pk.onclick = () => T.native.call('pickAdhan');
+      $('#aPlay', root).onclick = () => {
+        if (!T.native.has) return T.toast('يشتغل داخل التطبيق فقط');
+        if (P.adhanStyle === 'custom' && !T.native.call('customAdhanName')) return T.toast('اختار ملف الصوت أولاً');
+        T.native.call('preview', 'adhan_' + P.adhanStyle);
+      };
       $('#aStop', root).onclick = () => T.native.call('stopSound');
       $('#aTest', root).onclick = () => {
         if (!T.native.has) return T.toast('يشتغل داخل التطبيق فقط');
@@ -321,6 +333,7 @@
         '<div class="card stack"><div class="row between"><b>' + (finished ? 'أتممت الختمة بحمد الله' : 'ورد اليوم ' + idx + ' من ' + days) + '</b><span class="badge">' + pct + '%</span></div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
         (finished ? '' : '<div class="h2" style="font-size:20px">من الجزء ' + f(from) + ' إلى نهاية الجزء ' + f(to) + '</div>') +
+        (finished ? '' : '<button class="btn soft" id="kRead">' + ic('book') + ' اقرأ ورد اليوم بالمصحف</button>') +
         '<button class="btn primary" id="kDone"' + (finished ? ' disabled' : '') + '>' + ic('check') + ' أتممت ورد اليوم</button>' +
         '<button class="btn" id="kReset">' + ic('reset') + ' ختمة جديدة</button></div>' +
         '</div>';
@@ -330,6 +343,13 @@
       $('#kDays', root).onclick = (e) => {
         const b = e.target.closest('[data-n]'); if (!b) return;
         k.days = +b.dataset.n; k.done = Math.min(k.done, k.days); T.save(); T.refresh();
+      };
+      const kr = $('#kRead', root);
+      if (kr) kr.onclick = () => {
+        const per = 30 / (k.days || 30);
+        const juz = Math.floor(Math.min(k.days, k.done + 1) * per - per + 1);
+        const go = () => { const st = T.quranJuzStart(juz); T.go('surah', { s: st[0], a: st[1] }); };
+        if (window.QURAN) go(); else { T.go('quran'); const w = setInterval(() => { if (window.QURAN) { clearInterval(w); go(); } }, 200); setTimeout(() => clearInterval(w), 8000); }
       };
       $('#kDone', root).onclick = () => { if (k.done < k.days) { k.done++; T.save(); T.buzz(50); T.toast('بارك الله في وردك'); T.refresh(); } };
       $('#kReset', root).onclick = () => T.confirm('تبدأ ختمة جديدة؟', 'نعم', () => { k.done = 0; k.start = T.dateKey(); T.save(); T.refresh(); });
@@ -405,6 +425,7 @@
   });
 
   // ---------- الإعدادات ----------
+  const PALETTES = [['green', 'أخضر', '#1F5A4A'], ['lapis', 'لازوردي', '#1F3B73'], ['teal', 'فيروزي', '#17616B'], ['sand', 'نحاسي', '#8A5232'], ['plum', 'بنفسجي', '#5A3D63'], ['charcoal', 'فحمي', '#2E3436']];
   T.register('settings', {
     title: 'الإعدادات',
     render() {
@@ -412,6 +433,9 @@
       const st = T.native.status();
       const seg = (id, opts, cur) => '<div class="seg" id="' + id + '">' + opts.map(o => '<button data-v="' + o[0] + '" class="' + (String(cur) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div>';
       return '<div class="stack">' +
+        '<p class="sec-title">لون التطبيق</p><div class="card"><div class="swatches" id="sPal">' +
+          PALETTES.map(pl => '<button class="swatch' + ((S.palette || 'green') === pl[0] ? ' on' : '') + '" data-p="' + pl[0] + '"><i style="background:' + pl[2] + '"></i>' + pl[1] + '</button>').join('') +
+        '</div></div>' +
         '<p class="sec-title">المظهر</p><div class="card stack">' +
           '<div class="field"><label>الألوان</label>' + seg('sTheme', [['auto', 'حسب الجهاز'], ['light', 'فاتح'], ['dark', 'ليلي']], S.theme) + '</div>' +
           '<div class="field"><label>حجم خط الأذكار</label>' + seg('sFont', [[0.9, 'صغير'], [1, 'متوسط'], [1.15, 'كبير'], [1.3, 'أكبر']], S.fontScale) + '</div>' +
@@ -433,6 +457,7 @@
           seg('sHijri', [[-2, '−2'], [-1, '−1'], [0, '0'], [1, '+1'], [2, '+2']], S.hijriOffset) + '<div class="small" id="hijriNow">' + esc(T.hijri().text) + '</div></div>' +
         '<div id="health"></div>' +
         '<div id="evlog"></div>' +
+        (T.native.has ? '<p class="sec-title">المصحف</p><div class="card row"><span class="grow small" id="cacheSize"></span><button class="btn sm" id="cacheClear">مسح</button></div>' : '') +
         '<p class="sec-title">النسخ الاحتياطي</p><div class="card stack">' +
           '<div class="small muted">انسخ بياناتك (أذكارك، بستانك، أدعيتك، الإعدادات) واحفظها بمكان آمن، وترجّعها بأي وقت.</div>' +
           '<div class="row"><button class="btn grow" id="bOut">' + ic('copy') + ' نسخ البيانات</button><button class="btn grow" id="bIn">استرجاع</button></div></div>' +
@@ -442,6 +467,13 @@
     mount(root) {
       const S = T.state.settings;
       const segOn = (id, fn) => { $('#' + id, root).onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) fn(b.dataset.v); }; };
+      $('#sPal', root).onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) { S.palette = b.dataset.p; T.save(); T.applyTheme(); T.syncNative(); T.refresh(); } };
+      const cs = $('#cacheSize', root);
+      if (cs) {
+        const mb = (Number(T.native.call('cacheSize')) || 0) / 1048576;
+        cs.textContent = mb < 0.1 ? 'لا يوجد تفسير محفوظ' : 'التفسير المحفوظ: ' + mb.toFixed(1) + ' ميگا';
+        $('#cacheClear', root).onclick = () => T.confirm('تمسح التفسير المحفوظ؟ يتحمّل من جديد لمن تفتحه.', 'مسح', () => { T.native.call('clearCache'); T.refresh(); }, true);
+      }
       segOn('sTheme', (v) => { S.theme = v; T.save(); T.applyTheme(); T.refresh(); });
       segOn('sFont', (v) => { S.fontScale = +v; T.save(); T.applyTheme(); T.refresh(); });
       segOn('sHijri', (v) => { S.hijriOffset = +v; T.save(); T.refresh(); });

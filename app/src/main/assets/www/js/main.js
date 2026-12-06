@@ -81,7 +81,8 @@
       tiles += tile('duas', 'أدعية مصنّفة', 'list');
       tiles += tile('myadhkar', 'أذكاري', 'pitcher');
       tiles += tile('myduas', 'أدعيتي', 'heart');
-      tiles += tile('khatmah', 'ورد القرآن', 'book');
+      tiles += tile('quran', 'المصحف', 'book');
+      tiles += tile('khatmah', 'ورد القرآن', 'check');
       tiles += tile('qibla', 'القبلة', 'compass');
       tiles += tile('hijri', 'الأيام الفاضلة', 'calendar');
       tiles += tile('reminders', 'التذكيرات', 'bell');
