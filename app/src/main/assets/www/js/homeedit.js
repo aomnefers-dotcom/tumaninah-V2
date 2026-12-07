@@ -30,6 +30,7 @@
     ['favorites', 'المفضلة', 'star'],
     ['repeat', 'ترديد الأذان', 'mosque'],
     ['clock', 'ساعة الجامع', 'clock'],
+    ['istikhara', 'صلاة الاستخارة', 'hands'],
     ['sira', 'يوم من السيرة', 'book'],
     ['booklet', 'كتيّب الأذكار', 'list'],
     ['pmonth', 'جدول الشهر', 'calendar'],

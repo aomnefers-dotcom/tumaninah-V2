@@ -50,12 +50,13 @@
       v: 1,
       settings: { theme: 'auto', fontScale: 1, vibrate: true, dropSound: false, beadSound: false, hijriOffset: 0, stopByVolume: true, stopByShake: true, persistentNotif: true, palette: 'green' },
       prayer: {
-        adhanEnabled: true, adhanStyle: 'qattami', respectSilent: true,
-        voices: { fajr: 'qattami', dhuhr: 'qattami', asr: 'qattami', maghrib: 'qattami', isha: 'qattami' },
+        adhanEnabled: true, adhanStyle: 'madinah', respectSilent: true,
+        voices: { fajr: 'madinah', dhuhr: 'madinah', asr: 'madinah', maghrib: 'madinah', isha: 'madinah' },
         prayers: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true },
         pre: T.clone(zero), offsets: T.clone(zero),
         preOn: false, preMin: 10, preFor: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
-        iqama: { fajr: 20, dhuhr: 15, asr: 15, maghrib: 5, isha: 15 }
+        iqama: { fajr: 20, dhuhr: 15, asr: 15, maghrib: 5, isha: 15 },
+        lastThird: false, lastThirdBefore: 0
       },
       rem: { hourEnabled: false, halfEnabled: false, quietEnabled: true, quietStart: '23:00', quietEnd: '06:00', list: [], adhkarMorning: false, adhkarEvening: false, adhkarAfter: 20, followMorning: true, followEvening: true, followAt: '10:00', followBefore: 30 },
       favs: [],
@@ -102,6 +103,15 @@
       ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(k => { p.voices[k] = p.adhanStyle || 'qattami'; });
       p._voicesMigrated = true;
     }
+    // أذان المدينة صار الافتراضي: من لم يغيّر الصوت (بقي على القطامي في كل الصلوات) ينتقل إليه
+    if (!p._madinahDefault) {
+      const five = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+      if (five.every(k => p.voices[k] === 'qattami')) { five.forEach(k => { p.voices[k] = 'madinah'; }); p.adhanStyle = 'madinah'; }
+      p._madinahDefault = true;
+    }
+    // ساعة النجوم صارت مشهد العداد الافتراضي
+    const ts = T.state.tasbih;
+    if (ts && !ts._sceneDefault) { ts.scene = 'hourglass'; ts._sceneDefault = true; }
   })();
   /** أصوات الأذان المتاحة */
   T.ADHAN_VOICES = [['qattami', 'ناصر القطامي'], ['makkah', 'أذان مكة (علي ملا)'], ['madinah', 'أذان المدينة'], ['dosari', 'ياسر الدوسري'], ['daghriri', 'حمد الدغريري'], ['surehi', 'عبد المجيد السريحي'], ['madani2', 'أذان الحرم المدني (تسجيل ثانٍ)'],
@@ -145,6 +155,7 @@
       palette: T.state.settings.palette || 'green',
       adhkarMorning: !!r.adhkarMorning, adhkarEvening: !!r.adhkarEvening, adhkarAfter: Number(r.adhkarAfter) || 20,
       followMorning: r.followMorning !== false, followEvening: r.followEvening !== false, followAt: r.followAt || '10:00', followBefore: Number(r.followBefore) || 30,
+      lastThird: !!p.lastThird, lastThirdBefore: Number(p.lastThirdBefore) || 0,
       hourEnabled: r.hourEnabled, halfEnabled: r.halfEnabled,
       quietEnabled: r.quietEnabled, quietStart: r.quietStart, quietEnd: r.quietEnd,
       reminders: r.list.map(x => ({ id: x.id, title: x.title, body: x.body || '', section: x.section || '', time: x.time, days: x.days, enabled: !!x.enabled }))
@@ -246,6 +257,20 @@
     const h24 = Math.floor(min / 60), m = min % 60;
     let h = h24 % 12; if (h === 0) h = 12;
     return h + ':' + T.pad(m) + ' ' + (h24 < 12 ? 'ص' : 'م');
+  };
+  /** الثلث الأخير من الليلة التي تبدأ بمغرب اليوم المعطى وتنتهي بفجر الغد (بالدقائق من منتصف ليل ذلك اليوم) */
+  T.lastThird = function (date) {
+    date = date || new Date();
+    const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+    const maghrib = T.dayTimes(date)[4], fajr = T.dayTimes(next)[0] + 1440;
+    return { start: Math.round(fajr - (fajr - maghrib) / 3), end: fajr, maghrib };
+  };
+  /** الليلة الحالية أو القادمة: قبل فجر اليوم تكون ليلة الأمس */
+  T.currentNight = function (now) {
+    now = now || new Date();
+    const fajrToday = T.dayTimes(now)[0];
+    const base = T.nowMin(now) < fajrToday ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1) : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Object.assign({ base }, T.lastThird(base));
   };
   T.nowMin = (d) => { d = d || new Date(); return d.getHours() * 60 + d.getMinutes(); };
 

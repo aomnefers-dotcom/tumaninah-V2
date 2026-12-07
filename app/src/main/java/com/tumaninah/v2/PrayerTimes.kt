@@ -85,6 +85,20 @@ object PrayerTimes {
         return null
     }
 
+    /** أقرب بداية قادمة للثلث الأخير من الليل (من المغرب إلى الفجر)، مع طرح دقائق قبله */
+    fun nextLastThird(context: Context, cfg: Config, minutesBefore: Int, now: Long): Long? {
+        for (dayOffset in -1..2) {
+            val cal = Calendar.getInstance().apply { timeInMillis = now; add(Calendar.DAY_OF_YEAR, dayOffset) }
+            val nextCal = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+            val maghrib = dayMinutes(context, cal, cfg)[4]
+            val fajr = dayMinutes(context, nextCal, cfg)[0] + 1440
+            val start = Math.round(fajr - (fajr - maghrib) / 3.0).toInt()
+            val t = millisAt(cal, start) - minutesBefore * 60_000L
+            if (t > now + 2_000L) return t
+        }
+        return null
+    }
+
     data class Next(val key: String, val name: String, val atMillis: Long, val minuteOfDay: Int)
 
     /** الصلاة القادمة (للويدجت) */

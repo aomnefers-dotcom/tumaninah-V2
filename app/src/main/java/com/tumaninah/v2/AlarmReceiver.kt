@@ -94,6 +94,13 @@ class AlarmReceiver : BroadcastReceiver() {
                 EventLog.add(context, title + (if (follow) " (تذكير ذكي)" else ""), sched, "إشعار")
             }
 
+            Scheduler.ACTION_NIGHT -> {
+                val mins = intent.getIntExtra(Scheduler.EXTRA_MINUTES, 0)
+                val title = if (mins > 0) "يقترب الثلث الأخير من الليل" else "دخل الثلث الأخير من الليل"
+                val body = "«ينزل ربنا تبارك وتعالى كل ليلة إلى السماء الدنيا حين يبقى ثلث الليل الآخر، يقول: من يدعوني فأستجيب له، من يسألني فأعطيه، من يستغفرني فأغفر له» (البخاري 1145)"
+                Notifier.simple(context, 6104, Notifier.CH_REMINDER, title, body, "prayer")
+                EventLog.add(context, "الثلث الأخير من الليل", sched, "إشعار")
+            }
             Scheduler.ACTION_REMINDER -> {
                 val idx = intent.getIntExtra(Scheduler.EXTRA_INDEX, -1)
                 val r = cfg.reminders.getOrNull(idx) ?: return

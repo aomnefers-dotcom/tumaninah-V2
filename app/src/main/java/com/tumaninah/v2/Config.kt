@@ -19,7 +19,7 @@ data class Reminder(
 /** إعدادات الجزء الأصلي: تُرسل من الواجهة كـ JSON وتُحفظ هنا */
 data class Config(
     val adhanEnabled: Boolean = true,
-    val adhanStyle: String = "qattami",
+    val adhanStyle: String = "madinah",
     /** صوت الأذان لكل صلاة على حدة: qattami / madinah / dosari / custom */
     val adhanVoices: Map<String, String> = emptyMap(),
     val prayers: Map<String, Boolean> = PrayerTimes.KEYS.associateWith { it != "sunrise" },
@@ -41,6 +41,9 @@ data class Config(
     val followAtMin: Int = 600,
     /** تذكير المساء قبل المغرب بكم دقيقة */
     val followBefore: Int = 30,
+    /** تنبيه بدخول الثلث الأخير من الليل، وكم دقيقة قبله */
+    val lastThird: Boolean = false,
+    val lastThirdBefore: Int = 0,
     val hourEnabled: Boolean = false,
     val halfEnabled: Boolean = false,
     val quietEnabled: Boolean = true,
@@ -158,6 +161,8 @@ object ConfigStore {
             followEvening = o.optBoolean("followEvening", def.followEvening),
             followAtMin = o.optString("followAt", "10:00").split(":").let { p -> ((p.getOrNull(0)?.toIntOrNull() ?: 10) * 60 + (p.getOrNull(1)?.toIntOrNull() ?: 0)).coerceIn(0, 1439) },
             followBefore = o.optInt("followBefore", def.followBefore).coerceIn(5, 120),
+            lastThird = o.optBoolean("lastThird", false),
+            lastThirdBefore = o.optInt("lastThirdBefore", 0).coerceIn(0, 60),
             hourEnabled = o.optBoolean("hourEnabled", def.hourEnabled),
             halfEnabled = o.optBoolean("halfEnabled", def.halfEnabled),
             quietEnabled = o.optBoolean("quietEnabled", def.quietEnabled),

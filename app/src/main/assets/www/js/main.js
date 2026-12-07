@@ -341,7 +341,7 @@
     }
     requestAnimationFrame(frame);
   }
-  const SCENE_LIST = [['planet', 'الكوكب'], ['city', 'الموصل ليلاً'], ['boat', 'قارب في دجلة'], ['hourglass', 'ساعة النجوم'], ['globe', 'القبة الزجاجية']];
+  const SCENE_LIST = [['planet', 'الكوكب'], ['city', 'ليل'], ['boat', 'قارب'], ['hourglass', 'ساعة النجوم'], ['globe', 'القبة الزجاجية']];
 
   T.register('tasbih', {
     title: 'العداد',
@@ -354,7 +354,7 @@
       return '<div class="stack">' +
         '<div class="chips" id="tChips">' + chips + '</div>' +
         '<div class="dhikr" style="text-align:center;min-height:2em" id="tText">' + esc(tasbihText()) + '</div>' +
-        '<div class="chips scene-chips" id="tScene">' + SCENE_LIST.map(x => '<button class="chip' + ((t.scene || 'planet') === x[0] ? ' on' : '') + '" data-sc="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+        '<div class="chips scene-chips" id="tScene">' + SCENE_LIST.map(x => '<button class="chip' + ((t.scene || 'hourglass') === x[0] ? ' on' : '') + '" data-sc="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
         '<div class="planet" id="tTap" role="button" aria-label="اضغط للعدّ"><canvas id="tCan"></canvas>' +
         '<div class="pl-top"><div class="num" id="tNum">0</div><div class="pl-of" id="tOf"></div></div>' +
         '<div class="pl-hint" id="tToday"></div></div>' +
@@ -371,15 +371,15 @@
         T.rollNumber($('#tNum', root), t.count);
         const target = t.target || 0;
         $('#tOf', root).textContent = target ? 'من ' + target : 'بلا حد';
-        $('#tToday', root).textContent = 'اضغط على ' + ((t.scene || 'planet') === 'planet' ? 'الكوكب' : 'المشهد') + ' للعدّ • مجموع اليوم: ' + (T.state.day.tasbih || 0);
+        $('#tToday', root).textContent = 'اضغط على ' + ((t.scene || 'hourglass') === 'planet' ? 'الكوكب' : 'المشهد') + ' للعدّ • مجموع اليوم: ' + (T.state.day.tasbih || 0);
       };
       draw();
       const fx = { burst: false };
       const gs = () => ({ count: t.count, target: t.target || 0, get burst() { return fx.burst; }, set burst(v) { fx.burst = v; } });
-      const sc = T.COUNTER_SCENES && T.COUNTER_SCENES[t.scene];
+      const sc = T.COUNTER_SCENES && T.COUNTER_SCENES[t.scene || 'hourglass'];
       if (sc) runScene(root, gs, sc.draw); else planetScene(root, gs);
       $('#tScene', root).onclick = (e) => {
-        const b = e.target.closest('[data-sc]'); if (!b || b.dataset.sc === (t.scene || 'planet')) return;
+        const b = e.target.closest('[data-sc]'); if (!b || b.dataset.sc === (t.scene || 'hourglass')) return;
         t.scene = b.dataset.sc; T.save(); T.refresh();
       };
       $('#tChips', root).onclick = (e) => {

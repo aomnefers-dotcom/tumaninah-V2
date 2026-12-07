@@ -8,6 +8,29 @@
 
   // ---------- أوقات الصلاة ----------
   const PRE_TEXT = 'بقي القليل على موعد الصلاة، هيّئ قلبك لذكر الله';
+  const NUZUL = '«يَنْزِلُ رَبُّنَا تَبَارَكَ وَتَعَالَى كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الْآخِرُ، يَقُولُ: مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ، مَنْ يَسْأَلُنِي فَأُعْطِيَهُ، مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ»';
+  /** بطاقة الثلث الأخير من الليل */
+  function thirdCard(shift) {
+    const P = T.state.prayer, now = new Date();
+    let n;
+    if (shift === 0) n = T.currentNight(now);
+    else { const b = new Date(now.getFullYear(), now.getMonth(), now.getDate() + shift); n = Object.assign({ base: b }, T.lastThird(b)); }
+    // الدقائق الحالية منسوبة إلى منتصف ليل يوم بداية الليلة
+    const baseMid = new Date(n.base.getFullYear(), n.base.getMonth(), n.base.getDate());
+    const rel = Math.floor((now - baseMid) / 60000);
+    const inside = shift === 0 && rel >= n.start && rel < n.end;
+    const left = n.start - rel;
+    const status = inside ? '<span class="badge third-now">الآن</span>' :
+      (shift === 0 && left > 0 && left <= 360 ? '<span class="small muted">بعد ' + (left >= 60 ? Math.floor(left / 60) + ' س ' : '') + (left % 60) + ' د</span>' : '');
+    return '<article class="card third-card' + (inside ? ' now' : '') + '">' +
+      '<div class="row between"><b>الثلث الأخير من الليل</b>' + status + '</div>' +
+      '<div class="third-times"><span>يبدأ <b>' + T.fmt12(n.start) + '</b></span><span class="muted">وينتهي بأذان الفجر ' + T.fmt12(n.end).replace(/ [صم]$/, '') + '</span></div>' +
+      '<p class="third-hadith">' + NUZUL + '</p><div class="small muted">صحيح البخاري 1145، وصحيح مسلم 758</div>' +
+      '<div class="native-only third-alarm">' +
+        '<div class="row"><span class="grow">تنبيه بدخول الثلث الأخير</span>' + sw('ltOn', P.lastThird) + '</div>' +
+        (P.lastThird ? '<div class="seg" id="ltB">' + [[0, 'عند دخوله'], [15, 'قبله بربع ساعة'], [30, 'قبله بنصف ساعة']].map(x => '<button data-n="' + x[0] + '" class="' + ((Number(P.lastThirdBefore) || 0) === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>' : '') +
+      '</div></article>';
+  }
   T.register('prayer', {
     title: 'أوقات الصلاة',
     sub: () => (window.PRAYER_DATA || {}).region || '',
@@ -38,6 +61,7 @@
           '<button class="btn sm" id="dNext">التالي</button></div>' +
         (shift !== 0 ? '<button class="btn sm soft" id="dToday" style="align-self:center">رجوع لليوم</button>' : '') +
         '<div class="card list ptable">' + rows + '</div>' +
+        thirdCard(shift) +
         '<button class="btn soft" id="pMonth">' + ic('calendar') + ' جدول الشهر للطباعة أو المشاركة</button>' +
         '<div class="native-only"><div id="health"></div>' +
 
@@ -116,6 +140,10 @@
       const ps = $('#preStop', root);
       if (ps) ps.onclick = () => T.native.call('stopSound');
       $('#aOn', root).onclick = () => { P.adhanEnabled = !P.adhanEnabled; changed(true); };
+      const lt = $('#ltOn', root);
+      if (lt) lt.onclick = () => { P.lastThird = !P.lastThird; changed(true); if (P.lastThird) T.toast('سيصلك تنبيه بدخول الثلث الأخير من الليل'); };
+      const ltb = $('#ltB', root);
+      if (ltb) ltb.onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { P.lastThirdBefore = +b.dataset.n; changed(true); } };
       $('#aSilent', root).onclick = () => { P.respectSilent = !P.respectSilent; changed(true); };
       const voiceSheet = (k) => {
         let pick = P.voices[k];
@@ -292,13 +320,15 @@
       const keys = Object.keys(D.CATEGORIZED_DUAS);
       if (!duaCat || !D.CATEGORIZED_DUAS[duaCat]) duaCat = keys[0];
       const cat = D.CATEGORIZED_DUAS[duaCat];
-      return '<div class="stack"><div class="chips" id="dc">' + keys.map(k => '<button class="chip' + (k === duaCat ? ' on' : '') + '" data-k="' + k + '">' + esc(D.CATEGORIZED_DUAS[k].title) + '</button>').join('') + '</div>' +
+      return '<div class="stack"><button class="btn soft" data-go2="istikhara">' + ic('hands') + ' صلاة الاستخارة ودعاؤها</button><div class="chips" id="dc">' + keys.map(k => '<button class="chip' + (k === duaCat ? ' on' : '') + '" data-k="' + k + '">' + esc(D.CATEGORIZED_DUAS[k].title) + '</button>').join('') + '</div>' +
         cat.items.map((it, i) => '<article class="dcard"><div class="lbl">' + esc(it.label) + '</div><div class="dhikr">' + esc(it.text) + '</div><div class="source">' + esc(it.source) + '</div>' +
           '<div class="foot"><div class="row"><button class="btn sm" data-copy="' + i + '">' + ic('copy', 16) + ' نسخ</button>' + T.starBtn('dua:' + duaCat + ':' + i) + '</div><button class="btn sm soft" data-share="' + i + '">' + ic('share', 16) + ' مشاركة</button></div></article>').join('') +
         '</div>';
     },
     mount(root) {
       root.addEventListener('click', (e) => {
+        const g = e.target.closest('[data-go2]');
+        if (g) { T.go(g.dataset.go2, {}); return; }
         const c = e.target.closest('[data-k]');
         if (c) { duaCat = c.dataset.k; T.refresh(); return; }
         const cat = D.CATEGORIZED_DUAS[duaCat];
@@ -533,6 +563,7 @@
           '<button class="item" data-go2="booklet"><span class="grow">كتيّب الأذكار للطباعة</span><span class="muted">‹</span></button>' +
           '<button class="item" data-go2="pmonth"><span class="grow">جدول مواقيت الشهر</span><span class="muted">‹</span></button>' +
           '<button class="item" data-go2="sira"><span class="grow">يوم من السيرة</span><span class="muted">‹</span></button>' +
+          '<button class="item" data-go2="istikhara"><span class="grow">صلاة الاستخارة</span><span class="muted">‹</span></button>' +
           '<button class="item native-only" id="sUpd"><span class="grow">التحقق من التحديثات<br><span class="small muted">النسخة الحالية ' + esc((T.appVersionName && T.appVersionName()) || '') + '</span></span><span class="muted">‹</span></button>' +
           '<button class="item native-only" id="sTile"><span class="grow">زر التسبيح في الشريط العلوي<br><span class="small muted">تسبّح من الشريط بدون فتح التطبيق</span></span><span class="muted">‹</span></button>' +
         '</div>' +

@@ -22,6 +22,7 @@ object Scheduler {
     const val ACTION_TICK = "com.tumaninah.v2.TICK"
     const val ACTION_ADHKAR = "com.tumaninah.v2.ADHKAR"
     const val ACTION_REPOST = "com.tumaninah.v2.REPOST"
+    const val ACTION_NIGHT = "com.tumaninah.v2.NIGHT"
 
     const val EXTRA_KEY = "key"
     const val EXTRA_MINUTES = "minutes"
@@ -40,6 +41,7 @@ object Scheduler {
     private const val REQ_ADHKAR_E = 311
     private const val REQ_FOLLOW_M = 312
     private const val REQ_FOLLOW_E = 313
+    private const val REQ_NIGHT = 314
     const val EXTRA_FOLLOW = "follow"
 
     private fun am(context: Context) = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -151,6 +153,12 @@ object Scheduler {
         if (fe != null) set(context, fe, pending(context, ACTION_ADHKAR, REQ_FOLLOW_E) {
             it.putExtra(EXTRA_KEY, "asr"); it.putExtra(EXTRA_FOLLOW, true); it.putExtra(EXTRA_AT, fe)
         }, alarmClock = true) else cancel(context, ACTION_ADHKAR, REQ_FOLLOW_E)
+
+        // الثلث الأخير من الليل
+        val nt = if (cfg.lastThird) PrayerTimes.nextLastThird(context, cfg, cfg.lastThirdBefore, now) else null
+        if (nt != null) set(context, nt, pending(context, ACTION_NIGHT, REQ_NIGHT) {
+            it.putExtra(EXTRA_AT, nt); it.putExtra(EXTRA_MINUTES, cfg.lastThirdBefore)
+        }, alarmClock = true) else cancel(context, ACTION_NIGHT, REQ_NIGHT)
 
         // تحديث بطاقة الأوقات الثابتة عند دخول كل صلاة
         val next = if (cfg.persistentNotif) PrayerTimes.next(context, cfg, now) else null

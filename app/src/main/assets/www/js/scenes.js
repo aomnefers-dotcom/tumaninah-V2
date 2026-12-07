@@ -168,8 +168,8 @@
   }
 
   T.COUNTER_SCENES = {
-    city: { name: 'الموصل ليلاً', draw: city },
-    boat: { name: 'قارب في دجلة', draw: boat },
+    city: { name: 'ليل', draw: city },
+    boat: { name: 'قارب', draw: boat },
     hourglass: { name: 'ساعة النجوم', draw: hourglass },
     globe: { name: 'القبة الزجاجية', draw: globe }
   };
