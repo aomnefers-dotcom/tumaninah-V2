@@ -125,12 +125,14 @@
     if (P.sleepEnd === 'surah') return ' • تتوقف بنهاية السورة';
     return ' • تتوقف بعد ' + Math.max(1, Math.ceil((P.sleepEnd - Date.now()) / 60000)) + ' د';
   }
+  T.quranStop = () => { try { stopAudio(); } catch (_) {} };
   function stopAudio() {
     clearInterval(sleepTimer); P.sleepEnd = null;
     if (P.audio) { try { P.audio.pause(); P.audio.removeAttribute('src'); P.audio.load(); } catch (_) {} }
     P.on = false; P.paused = false; hl();
   }
   function playFrom(s, a) {
+    T.native.call('radioStop');
     if (!P.audio) {
       P.audio = new Audio();
       P.audio.addEventListener('ended', () => {
@@ -220,7 +222,8 @@
         '<div class="card stack" style="gap:8px"><div class="row between"><b>' + ic('headphones') + ' القارئ</b><span class="small muted">التلاوة تحتاج اتصالاً بالإنترنت</span></div>' +
           '<div class="chips" id="qRec">' + RECITERS.map(r => '<button class="chip' + (r[0] === reciter()[0] ? ' on' : '') + '" data-r="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
           (wholeSurah() ? '<p class="small muted" style="margin:6px 0 0">تلاوة ' + esc(reciter()[1]) + ' متاحة بالسورة كاملة: تبدأ من أول السورة، ولا تُظلَّل الآية أثناء القراءة.</p>' : '') +
-          '<button class="btn sm soft" id="qDl" style="align-self:flex-start">' + ic('down', 16) + ' تحميل التلاوة للاستماع بدون إنترنت</button></div>' +
+          '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm soft" id="qDl">' + ic('down', 16) + ' تحميل التلاوة للاستماع بدون إنترنت</button>' +
+          '<button class="btn sm soft" id="qRadio">' + ic('play', 16) + ' إذاعات القرآن</button></div></div>' +
         '<div class="card stack" style="gap:10px"><div class="row between"><b>مدة الختمة بالأيام</b><span class="small muted">' + k.perDay + ' صفحة يومياً</span></div>' +
           '<div class="seg" id="kDays">' + [7, 10, 15, 20, 30, 60].map(n => '<button data-n="' + n + '" class="' + (q.days === n ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
           '<div class="row"><input class="input grow" id="pgIn" type="number" inputmode="numeric" min="1" max="604" placeholder="اذهب إلى صفحة (1 - 604)"><button class="btn primary" id="pgGo">اذهب</button></div>' +
@@ -238,6 +241,7 @@
       $('#qFind', root).onclick = () => T.go('qsearch');
       $('#qTasmee', root).onclick = () => T.go('tasmee', { page: q.page || 1 });
       $('#qDl', root).onclick = () => T.go('qdl');
+      $('#qRadio', root).onclick = () => T.go('radio');
       $('#qRec', root).onclick = (e) => { const b = e.target.closest('[data-r]'); if (b) { q.reciter = b.dataset.r; T.save(); T.refresh(); } };
       $('#kDays', root).onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { q.days = +b.dataset.n; T.save(); T.refresh(); } };
       $('#pgGo', root).onclick = () => {

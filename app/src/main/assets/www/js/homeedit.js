@@ -32,9 +32,10 @@
     ['clock', 'ساعة الجامع', 'clock'],
     ['sira', 'يوم من السيرة', 'book'],
     ['booklet', 'كتيّب الأذكار', 'list'],
-    ['pmonth', 'جدول الشهر', 'calendar']
+    ['pmonth', 'جدول الشهر', 'calendar'],
+    ['radio', 'إذاعات القرآن', 'play']
   ];
-  const HIDDEN_BY_DEFAULT = ['sira', 'booklet', 'pmonth'];
+  const HIDDEN_BY_DEFAULT = ['sira', 'booklet', 'pmonth', 'radio'];
 
   /** ترتيب الرئيسية الحالي: {cards:[ids ظاهرة], tiles:[ids ظاهرة]} */
   T.homeLayout = function () {

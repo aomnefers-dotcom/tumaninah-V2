@@ -361,6 +361,26 @@ class AppActivity : Activity() {
             }
         }
 
+        /** إذاعات القرآن: التشغيل والإيقاف والحالة (تُبلَّغ الحالة إلى T.onRadio) */
+        @JavascriptInterface
+        fun radioPlay(url: String, name: String) {
+            if (!url.startsWith("https://")) return
+            RadioService.listener = { s -> js("window.T && T.onRadio && T.onRadio(" + RadioService.json() + ")") }
+            RadioService.play(ctx, url, name)
+        }
+
+        @JavascriptInterface
+        fun radioStop() { RadioService.stop(ctx) }
+
+        @JavascriptInterface
+        fun radioSleep(minutes: Int) { RadioService.sleep(ctx, minutes) }
+
+        @JavascriptInterface
+        fun radioState(): String {
+            RadioService.listener = { s -> js("window.T && T.onRadio && T.onRadio(" + RadioService.json() + ")") }
+            return RadioService.json()
+        }
+
         /** عدّاد شاشة القفل */
         @JavascriptInterface
         fun lockCounter(): Boolean = LockCounter.enabled(ctx)
