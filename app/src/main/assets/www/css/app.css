@@ -408,13 +408,6 @@ body.notabs .mclock{margin:-4px -14px -84px}
 .he-grip{cursor:grab;touch-action:none;padding:6px 4px;color:var(--muted);font-weight:700;letter-spacing:-3px;user-select:none}
 .he-row.dragging{position:relative;z-index:3;box-shadow:0 8px 22px rgba(0,0,0,.15);border-radius:12px}
 
-/* ===== أيقونة التطبيق ===== */
-.icon-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px}
-.icon-pick button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;font-size:12px;color:var(--muted);padding:6px 0;border-radius:14px;cursor:pointer}
-.icon-pick img{width:54px;height:54px;border-radius:15px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
-.icon-pick button.on{color:var(--ink);font-weight:700;background:var(--green-soft)}
-.icon-pick button.on img{outline:2px solid var(--green);outline-offset:2px}
-
 /* ===== شاشة البداية ===== */
 #splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#F3EFE6;transition:opacity .32s ease}
 #splash.out{opacity:0;pointer-events:none}

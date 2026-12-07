@@ -48,6 +48,7 @@ class AppActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Notifier.ensureChannels(this)
+        LauncherFix.restore(this)
         pendingSection = sectionOf(intent)
 
         web = WebView(this)
@@ -362,27 +363,6 @@ class AppActivity : Activity() {
         /** إبلاغ بإتمام أذكار الصباح أو المساء اليوم */
         @JavascriptInterface
         fun adhkarDone(id: String, date: String) { AdhkarDone.mark(ctx, id, date) }
-
-        /** أيقونة التطبيق الحالية: hilal / minaret / star / planet */
-        @JavascriptInterface
-        fun appIcon(): String = getSharedPreferences("ui", Context.MODE_PRIVATE).getString("icon", "hilal") ?: "hilal"
-
-        /** تغيير أيقونة التطبيق بتفعيل الاسم البديل المطلوب وتعطيل البقية */
-        @JavascriptInterface
-        fun setAppIcon(key: String): Boolean {
-            val all = mapOf("hilal" to "MainActivity", "minaret" to "IconMinaret", "star" to "IconStar", "planet" to "IconPlanet")
-            if (key !in all) return false
-            return try {
-                val pm = packageManager
-                val on = ComponentName(ctx, "com.tumaninah.v2." + all.getValue(key))
-                pm.setComponentEnabledSetting(on, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-                all.filterKeys { it != key }.values.forEach {
-                    pm.setComponentEnabledSetting(ComponentName(ctx, "com.tumaninah.v2.$it"), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
-                }
-                getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("icon", key).apply()
-                true
-            } catch (_: Exception) { false }
-        }
 
         /** طلب إضافة زر التسبيح إلى الشريط العلوي (أندرويد 13 فما فوق). يرجع false إن لم يكن مدعوماً */
         @JavascriptInterface

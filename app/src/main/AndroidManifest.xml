@@ -39,7 +39,7 @@
             </intent-filter>
         </activity>
 
-        <!-- أيقونات التطبيق القابلة للاختيار: الاسم .MainActivity يبقى للأيقونة الأصلية حتى لا تختفي من الشاشة بعد التحديث -->
+        <!-- الأيقونة على الشاشة: الاسم .MainActivity محفوظ حتى لا تختفي الأيقونة من الشاشة الرئيسية -->
         <activity-alias
             android:name=".MainActivity"
             android:targetActivity=".AppActivity"
@@ -47,48 +47,6 @@
             android:enabled="true"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-
-        <activity-alias
-            android:name=".IconMinaret"
-            android:targetActivity=".AppActivity"
-            android:exported="true"
-            android:enabled="false"
-            android:icon="@mipmap/ic_launcher_minaret"
-            android:roundIcon="@mipmap/ic_launcher_minaret">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-
-        <activity-alias
-            android:name=".IconStar"
-            android:targetActivity=".AppActivity"
-            android:exported="true"
-            android:enabled="false"
-            android:icon="@mipmap/ic_launcher_star"
-            android:roundIcon="@mipmap/ic_launcher_star">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-
-        <activity-alias
-            android:name=".IconPlanet"
-            android:targetActivity=".AppActivity"
-            android:exported="true"
-            android:enabled="false"
-            android:icon="@mipmap/ic_launcher_planet"
-            android:roundIcon="@mipmap/ic_launcher_planet">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
