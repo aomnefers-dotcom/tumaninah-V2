@@ -119,9 +119,9 @@
       const voiceSheet = (k) => {
         let pick = P.voices[k];
         const draw = () => '<div class="stack"><p class="h2">صوت أذان ' + T.PRAYER_NAMES[k] + '</p><div class="list">' +
-          T.ADHAN_VOICES.map(v => '<div class="item"><button class="grow vpick' + (pick === v[0] ? ' on' : '') + '" data-p="' + v[0] + '" style="text-align:right;background:none;border:0;padding:4px 0;font-weight:' + (pick === v[0] ? 700 : 400) + '">' + (pick === v[0] ? '● ' : '○ ') + esc(v[1]) + '</button>' +
+          T.ADHAN_VOICES.filter(v => !v[2] || k === 'fajr').map(v => '<div class="item"><button class="grow vpick' + (pick === v[0] ? ' on' : '') + '" data-p="' + v[0] + '" style="text-align:right;background:none;border:0;padding:4px 0;font-weight:' + (pick === v[0] ? 700 : 400) + '">' + (pick === v[0] ? '● ' : '○ ') + esc(v[1]) + '</button>' +
             '<button class="btn sm soft" data-l="' + v[0] + '">' + ic('play') + '</button></div>').join('') +
-          '</div><div class="row"><button class="btn sm" id="vStop">' + ic('stop') + ' إيقاف</button><span class="grow"></span><button class="btn sm soft" id="vAll">لكل الصلوات</button></div>' +
+          '</div>' + (k === 'fajr' ? '<p class="small muted" style="margin:0">أذانات الفجر الخاصة فيها «الصلاة خير من النوم».</p>' : '') + '<div class="row"><button class="btn sm" id="vStop">' + ic('stop') + ' إيقاف</button><span class="grow"></span><button class="btn sm soft" id="vAll">لكل الصلوات</button></div>' +
           '<button class="btn primary" id="vOk">حفظ</button></div>';
         const mount = (s) => {
           s.onclick = (e) => {
@@ -133,6 +133,7 @@
               T.native.call('preview', 'adhan_' + l.dataset.l); return;
             }
             if (e.target.closest('#vStop')) { T.native.call('stopSound'); return; }
+            if (e.target.closest('#vAll') && (T.ADHAN_VOICES.find(v => v[0] === pick) || [])[2]) { T.toast('هذا الأذان للفجر فقط'); return; }
             if (e.target.closest('#vAll')) { five.forEach(x => { P.voices[x] = pick; }); P.adhanStyle = pick; T.native.call('stopSound'); T.closeSheet(); changed(true); T.toast('صار ' + T.adhanVoiceName(pick) + ' لكل الصلوات'); return; }
             if (e.target.closest('#vOk')) { P.voices[k] = pick; T.native.call('stopSound'); T.closeSheet(); changed(true); }
           };

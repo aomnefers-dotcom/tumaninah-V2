@@ -50,7 +50,7 @@ data class Config(
 ) {
     companion object {
         /** أصوات الأذان المضمّنة في التطبيق (res/raw/adhan_*.mp3) */
-        val VOICES = setOf("qattami", "madinah", "dosari", "daghriri", "surehi", "makkah")
+        val VOICES = setOf("qattami", "madinah", "dosari", "daghriri", "surehi", "makkah", "madani2", "aassaf", "fajr_makki", "fajr_madani")
     }
 
     /** اسم ملف الصوت لأذان صلاة معيّنة */

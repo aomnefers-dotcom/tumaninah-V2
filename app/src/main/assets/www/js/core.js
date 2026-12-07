@@ -97,7 +97,8 @@
     }
   })();
   /** أصوات الأذان المتاحة */
-  T.ADHAN_VOICES = [['qattami', 'ناصر القطامي'], ['makkah', 'أذان مكة (علي ملا)'], ['madinah', 'أذان المدينة'], ['dosari', 'ياسر الدوسري'], ['daghriri', 'حمد الدغريري'], ['surehi', 'عبد المجيد السريحي'], ['custom', 'ملف من جهازي']];
+  T.ADHAN_VOICES = [['qattami', 'ناصر القطامي'], ['makkah', 'أذان مكة (علي ملا)'], ['madinah', 'أذان المدينة'], ['dosari', 'ياسر الدوسري'], ['daghriri', 'حمد الدغريري'], ['surehi', 'عبد المجيد السريحي'], ['madani2', 'أذان الحرم المدني (تسجيل ثانٍ)'],
+    ['fajr_makki', 'أذان الفجر من الحرم المكي', 1], ['fajr_madani', 'أذان الفجر من الحرم المدني', 1], ['aassaf', 'ياسين العساف: أذان الفجر', 1], ['custom', 'ملف من جهازي']];
   T.adhanVoiceName = (v) => (T.ADHAN_VOICES.find(x => x[0] === v) || T.ADHAN_VOICES[0])[1];
   T.save = function () {
     try { localStorage.setItem(KEY, JSON.stringify(T.state)); } catch (_) {}
