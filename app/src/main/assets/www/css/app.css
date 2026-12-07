@@ -407,11 +407,3 @@ body.notabs .mclock{margin:-4px -14px -84px}
 .he-row .ic{display:inline-flex;color:var(--green)}
 .he-grip{cursor:grab;touch-action:none;padding:6px 4px;color:var(--muted);font-weight:700;letter-spacing:-3px;user-select:none}
 .he-row.dragging{position:relative;z-index:3;box-shadow:0 8px 22px rgba(0,0,0,.15);border-radius:12px}
-
-/* ===== التسبيح بالأنامل ===== */
-.seg.sm button{padding:7px 0;font-size:13px}
-.hands-stage{background:linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22)),var(--hero)}
-.hands-stage .hand{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);width:min(94%,440px);height:auto;max-height:66%;color:color-mix(in srgb,var(--hero) 88%,#fff)}
-.hands-stage .hand.one{width:min(70%,290px)}
-.hands-stage .hand .seg{transition:fill .25s ease}
-.hands-stage .hand g.cur{filter:drop-shadow(0 0 8px rgba(242,217,160,.75))}
