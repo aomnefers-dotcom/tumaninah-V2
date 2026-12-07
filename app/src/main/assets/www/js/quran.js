@@ -222,7 +222,7 @@
         '<div class="card stack" style="gap:8px"><div class="row between"><b>' + ic('headphones') + ' القارئ</b><span class="small muted">التلاوة تحتاج اتصالاً بالإنترنت</span></div>' +
           '<div class="chips" id="qRec">' + RECITERS.map(r => '<button class="chip' + (r[0] === reciter()[0] ? ' on' : '') + '" data-r="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
           (wholeSurah() ? '<p class="small muted" style="margin:6px 0 0">تلاوة ' + esc(reciter()[1]) + ' متاحة بالسورة كاملة: تبدأ من أول السورة، ولا تُظلَّل الآية أثناء القراءة.</p>' : '') +
-          '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm soft" id="qDl">' + ic('down', 16) + ' تحميل التلاوة للاستماع بدون إنترنت</button>' +
+          '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm soft native-only" id="qDl">' + ic('down', 16) + ' تحميل التلاوة للاستماع بدون إنترنت</button>' +
           '<button class="btn sm soft" id="qRadio">' + ic('play', 16) + ' إذاعات القرآن</button></div></div>' +
         '<div class="card stack" style="gap:10px"><div class="row between"><b>مدة الختمة بالأيام</b><span class="small muted">' + k.perDay + ' صفحة يومياً</span></div>' +
           '<div class="seg" id="kDays">' + [7, 10, 15, 20, 30, 60].map(n => '<button data-n="' + n + '" class="' + (q.days === n ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +

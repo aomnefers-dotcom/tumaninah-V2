@@ -2,8 +2,15 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <title>طمأنينة</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1F5A4A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="طمأنينة">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -21,6 +28,7 @@
   </script>
   <script src="js/data.js"></script>
   <script src="js/times.js"></script>
+  <script src="js/web.js"></script>
   <script src="js/core.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/scenes.js"></script>
@@ -39,5 +47,10 @@
   <script src="js/radio.js"></script>
   <script src="js/update.js"></script>
   <script src="js/app.js"></script>
+  <script>
+    if (typeof window.Native === 'undefined' && 'serviceWorker' in navigator && location.protocol === 'https:') {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    }
+  </script>
 </body>
 </html>

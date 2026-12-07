@@ -48,7 +48,7 @@
     };
     return {
       cards: pick(T.HOME_CARDS, H.cards, H.hiddenCards || []),
-      tiles: pick(T.HOME_TILES, H.tiles, H.hiddenTiles || HIDDEN_BY_DEFAULT)
+      tiles: pick(T.HOME_TILES, H.tiles, H.hiddenTiles || HIDDEN_BY_DEFAULT).filter(id => !(T.isWeb && id === 'reminders'))
     };
   };
 

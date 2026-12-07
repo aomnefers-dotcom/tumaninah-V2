@@ -83,7 +83,7 @@
         if (z) { B.size = z.dataset.s; $$('#bkSize button', root).forEach(b => b.classList.toggle('on', b === z)); T.save(); return; }
         if (e.target.closest('#bkVirt')) { B.virtue = B.virtue === false; e.target.closest('#bkVirt').classList.toggle('on', B.virtue); T.save(); preview(); return; }
         if (e.target.closest('#bkPrint')) {
-          if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');
+          if (!T.native.can('printHtml')) return T.toast('يعمل داخل التطبيق فقط');
           const title = B.ids.length === 2 && B.ids.includes('morning') && B.ids.includes('evening') ? 'أذكار الصباح والمساء' : 'كتيب الأذكار';
           T.native.call('printHtml', T.bookletHtml(B.ids, B), title, B.size === 'A4' ? 'A4' : 'A5');
         }

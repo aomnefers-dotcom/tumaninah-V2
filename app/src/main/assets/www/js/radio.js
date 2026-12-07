@@ -82,7 +82,7 @@
         '<p class="note small">الإذاعات من موقع mp3quran.net، وتحتاج إلى إنترنت (نحو 30 إلى 60 ميغابايت في الساعة). تتوقف الإذاعة مؤقتاً عند الأذان ثم تعود.</p></div>';
     },
     mount(root) {
-      if (T.native.has) { try { ST = JSON.parse(T.native.call('radioState') || '{}'); } catch (_) {} }
+      if (T.native.can('radioState')) { try { ST = JSON.parse(T.native.call('radioState') || '{}'); } catch (_) {} }
       const q = () => $('#rQ', root).value.trim();
       const drawList = () => { const l = $('#rList', root); if (l) l.innerHTML = listHtml(q()); };
       const drawNow = () => { const n = $('#rNow', root); if (n) n.innerHTML = nowHtml(); };
@@ -97,7 +97,7 @@
           T.save(); drawList(); T.buzzTap(); return;
         }
         if (row) {
-          if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');
+          if (!T.native.can('radioPlay')) return T.toast('يعمل داخل التطبيق فقط');
           if (active() && ST.url === row.dataset.url) { T.native.call('radioStop'); return; }
           if (T.quranStop) T.quranStop();
           ST = { state: 'buffering', name: row.dataset.name, url: row.dataset.url, sleepAt: 0 };

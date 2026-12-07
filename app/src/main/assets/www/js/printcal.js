@@ -106,11 +106,11 @@
       $('#pmBox', root).outerHTML = '<img src="' + url + '" alt="جدول مواقيت الشهر" style="width:100%;display:block;border-radius:8px">';
       const name = 'مواقيت ' + GMONTHS[m] + ' ' + y;
       $('#pmShare', root).onclick = () => {
-        if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');
+        if (!T.native.can('shareImage')) return T.toast('يعمل داخل التطبيق فقط');
         T.native.call('shareImage', url, name + ' • ' + ((window.PRAYER_DATA || {}).region || ''));
       };
       $('#pmPrint', root).onclick = () => {
-        if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');
+        if (!T.native.can('printImage')) return T.toast('يعمل داخل التطبيق فقط');
         T.native.call('printImage', url, name);
       };
     }

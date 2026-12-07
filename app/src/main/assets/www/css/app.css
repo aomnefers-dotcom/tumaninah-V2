@@ -449,3 +449,10 @@ body.notabs .mclock{margin:-4px -14px -84px}
 .rdot.playing{background:#2FA36B;animation:nextBreath 1.6s ease-in-out infinite;box-shadow:0 0 0 0 rgba(47,163,107,.4)}
 .rdot.buffering{background:var(--gold)}
 .rdot.error{background:#C0563F}
+
+/* ===== نسخة المتصفح (الآيفون) ===== */
+.web-only{display:none}
+html.web .web-only{display:block}
+html.web .native-only{display:none!important}
+html.web .top{padding-top:calc(8px + env(safe-area-inset-top))}
+html.web #screen{padding-bottom:calc(110px + env(safe-area-inset-bottom))}

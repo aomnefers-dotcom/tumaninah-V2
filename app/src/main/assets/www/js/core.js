@@ -17,14 +17,21 @@
 
   // ---------- الجسر مع الأندرويد ----------
   const hasNative = typeof window.Native !== 'undefined';
+  /** نسخة المتصفح (الآيفون أو غيره) بلا جسر أندرويد */
+  T.isWeb = !hasNative;
+  if (T.isWeb) document.documentElement.classList.add('web');
   T.native = {
     has: hasNative,
     call(name, ...args) {
       try {
         if (hasNative && typeof window.Native[name] === 'function') return window.Native[name](...args);
+        // نسخة المتصفح (الآيفون): بدائل ويب لبعض الوظائف
+        if (!hasNative && window.WebNative && typeof window.WebNative[name] === 'function') return window.WebNative[name](...args);
       } catch (e) { console.warn('native', name, e); }
       return null;
     },
+    /** هل الوظيفة متاحة هنا (في التطبيق، أو لها بديل في المتصفح)؟ */
+    can(name) { return hasNative || !!(window.WebNative && typeof window.WebNative[name] === 'function'); },
     status() {
       const raw = this.call('status');
       try { return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
@@ -414,7 +421,7 @@
 
   // ---------- مشاركة ----------
   T.shareText = function (text) {
-    if (T.native.has) { T.native.call('shareText', text); return; }
+    if (T.native.can('shareText')) { T.native.call('shareText', text); return; }
     if (navigator.share) { navigator.share({ text }).catch(() => {}); return; }
     T.copy(text);
   };
@@ -465,7 +472,7 @@
     ctx.font = '700 30px Plex'; ctx.fillStyle = '#1F5A4A';
     ctx.fillText('طمأنينة', W / 2, H - 90);
     const data = c.toDataURL('image/png');
-    if (T.native.has) T.native.call('shareImage', data, plain);
+    if (T.native.can('shareImage')) T.native.call('shareImage', data, plain);
     else T.shareText(plain);
   };
 })();

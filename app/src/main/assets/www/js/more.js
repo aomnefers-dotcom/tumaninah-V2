@@ -27,7 +27,7 @@
         return '<div class="item' + (isNext ? ' next' : '') + (i === entered ? ' entered' : '') + '">' +
           '<span class="pn">' + T.PRAYER_NAMES[k] + ((P.iqama || {})[k] ? '<br><span class="tiny muted" style="font-weight:400">إقامة ' + T.fmt12(T.iqamaTime(k, times[i])).replace(/ [صم]$/, '') + '</span>' : '') + '</span><span class="pt">' + T.fmt12(times[i]) + '</span>' +
           (k !== 'sunrise' && P.preOn && P.preFor[k] ? '<span class="badge">قبلها ' + P.preMin + ' د</span>' : '') +
-          '<button class="bell' + (on ? ' on' : '') + '" data-bell="' + k + '" aria-label="الأذان">' + (on ? ICONS.bell : ICONS.bellOff) + '</button>' +
+          '<button class="bell native-only' + (on ? ' on' : '') + '" data-bell="' + k + '" aria-label="الأذان">' + (on ? ICONS.bell : ICONS.bellOff) + '</button>' +
           '</div>';
       }).join('');
       const label = shift === 0 ? 'اليوم' : shift === 1 ? 'غداً' : shift === -1 ? 'أمس' : '';
@@ -39,7 +39,7 @@
         (shift !== 0 ? '<button class="btn sm soft" id="dToday" style="align-self:center">رجوع لليوم</button>' : '') +
         '<div class="card list ptable">' + rows + '</div>' +
         '<button class="btn soft" id="pMonth">' + ic('calendar') + ' جدول الشهر للطباعة أو المشاركة</button>' +
-        '<div id="health"></div>' +
+        '<div class="native-only"><div id="health"></div>' +
 
         '<p class="sec-title">التنبيه قبل الصلاة</p>' +
         '<div class="card stack">' +
@@ -58,7 +58,8 @@
           (five.some(k => P.voices[k] === 'custom') ? '<div class="item small"><span class="grow muted">' + (customName ? 'ملفك: ' + esc(customName) : 'لم تختر ملفاً بعد') + '</span><button class="btn sm soft" id="aPick">' + (customName ? 'تغيير الملف' : 'اختيار ملف') + '</button></div>' : '') +
           '<div class="item"><span class="grow">احترام الوضع الصامت<br><span class="small muted">إذا كان الهاتف صامتاً: إشعار واهتزاز من دون صوت</span></span>' + sw('aSilent', P.respectSilent) + '</div>' +
           '<div class="item"><span class="grow small muted">التجربة بصوت أذان الصلاة القادمة</span><button class="btn sm" id="aTest">تجربة بعد 10 ثوانٍ</button></div>' +
-        '</div>' +
+        '</div></div>' +
+        '<div class="web-only card note small">الأذان وتنبيهات الصلاة تعمل في نسخة أندرويد فقط. هنا تجد الأوقات والإقامة وجدول الشهر.</div>' +
         '<details class="card"><summary class="h2" style="cursor:pointer">أوقات الإقامة</summary>' +
           '<p class="small muted">كم دقيقة بعد الأذان تُقام الصلاة في مسجدك؟ يظهر عدّاد الإقامة في الرئيسية وساعة الجامع.</p><div class="list">' +
           ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k => '<div class="item"><span class="grow">' + T.PRAYER_NAMES[k] + '</span><button class="btn sm" data-iq="' + k + '" data-d="-5">−</button><b style="width:60px;text-align:center" id="iq_' + k + '">' + ((P.iqama || {})[k] || 0) + ' د</b><button class="btn sm" data-iq="' + k + '" data-d="5">+</button></div>').join('') +
@@ -155,6 +156,7 @@
   /** هل الجهاز من الشركات اللي تقتل التطبيقات بالخلفية وتحتاج «التشغيل التلقائي» */
   const AUTOSTART_MAKERS = /xiaomi|redmi|poco|oppo|realme|oneplus|vivo|iqoo|huawei|honor|tecno|infinix|itel/;
   T.healthState = function () {
+    if (T.isWeb) return null;
     const st = T.native.status();
     if (!st) return null;
     const maker = String(st.maker || '').toLowerCase();
@@ -430,6 +432,7 @@
   T.register('reminders', {
     title: 'التذكيرات',
     render() {
+      if (T.isWeb) return '<div class="stack"><div class="card note">التذكيرات (ذكر الساعة، والصلاة على النبي ﷺ، وتذكير الأذكار وسورة الكهف) تعمل في نسخة أندرويد فقط، لأن الآيفون لا يسمح لتطبيقات المتصفح بجدولة التنبيهات.</div></div>';
       const R = T.state.rem;
       const PRESETS = REM_PRESETS;
       const list = R.list.map((r, i) => r.id && String(r.id).indexOf('preset_') === 0 ? '' : '<div class="item"><button class="grow" data-edit="' + i + '" style="border:0;background:none;text-align:right;padding:0"><b>' + esc(r.title) + '</b><br><span class="small muted">' +
@@ -467,6 +470,7 @@
         '</div>';
     },
     mount(root) {
+      if (T.isWeb) return;
       const R = T.state.rem;
       const ch = (ref) => { T.save(); T.syncNative(); if (ref) T.refresh(); };
       $('#hOn', root).onclick = () => { R.hourEnabled = !R.hourEnabled; ch(true); };
@@ -517,24 +521,24 @@
           '<div class="field"><label>حجم خط الأذكار</label>' + seg('sFont', [[0.9, 'صغير'], [1, 'متوسط'], [1.15, 'كبير'], [1.3, 'أكبر']], S.fontScale) + '</div>' +
           '<div class="dhikr" style="text-align:center">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</div>' +
         '</div>' +
-        '<p class="sec-title">بطاقة الأوقات</p><div class="card list">' +
+        '<div class="native-only"><p class="sec-title">بطاقة الأوقات</p><div class="card list">' +
           '<div class="item"><span class="grow">ثابتة في الإشعارات وشاشة القفل<br><span class="small muted">الصلاة القادمة والوقت المتبقي وأوقات اليوم</span></span>' + sw('sCard', S.persistentNotif !== false) + '</div>' +
         '</div>' +
         '<p class="sec-title">إيقاف الأذان والتنبيهات الصوتية</p><div class="card list">' +
           '<div class="item"><span class="grow">بزر الصوت<br><span class="small muted">رفع أو خفض، حتى والشاشة مقفلة</span></span>' + sw('sVol', S.stopByVolume !== false) + '</div>' +
           '<div class="item"><span class="grow">بهزّ الجهاز<br><span class="small muted">هزّتان قويتان متتاليتان</span></span>' + sw('sShake', S.stopByShake !== false) + '</div>' +
         '</div>' +
-        '<p class="sec-title">أدوات</p><div class="card list">' +
+        '</div><p class="sec-title">أدوات</p><div class="card list">' +
           '<button class="item" data-go2="homeedit"><span class="grow">تخصيص الشاشة الرئيسية</span><span class="muted">‹</span></button>' +
           '<button class="item" data-go2="booklet"><span class="grow">كتيّب الأذكار للطباعة</span><span class="muted">‹</span></button>' +
           '<button class="item" data-go2="pmonth"><span class="grow">جدول مواقيت الشهر</span><span class="muted">‹</span></button>' +
           '<button class="item" data-go2="sira"><span class="grow">يوم من السيرة</span><span class="muted">‹</span></button>' +
-          '<button class="item" id="sUpd"><span class="grow">التحقق من التحديثات<br><span class="small muted">النسخة الحالية ' + esc((T.appVersionName && T.appVersionName()) || '') + '</span></span><span class="muted">‹</span></button>' +
-          '<button class="item" id="sTile"><span class="grow">زر التسبيح في الشريط العلوي<br><span class="small muted">تسبّح من الشريط بدون فتح التطبيق</span></span><span class="muted">‹</span></button>' +
+          '<button class="item native-only" id="sUpd"><span class="grow">التحقق من التحديثات<br><span class="small muted">النسخة الحالية ' + esc((T.appVersionName && T.appVersionName()) || '') + '</span></span><span class="muted">‹</span></button>' +
+          '<button class="item native-only" id="sTile"><span class="grow">زر التسبيح في الشريط العلوي<br><span class="small muted">تسبّح من الشريط بدون فتح التطبيق</span></span><span class="muted">‹</span></button>' +
         '</div>' +
         '<p class="sec-title">العدّاد</p><div class="card list">' +
-          '<div class="item"><span class="grow">الاهتزاز<br><span class="small muted">هزّة مع كل نقرة، وهزّتان قويتان عند اكتمال العدد</span></span>' + sw('sVib', S.vibrate) + '</div>' +
-          '<div class="item"><span class="grow">عدّاد شاشة القفل<br><span class="small muted">إشعار فيه زر «+1» تسبّح منه والموبايل مقفل</span></span>' + sw('sLock', T.native.has && T.native.call('lockCounter') === true) + '</div>' +
+          '<div class="item native-only"><span class="grow">الاهتزاز<br><span class="small muted">هزّة مع كل نقرة، وهزّتان قويتان عند اكتمال العدد</span></span>' + sw('sVib', S.vibrate) + '</div>' +
+          '<div class="item native-only"><span class="grow">عدّاد شاشة القفل<br><span class="small muted">إشعار فيه زر «+1» تسبّح منه والموبايل مقفل</span></span>' + sw('sLock', T.native.has && T.native.call('lockCounter') === true) + '</div>' +
           '<div class="item"><span class="grow">صوت حبات المسبحة<br><span class="small muted">طقة حبة خشب خفيفة مع كل تسبيحة في العداد</span></span>' + sw('sBead', S.beadSound) + '</div>' +
           '<div class="item"><span class="grow">صوت قطرة الماء<br><span class="small muted">في غراس</span></span>' + sw('sDrop', S.dropSound) + '</div>' +
         '</div>' +

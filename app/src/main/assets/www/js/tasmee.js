@@ -166,7 +166,7 @@
   };
   function restart() { if (S.active && !done()) setTimeout(() => { if (S.active) T.native.call('srStart', 'ar-SA'); }, 150); }
   function start() {
-    if (!T.native.has) { T.toast('التسميع يعمل داخل التطبيق على الهاتف'); return; }
+    if (!T.native.can('srStart')) { T.toast('التسميع يعمل داخل التطبيق على الهاتف'); return; }
     if (!T.native.call('micGranted')) { T.native.call('askMic'); return; }
     S.active = true; S.consumed = 0;
     T.native.call('srStart', 'ar-SA');
