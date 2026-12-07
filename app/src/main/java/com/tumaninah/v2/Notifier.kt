@@ -46,9 +46,9 @@ object Notifier {
     }
 
     fun openApp(context: Context, section: String?, req: Int): PendingIntent {
-        val i = Intent(context, MainActivity::class.java).apply {
+        val i = Intent(context, AppActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            if (!section.isNullOrBlank()) putExtra(MainActivity.EXTRA_SECTION, section)
+            if (!section.isNullOrBlank()) putExtra(AppActivity.EXTRA_SECTION, section)
         }
         return PendingIntent.getActivity(
             context, req, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

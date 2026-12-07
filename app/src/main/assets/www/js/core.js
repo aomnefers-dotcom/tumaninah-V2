@@ -50,7 +50,7 @@
         preOn: false, preMin: 10, preFor: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
         iqama: { fajr: 20, dhuhr: 15, asr: 15, maghrib: 5, isha: 15 }
       },
-      rem: { hourEnabled: false, halfEnabled: false, quietEnabled: true, quietStart: '23:00', quietEnd: '06:00', list: [], adhkarMorning: false, adhkarEvening: false, adhkarAfter: 20 },
+      rem: { hourEnabled: false, halfEnabled: false, quietEnabled: true, quietStart: '23:00', quietEnd: '06:00', list: [], adhkarMorning: false, adhkarEvening: false, adhkarAfter: 20, followMorning: true, followEvening: true, followAt: '10:00', followBefore: 30 },
       favs: [],
       day: { date: T.dateKey(), counts: {}, tasbih: 0 },
       doneDays: [],
@@ -136,6 +136,7 @@
       persistentNotif: T.state.settings.persistentNotif !== false,
       palette: T.state.settings.palette || 'green',
       adhkarMorning: !!r.adhkarMorning, adhkarEvening: !!r.adhkarEvening, adhkarAfter: Number(r.adhkarAfter) || 20,
+      followMorning: r.followMorning !== false, followEvening: r.followEvening !== false, followAt: r.followAt || '10:00', followBefore: Number(r.followBefore) || 30,
       hourEnabled: r.hourEnabled, halfEnabled: r.halfEnabled,
       quietEnabled: r.quietEnabled, quietStart: r.quietStart, quietEnd: r.quietEnd,
       reminders: r.list.map(x => ({ id: x.id, title: x.title, body: x.body || '', section: x.section || '', time: x.time, days: x.days, enabled: !!x.enabled }))

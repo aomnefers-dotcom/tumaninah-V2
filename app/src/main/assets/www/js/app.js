@@ -28,7 +28,12 @@
   }
 
   /** عدّ ويدجت العداد: يُضاف إلى مجموع اليوم وإلى بستان غِراس */
+  /** إبلاغ الجزء الأصلي بإتمام أذكار اليوم حتى لا يذكّر بها التذكير الذكي */
+  function reportAdhkar() {
+    ['morning', 'evening'].forEach(id => { try { if (T.secProgress && T.secProgress(id).complete) T.native.call('adhkarDone', id, T.state.day.date); } catch (_) {} });
+  }
   function syncWidget() {
+    reportAdhkar();
     let w = null;
     try { w = JSON.parse(T.native.call('takeWidgetCounts') || '{}'); } catch (_) { w = null; }
     if (!w || !w.total) return;

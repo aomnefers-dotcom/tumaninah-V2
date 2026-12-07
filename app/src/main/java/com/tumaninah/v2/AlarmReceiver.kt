@@ -78,13 +78,20 @@ class AlarmReceiver : BroadcastReceiver() {
 
             Scheduler.ACTION_ADHKAR -> {
                 val morning = intent.getStringExtra(Scheduler.EXTRA_KEY) == "fajr"
+                val follow = intent.getBooleanExtra(Scheduler.EXTRA_FOLLOW, false)
                 val title = if (morning) "أذكار الصباح" else "أذكار المساء"
-                Notifier.simple(
-                    context, if (morning) 6101 else 6102, Notifier.CH_REMINDER, title,
-                    if (morning) "حان وقت أذكار الصباح، حصّن يومك بذكر الله" else "حان وقت أذكار المساء، حصّن ليلتك بذكر الله",
-                    if (morning) "morning" else "evening"
-                )
-                EventLog.add(context, title, sched, "إشعار")
+                if (AdhkarDone.isDoneToday(context, if (morning) "morning" else "evening")) {
+                    EventLog.add(context, title + (if (follow) " (تذكير ذكي)" else ""), sched, "لم يُرسل: أُتمّت اليوم")
+                    return
+                }
+                val body = when {
+                    follow && morning -> "لم تقرأ أذكار الصباح بعد، وما زال في الوقت متّسع"
+                    follow -> "اقترب المغرب ولم تقرأ أذكار المساء بعد"
+                    morning -> "حان وقت أذكار الصباح، حصّن يومك بذكر الله"
+                    else -> "حان وقت أذكار المساء، حصّن ليلتك بذكر الله"
+                }
+                Notifier.simple(context, if (morning) 6101 else 6102, Notifier.CH_REMINDER, title, body, if (morning) "morning" else "evening")
+                EventLog.add(context, title + (if (follow) " (تذكير ذكي)" else ""), sched, "إشعار")
             }
 
             Scheduler.ACTION_REMINDER -> {

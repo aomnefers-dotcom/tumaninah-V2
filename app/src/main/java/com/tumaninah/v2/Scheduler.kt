@@ -38,6 +38,9 @@ object Scheduler {
     private const val REQ_TICK = 500
     private const val REQ_ADHKAR_M = 310
     private const val REQ_ADHKAR_E = 311
+    private const val REQ_FOLLOW_M = 312
+    private const val REQ_FOLLOW_E = 313
+    const val EXTRA_FOLLOW = "follow"
 
     private fun am(context: Context) = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
@@ -75,7 +78,7 @@ object Scheduler {
             if (canExact(context)) {
                 if (alarmClock) {
                     val show = PendingIntent.getActivity(
-                        context, 0, Intent(context, MainActivity::class.java),
+                        context, 0, Intent(context, AppActivity::class.java),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
                     manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
@@ -138,6 +141,16 @@ object Scheduler {
                 cancel(context, ACTION_ADHKAR, req)
             }
         }
+
+        // التذكير الذكي: صباحاً في ساعة يختارها المستخدم، ومساءً قبل المغرب، ولا يصل إن أُتمّت الأذكار
+        val fm = if (cfg.followMorning) nextClock(now, cfg.followAtMin) else null
+        if (fm != null) set(context, fm, pending(context, ACTION_ADHKAR, REQ_FOLLOW_M) {
+            it.putExtra(EXTRA_KEY, "fajr"); it.putExtra(EXTRA_FOLLOW, true); it.putExtra(EXTRA_AT, fm)
+        }, alarmClock = true) else cancel(context, ACTION_ADHKAR, REQ_FOLLOW_M)
+        val fe = if (cfg.followEvening) PrayerTimes.nextFor(context, cfg, "maghrib", cfg.followBefore, now) else null
+        if (fe != null) set(context, fe, pending(context, ACTION_ADHKAR, REQ_FOLLOW_E) {
+            it.putExtra(EXTRA_KEY, "asr"); it.putExtra(EXTRA_FOLLOW, true); it.putExtra(EXTRA_AT, fe)
+        }, alarmClock = true) else cancel(context, ACTION_ADHKAR, REQ_FOLLOW_E)
 
         // تحديث بطاقة الأوقات الثابتة عند دخول كل صلاة
         val next = if (cfg.persistentNotif) PrayerTimes.next(context, cfg, now) else null
@@ -208,5 +221,18 @@ object Scheduler {
     fun scheduleTest(context: Context, seconds: Int) {
         val at = System.currentTimeMillis() + seconds.coerceIn(3, 120) * 1000L
         set(context, at, pending(context, ACTION_TEST, REQ_TEST) { it.putExtra(EXTRA_AT, at) }, alarmClock = true)
+    }
+
+    /** أقرب موعد قادم لساعة معيّنة من اليوم (بالدقائق من منتصف الليل) */
+    private fun nextClock(now: Long, minuteOfDay: Int): Long {
+        val c = java.util.Calendar.getInstance().apply {
+            timeInMillis = now
+            set(java.util.Calendar.HOUR_OF_DAY, minuteOfDay / 60)
+            set(java.util.Calendar.MINUTE, minuteOfDay % 60)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        if (c.timeInMillis <= now + 1000) c.add(java.util.Calendar.DAY_OF_YEAR, 1)
+        return c.timeInMillis
     }
 }

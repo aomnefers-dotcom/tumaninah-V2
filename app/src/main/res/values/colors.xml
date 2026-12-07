@@ -7,4 +7,7 @@
     <color name="widget_ink">#F6F1E6</color>
     <color name="widget_soft">#CFE0D8</color>
     <color name="icon_bg">#1F5A4A</color>
+    <color name="icon_bg_minaret">#1F5A4A</color>
+    <color name="icon_bg_star">#F3EFE6</color>
+    <color name="icon_bg_planet">#173F35</color>
 </resources>

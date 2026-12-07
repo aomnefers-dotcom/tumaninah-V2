@@ -442,6 +442,12 @@
           '<div class="item"><span class="grow">أذكار المساء بعد العصر</span>' + sw('pmOn', R.adhkarEvening) + '</div>' +
           '<div class="item" style="flex-wrap:wrap"><span class="grow small muted">بعد الصلاة بـ</span><div class="seg" id="amAfter" style="flex:1 1 100%">' + [10, 20, 30, 45, 60].map(n => '<button data-n="' + n + '" class="' + ((R.adhkarAfter || 20) === n ? 'on' : '') + '">' + n + ' د</button>').join('') + '</div></div>' +
         '</div>' +
+        '<p class="sec-title">التذكير الذكي</p><div class="card list">' +
+          '<div class="item"><span class="grow">ذكّرني بأذكار الصباح إن لم أقرأها<br><span class="small muted">لا يصلك التذكير إذا أتممتها</span></span>' + sw('fmOn', R.followMorning !== false) + '</div>' +
+          (R.followMorning !== false ? '<div class="item" style="flex-wrap:wrap"><span class="grow small muted">الساعة</span><div class="seg" id="fmAt" style="flex:1 1 100%">' + ['09:00', '10:00', '11:00'].map(v => '<button data-v="' + v + '" class="' + ((R.followAt || '10:00') === v ? 'on' : '') + '">' + T.fmt12(+v.slice(0, 2) * 60) + '</button>').join('') + '</div></div>' : '') +
+          '<div class="item"><span class="grow">ذكّرني بأذكار المساء إن لم أقرأها<br><span class="small muted">قبل المغرب</span></span>' + sw('feOn', R.followEvening !== false) + '</div>' +
+          (R.followEvening !== false ? '<div class="item" style="flex-wrap:wrap"><span class="grow small muted">قبل المغرب بـ</span><div class="seg" id="feB" style="flex:1 1 100%">' + [15, 30, 45, 60].map(n => '<button data-n="' + n + '" class="' + ((R.followBefore || 30) === n ? 'on' : '') + '">' + n + ' د</button>').join('') + '</div></div>' : '') +
+        '</div>' +
         '<p class="sec-title">سور الأيام</p><div class="card list">' +
           PRESETS.map(pr => {
             const idx = R.list.findIndex(x => x.id === pr.id);
@@ -471,6 +477,10 @@
       $('#amOn', root).onclick = () => { R.adhkarMorning = !R.adhkarMorning; ch(true); };
       $('#pmOn', root).onclick = () => { R.adhkarEvening = !R.adhkarEvening; ch(true); };
       $('#amAfter', root).onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { R.adhkarAfter = +b.dataset.n; ch(true); } };
+      $('#fmOn', root).onclick = () => { R.followMorning = R.followMorning === false; ch(true); };
+      $('#feOn', root).onclick = () => { R.followEvening = R.followEvening === false; ch(true); };
+      const fa = $('#fmAt', root); if (fa) fa.onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { R.followAt = b.dataset.v; ch(true); } };
+      const fb = $('#feB', root); if (fb) fb.onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { R.followBefore = +b.dataset.n; ch(true); } };
       root.addEventListener('click', (e) => {
         const ed = e.target.closest('[data-edit]'); if (ed) return remSheet(+ed.dataset.edit);
         const pr = e.target.closest('[id^="pr_"]');
@@ -510,6 +520,10 @@
           '<div class="item"><span class="grow">بزر الصوت<br><span class="small muted">رفع أو خفض، حتى والشاشة مقفلة</span></span>' + sw('sVol', S.stopByVolume !== false) + '</div>' +
           '<div class="item"><span class="grow">بهزّ الجهاز<br><span class="small muted">هزّتان قويتان متتاليتان</span></span>' + sw('sShake', S.stopByShake !== false) + '</div>' +
         '</div>' +
+        '<p class="sec-title">أيقونة التطبيق</p><div class="card"><div class="icon-pick" id="sIcon">' +
+          [['hilal', 'الهلال'], ['minaret', 'المئذنة'], ['star', 'النجمة'], ['planet', 'الكوكب']].map(x =>
+            '<button data-icon="' + x[0] + '"><img src="img/icon_' + x[0] + '.png" alt=""><span>' + x[1] + '</span></button>').join('') +
+        '</div></div>' +
         '<p class="sec-title">أدوات</p><div class="card list">' +
           '<button class="item" data-go2="homeedit"><span class="grow">تخصيص الشاشة الرئيسية</span><span class="muted">‹</span></button>' +
           '<button class="item" data-go2="booklet"><span class="grow">كتيّب الأذكار للطباعة</span><span class="muted">‹</span></button>' +
@@ -549,6 +563,18 @@
       $('#sCard', root).onclick = () => { S.persistentNotif = S.persistentNotif === false; T.save(); T.syncNative(); T.refresh(); };
       $('#sVol', root).onclick = () => { S.stopByVolume = S.stopByVolume === false; T.save(); T.syncNative(); T.refresh(); };
       root.addEventListener('click', (e) => { const g = e.target.closest('[data-go2]'); if (g) T.go(g.dataset.go2, {}); });
+      const curIcon = (T.native.has && T.native.call('appIcon')) || 'hilal';
+      $$('#sIcon [data-icon]', root).forEach(b => b.classList.toggle('on', b.dataset.icon === curIcon));
+      $('#sIcon', root).onclick = (e) => {
+        const b = e.target.closest('[data-icon]'); if (!b || b.classList.contains('on')) return;
+        if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');
+        T.confirm('تغيير أيقونة التطبيق؟ قد تختفي الأيقونة من الشاشة الرئيسية لحظات ثم تظهر بالشكل الجديد. وإن لم تظهر فأضفها من قائمة التطبيقات.', 'تغيير', () => {
+          if (T.native.call('setAppIcon', b.dataset.icon) === true) {
+            $$('#sIcon [data-icon]', root).forEach(x => x.classList.toggle('on', x === b));
+            T.toast('تغيّرت الأيقونة');
+          } else T.toast('تعذّر تغيير الأيقونة');
+        });
+      };
       $('#sTile', root).onclick = () => {
         if (T.native.has && T.native.call('addTile') === true) return;
         T.sheet('<div class="stack"><p class="h2">إضافة زر التسبيح</p>' +

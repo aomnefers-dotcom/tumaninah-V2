@@ -34,6 +34,13 @@ data class Config(
     val adhkarMorning: Boolean = false,
     val adhkarEvening: Boolean = false,
     val adhkarAfter: Int = 20,
+    /** التذكير الذكي: يذكّر بالأذكار إن لم تُقرأ بعد */
+    val followMorning: Boolean = true,
+    val followEvening: Boolean = true,
+    /** وقت تذكير الصباح بالدقائق من منتصف الليل */
+    val followAtMin: Int = 600,
+    /** تذكير المساء قبل المغرب بكم دقيقة */
+    val followBefore: Int = 30,
     val hourEnabled: Boolean = false,
     val halfEnabled: Boolean = false,
     val quietEnabled: Boolean = true,
@@ -147,6 +154,10 @@ object ConfigStore {
             adhkarMorning = o.optBoolean("adhkarMorning", def.adhkarMorning),
             adhkarEvening = o.optBoolean("adhkarEvening", def.adhkarEvening),
             adhkarAfter = o.optInt("adhkarAfter", def.adhkarAfter).coerceIn(0, 120),
+            followMorning = o.optBoolean("followMorning", def.followMorning),
+            followEvening = o.optBoolean("followEvening", def.followEvening),
+            followAtMin = o.optString("followAt", "10:00").split(":").let { p -> ((p.getOrNull(0)?.toIntOrNull() ?: 10) * 60 + (p.getOrNull(1)?.toIntOrNull() ?: 0)).coerceIn(0, 1439) },
+            followBefore = o.optInt("followBefore", def.followBefore).coerceIn(5, 120),
             hourEnabled = o.optBoolean("hourEnabled", def.hourEnabled),
             halfEnabled = o.optBoolean("halfEnabled", def.halfEnabled),
             quietEnabled = o.optBoolean("quietEnabled", def.quietEnabled),

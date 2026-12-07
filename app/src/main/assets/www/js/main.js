@@ -206,6 +206,7 @@
               T.state.doneDays = T.state.doneDays.slice(-400);
               T.save();
             }
+            if (sec.id === 'morning' || sec.id === 'evening') T.native.call('adhkarDone', sec.id, T.state.day.date);
             T.toast('تقبّل الله منك');
           } else {
             const next = $$('.dcard:not(.done)', root)[0];

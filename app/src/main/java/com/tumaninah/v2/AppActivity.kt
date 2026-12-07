@@ -29,7 +29,7 @@ import androidx.print.PrintHelper
 import org.json.JSONObject
 import java.io.File
 
-class MainActivity : Activity() {
+class AppActivity : Activity() {
 
     companion object {
         const val EXTRA_SECTION = "section"
@@ -199,7 +199,7 @@ class MainActivity : Activity() {
 
     /** الجسر بين الواجهة (JavaScript) والأندرويد */
     inner class Bridge {
-        private val ctx: Context get() = this@MainActivity
+        private val ctx: Context get() = this@AppActivity
 
         @JavascriptInterface
         fun saveConfig(json: String) {
@@ -359,6 +359,31 @@ class MainActivity : Activity() {
             }
         }
 
+        /** إبلاغ بإتمام أذكار الصباح أو المساء اليوم */
+        @JavascriptInterface
+        fun adhkarDone(id: String, date: String) { AdhkarDone.mark(ctx, id, date) }
+
+        /** أيقونة التطبيق الحالية: hilal / minaret / star / planet */
+        @JavascriptInterface
+        fun appIcon(): String = getSharedPreferences("ui", Context.MODE_PRIVATE).getString("icon", "hilal") ?: "hilal"
+
+        /** تغيير أيقونة التطبيق بتفعيل الاسم البديل المطلوب وتعطيل البقية */
+        @JavascriptInterface
+        fun setAppIcon(key: String): Boolean {
+            val all = mapOf("hilal" to "MainActivity", "minaret" to "IconMinaret", "star" to "IconStar", "planet" to "IconPlanet")
+            if (key !in all) return false
+            return try {
+                val pm = packageManager
+                val on = ComponentName(ctx, "com.tumaninah.v2." + all.getValue(key))
+                pm.setComponentEnabledSetting(on, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+                all.filterKeys { it != key }.values.forEach {
+                    pm.setComponentEnabledSetting(ComponentName(ctx, "com.tumaninah.v2.$it"), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+                }
+                getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("icon", key).apply()
+                true
+            } catch (_: Exception) { false }
+        }
+
         /** طلب إضافة زر التسبيح إلى الشريط العلوي (أندرويد 13 فما فوق). يرجع false إن لم يكن مدعوماً */
         @JavascriptInterface
         fun addTile(): Boolean {
@@ -379,7 +404,7 @@ class MainActivity : Activity() {
         fun printHtml(html: String, name: String, size: String) {
             runOnUiThread {
                 try {
-                    val w = WebView(this@MainActivity)
+                    val w = WebView(this@AppActivity)
                     w.settings.allowFileAccess = true
                     w.webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView, url: String?) {
@@ -408,7 +433,7 @@ class MainActivity : Activity() {
                 val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return
                 runOnUiThread {
                     try {
-                        val ph = PrintHelper(this@MainActivity)
+                        val ph = PrintHelper(this@AppActivity)
                         ph.scaleMode = PrintHelper.SCALE_MODE_FIT
                         ph.orientation = PrintHelper.ORIENTATION_PORTRAIT
                         ph.printBitmap(name, bmp)

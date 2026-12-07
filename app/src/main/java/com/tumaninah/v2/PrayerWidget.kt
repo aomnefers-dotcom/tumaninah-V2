@@ -20,6 +20,7 @@ class PrayerWidget : AppWidgetProvider() {
             if (ids.isNotEmpty()) render(context, manager, ids)
             try { CounterWidget.updateAll(context) } catch (_: Exception) {}
             try { AyahWidget.updateAll(context) } catch (_: Exception) {}
+            try { RingWidget.updateAll(context) } catch (_: Exception) {}
         }
 
         private fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
