@@ -22,7 +22,7 @@ class CounterWidget : AppWidgetProvider() {
         const val ACTION_COUNT = "com.tumaninah.v2.W_COUNT"
         const val ACTION_NEXT = "com.tumaninah.v2.W_NEXT"
         private const val PREFS = "tumaninah_v2_widget"
-        private const val ROUND = 33
+        const val ROUND = 33
 
         // [المعرّف، الاسم]
         val DHIKR = listOf(
@@ -103,6 +103,14 @@ class CounterWidget : AppWidgetProvider() {
             return name to p.getInt(countKey(id), 0)
         }
 
+        /** الانتقال إلى الذكر التالي */
+        fun nextDhikr(context: Context) {
+            val p = prefs(context)
+            p.edit().putInt("idx", (p.getInt("idx", 0) + 1) % DHIKR.size).apply()
+            updateAll(context)
+            LockCounter.show(context)
+        }
+
         /** يحسب تسبيحة واحدة مع الهزة، ويحدّث الويدجت */
         fun countOnce(context: Context) {
             val p = prefs(context)
@@ -117,6 +125,7 @@ class CounterWidget : AppWidgetProvider() {
                 else Notifier.vibrate(context, longArrayOf(0, 32))
             }
             updateAll(context)
+            LockCounter.show(context)
         }
     }
 
@@ -136,5 +145,6 @@ class CounterWidget : AppWidgetProvider() {
             }
         }
         TasbihTile.refresh(context)
+        LockCounter.show(context)
     }
 }

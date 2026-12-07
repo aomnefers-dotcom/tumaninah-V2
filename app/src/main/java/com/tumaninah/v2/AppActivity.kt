@@ -49,6 +49,7 @@ class AppActivity : Activity() {
         super.onCreate(savedInstanceState)
         Notifier.ensureChannels(this)
         LauncherFix.restore(this)
+        LockCounter.show(this)
         pendingSection = sectionOf(intent)
 
         web = WebView(this)
@@ -359,6 +360,13 @@ class AppActivity : Activity() {
                 shareText(text)
             }
         }
+
+        /** عدّاد شاشة القفل */
+        @JavascriptInterface
+        fun lockCounter(): Boolean = LockCounter.enabled(ctx)
+
+        @JavascriptInterface
+        fun setLockCounter(on: Boolean) { LockCounter.set(ctx, on) }
 
         /** رقم النسخة الحالية: {"code":24,"name":"2.0.24"} */
         @JavascriptInterface

@@ -512,8 +512,7 @@
           PALETTES.map(pl => '<button class="swatch' + ((S.palette || 'green') === pl[0] ? ' on' : '') + '" data-p="' + pl[0] + '"><i style="background:' + pl[2] + '"></i>' + pl[1] + '</button>').join('') +
         '</div></div>' +
         '<p class="sec-title">المظهر</p><div class="card stack">' +
-          '<div class="field"><label>الألوان</label>' + seg('sTheme', [['auto', 'حسب الجهاز'], ['prayer', 'حسب الصلاة'], ['light', 'فاتح'], ['dark', 'ليلي']], S.theme) + '</div>' +
-          (S.theme === 'prayer' ? '<p class="small muted" style="margin:-4px 2px 0">ليلي من المغرب إلى الفجر، وفاتح بقية اليوم.</p>' : '') +
+          '<div class="field"><label>الألوان</label>' + seg('sTheme', [['auto', 'حسب الجهاز'], ['light', 'فاتح'], ['dark', 'ليلي']], S.theme) + '</div>' +
           '<div class="field"><label>حجم خط الأذكار</label>' + seg('sFont', [[0.9, 'صغير'], [1, 'متوسط'], [1.15, 'كبير'], [1.3, 'أكبر']], S.fontScale) + '</div>' +
           '<div class="dhikr" style="text-align:center">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</div>' +
         '</div>' +
@@ -534,6 +533,7 @@
         '</div>' +
         '<p class="sec-title">العدّاد</p><div class="card list">' +
           '<div class="item"><span class="grow">الاهتزاز<br><span class="small muted">هزّة مع كل نقرة، وهزّتان قويتان عند اكتمال العدد</span></span>' + sw('sVib', S.vibrate) + '</div>' +
+          '<div class="item"><span class="grow">عدّاد شاشة القفل<br><span class="small muted">إشعار فيه زر «+1» تسبّح منه والموبايل مقفل</span></span>' + sw('sLock', T.native.has && T.native.call('lockCounter') === true) + '</div>' +
           '<div class="item"><span class="grow">صوت حبات المسبحة<br><span class="small muted">طقة حبة خشب خفيفة مع كل تسبيحة في العداد</span></span>' + sw('sBead', S.beadSound) + '</div>' +
           '<div class="item"><span class="grow">صوت قطرة الماء<br><span class="small muted">في غراس</span></span>' + sw('sDrop', S.dropSound) + '</div>' +
         '</div>' +
@@ -579,6 +579,12 @@
       T.onTileResult = (r) => { if (r === 1 || r === 2) T.toast('أُضيف زر التسبيح إلى الشريط العلوي'); };
       $('#sShake', root).onclick = () => { S.stopByShake = S.stopByShake === false; T.save(); T.syncNative(); T.refresh(); };
       $('#sVib', root).onclick = () => { S.vibrate = !S.vibrate; T.save(); T.syncNative(); T.refresh(); };
+      $('#sLock', root).onclick = () => {
+        if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');
+        const on = T.native.call('lockCounter') !== true;
+        T.native.call('setLockCounter', on); T.refresh();
+        if (on) T.toast('ظهر عدّاد التسبيح في الإشعارات وعلى شاشة القفل');
+      };
       $('#sBead', root).onclick = () => { S.beadSound = !S.beadSound; T.save(); T.refresh(); if (S.beadSound) T.beadSound(); };
       $('#sDrop', root).onclick = () => { S.dropSound = !S.dropSound; T.save(); T.refresh(); if (S.dropSound) T.dropSound(); };
       T.renderHealth($('#health', root), true);

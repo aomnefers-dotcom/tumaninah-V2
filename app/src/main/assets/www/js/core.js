@@ -400,14 +400,10 @@
   };
 
   // ---------- المظهر ----------
-  /** ليل بحسب الصلاة: من المغرب إلى الفجر */
-  T.isPrayerNight = function () {
-    try { const t = T.dayTimes(), m = T.nowMin(); return m >= t[4] || m < t[0]; } catch (_) { return false; }
-  };
+
   T.applyTheme = function () {
     const s = T.state.settings;
-    const dark = s.theme === 'dark' || (s.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ||
-      (s.theme === 'prayer' && T.isPrayerNight());
+    const dark = s.theme === 'dark' || (s.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     document.documentElement.dataset.palette = s.palette || 'green';
     document.documentElement.style.setProperty('--scale', String(s.fontScale || 1));

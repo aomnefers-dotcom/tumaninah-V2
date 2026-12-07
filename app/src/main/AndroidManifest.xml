@@ -125,6 +125,10 @@
         </receiver>
 
         <receiver
+            android:name=".LockCounterReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".RingWidget"
             android:exported="true"
             android:label="@string/widget_ring_label">
