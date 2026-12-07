@@ -41,7 +41,7 @@
     const zero = {}; PRAYERS.forEach(k => zero[k] = 0);
     return {
       v: 1,
-      settings: { theme: 'auto', fontScale: 1, vibrate: true, dropSound: false, hijriOffset: 0, stopByVolume: true, stopByShake: true, persistentNotif: true, palette: 'green' },
+      settings: { theme: 'auto', fontScale: 1, vibrate: true, dropSound: false, beadSound: false, hijriOffset: 0, stopByVolume: true, stopByShake: true, persistentNotif: true, palette: 'green' },
       prayer: {
         adhanEnabled: true, adhanStyle: 'qattami', respectSilent: true,
         voices: { fajr: 'qattami', dhuhr: 'qattami', asr: 'qattami', maghrib: 'qattami', isha: 'qattami' },
@@ -196,6 +196,17 @@
     if (!T.state.settings.vibrate) return;
     if (T.native.has) T.native.call('vibrateStrong');
     else if (navigator.vibrate) { try { navigator.vibrate([260, 110, 260]); } catch (_) {} }
+  };
+  /** صوت طقة حبة المسبحة (اختياري) */
+  const beadPool = [];
+  let beadIdx = 0;
+  T.beadSound = function () {
+    if (!T.state.settings.beadSound) return;
+    try {
+      if (!beadPool.length) for (let i = 0; i < 6; i++) { const a = new Audio('sounds/bead' + (i % 3 + 1) + '.wav'); a.preload = 'auto'; a.volume = 0.55; beadPool.push(a); }
+      const a = beadPool[beadIdx++ % beadPool.length];
+      a.currentTime = 0; a.play().catch(() => {});
+    } catch (_) {}
   };
   let dropAudio = null;
   T.dropSound = function () {
@@ -389,9 +400,14 @@
   };
 
   // ---------- المظهر ----------
+  /** ليل بحسب الصلاة: من المغرب إلى الفجر */
+  T.isPrayerNight = function () {
+    try { const t = T.dayTimes(), m = T.nowMin(); return m >= t[4] || m < t[0]; } catch (_) { return false; }
+  };
   T.applyTheme = function () {
     const s = T.state.settings;
-    const dark = s.theme === 'dark' || (s.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    const dark = s.theme === 'dark' || (s.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ||
+      (s.theme === 'prayer' && T.isPrayerNight());
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     document.documentElement.dataset.palette = s.palette || 'green';
     document.documentElement.style.setProperty('--scale', String(s.fontScale || 1));

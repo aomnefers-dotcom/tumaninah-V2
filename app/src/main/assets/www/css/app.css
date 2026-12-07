@@ -429,3 +429,9 @@ body.notabs .mclock{margin:-4px -14px -84px}
 /* ===== اختيار مشهد العداد ===== */
 .scene-chips{margin-bottom:-4px}
 .scene-chips .chip{font-size:12.5px;padding:6px 12px}
+
+/* ===== التحديث ===== */
+.upd-banner{width:100%;text-align:right;border-color:var(--gold)}
+.upd-list{margin:0;padding-right:20px;line-height:1.9;font-size:14.5px}
+.upd-bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.upd-bar>div{height:100%;width:0;background:var(--green);transition:width .3s ease}

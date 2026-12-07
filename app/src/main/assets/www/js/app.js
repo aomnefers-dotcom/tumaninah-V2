@@ -48,6 +48,8 @@
   window.App = {
     back: () => T.back(),
     onResume() {
+      if (T.state.settings.theme === 'prayer') T.applyTheme();
+      try { T.updateOnResume && T.updateOnResume(); } catch (_) {}
       syncWidget();
       const before = T.state.day.date;
       T.ensureToday();
@@ -97,8 +99,12 @@
     }
   } catch (_) {}
 
-  // تحديث عند منتصف الليل إذا التطبيق مفتوح
+  // ما الجديد بعد التحديث، والتحقق من وجود نسخة أحدث
+  setTimeout(() => { try { T.whatsNew(); T.autoCheckUpdate(); } catch (_) {} }, 1500);
+
+  // تحديث عند منتصف الليل إذا التطبيق مفتوح، وتبديل المظهر عند المغرب والفجر
   setInterval(() => {
+    if (T.state.settings.theme === 'prayer' && (document.documentElement.dataset.theme === 'dark') !== T.isPrayerNight()) T.applyTheme();
     if (T.state.day.date !== T.dateKey()) { T.ensureToday(); T.refresh(); }
   }, 60000);
 })();

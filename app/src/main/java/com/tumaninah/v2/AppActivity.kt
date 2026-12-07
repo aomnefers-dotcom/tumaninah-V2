@@ -360,6 +360,32 @@ class AppActivity : Activity() {
             }
         }
 
+        /** رقم النسخة الحالية: {"code":24,"name":"2.0.24"} */
+        @JavascriptInterface
+        fun appVersion(): String = org.json.JSONObject().put("code", Updater.versionCode(ctx)).put("name", Updater.versionName(ctx)).toString()
+
+        /** جلب بيانات نسخة من GitHub (latest أو وسم). النتيجة إلى T.onRelease(id, json|null) */
+        @JavascriptInterface
+        fun fetchRelease(which: String, id: Int) {
+            Updater.fetch(which) { r -> js("window.T && T.onRelease && T.onRelease(" + id + "," + (r ?: "null") + ")") }
+        }
+
+        /** تحميل التحديث ثم فتح التثبيت. التقدم إلى T.onUpdateProgress(pct) والنهاية إلى T.onUpdateDone(state) */
+        @JavascriptInterface
+        fun downloadUpdate(url: String) {
+            var last = 0L
+            Updater.download(ctx, url,
+                progress = { p -> val now = System.currentTimeMillis(); if (p == 100 || now - last > 300) { last = now; js("window.T && T.onUpdateProgress && T.onUpdateProgress(" + p + ")") } },
+                done = { ok -> runOnUiThread { js("window.T && T.onUpdateDone && T.onUpdateDone('" + (if (!ok) "fail" else if (!Updater.canInstall(ctx)) "perm" else if (Updater.install(ctx)) "ok" else "fail") + "')") } })
+        }
+
+        /** بعد منح إذن التثبيت: محاولة التثبيت مجدداً */
+        @JavascriptInterface
+        fun installUpdate(): String = if (!Updater.canInstall(ctx)) "perm" else if (Updater.install(ctx)) "ok" else "fail"
+
+        @JavascriptInterface
+        fun openInstallPermission() { Updater.openInstallPermission(ctx) }
+
         /** إبلاغ بإتمام أذكار الصباح أو المساء اليوم */
         @JavascriptInterface
         fun adhkarDone(id: String, date: String) { AdhkarDone.mark(ctx, id, date) }

@@ -97,6 +97,7 @@
         '</section>' +
         T.ramadanCardHtml() +
         '<div id="setup"></div>' +
+        '<div id="updBox"></div>' +
         '<div id="banners" class="stack"></div>' +
         (sug ? '<button class="suggest" data-go="reader:' + sug.id + '"><span class="ic" style="color:var(--gold)">' + ICONS[SECTION_ICONS[sug.id]].replace('<svg', '<svg width="30" height="30"') + '</span><span class="grow"><b>' + esc(D.SECTIONS[sug.id].title) + '</b><span>' + esc(sug.why) + (sug.p.done ? ' • أنجزت ' + sug.p.done + ' من ' + sug.p.total : '') + '</span></span></button>' : '') +
         (st > 1 ? '<div class="banner"><span class="dot"></span><span>أتممت أذكارك ' + st + ' أيام متتالية، ثبّتك الله.</span></div>' : '') +
@@ -120,6 +121,7 @@
         $('#setup', root).innerHTML = '<button class="banner warn" id="setupBtn" style="width:100%;text-align:right"><span class="dot"></span><span class="grow"><b>إعدادات ناقصة</b><br>قد يتأخر الأذان أو لا يصل والشاشة مقفلة من دونها. اضغط هنا لإكمالها.</span></button>';
         $('#setupBtn', root).onclick = () => T.go('settings');
       }
+      if (T.renderUpdateBanner) T.renderUpdateBanner();
       const bEl = $('#banners', root);
       bEl.innerHTML = banners().map(b => '<div class="banner' + (b.warn ? ' warn' : '') + '"><span class="dot"></span><span>' + esc(b.text) + '</span></div>').join('');
       const tick = () => {
@@ -403,6 +405,7 @@
         t.count++; T.state.day.tasbih = (T.state.day.tasbih || 0) + 1;
         const hit = t.target && t.count % t.target === 0;
         if (hit) T.buzzStrong(); else T.buzzTap();
+        T.beadSound();
         if (hit) { T.toast('أتممت ' + t.target); fx.burst = true; }
         T.save(); draw();
       };

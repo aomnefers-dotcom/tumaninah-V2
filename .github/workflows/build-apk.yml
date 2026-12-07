@@ -40,12 +40,17 @@ jobs:
           name: Tumaninah-2.0.${{ github.run_number }}
           path: out/*.apk
 
+      - name: Release notes
+        run: |
+          git log -1 --pretty=%B | grep -v -e '^Co-Authored-By' -e '^Claude-Session' | sed '/^[[:space:]]*$/d' > notes.txt
+          printf '\n---\nنزّل ملف APK من الأسفل ونصّبه. كل نسخة جديدة تتنصّب فوق السابقة بدون حذف.\n' >> notes.txt
+          cat notes.txt
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v2.0.${{ github.run_number }}
           name: طمأنينة 2.0.${{ github.run_number }}
-          body: |
-            نزّل ملف APK من الأسفل ونصّبه. كل نسخة جديدة تتنصّب فوق السابقة بدون حذف.
+          body_path: notes.txt
           files: out/*.apk
           make_latest: true
