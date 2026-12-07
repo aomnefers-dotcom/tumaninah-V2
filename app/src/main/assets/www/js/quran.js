@@ -83,6 +83,8 @@
 
   // ---------- التلاوة الصوتية (من everyayah.com، تحتاج إنترنت) ----------
   const RECITERS = [['Alafasy_128kbps', 'مشاري العفاسي'], ['Husary_128kbps', 'محمود خليل الحصري'], ['Minshawy_Murattal_128kbps', 'محمد صديق المنشاوي'], ['Abdul_Basit_Murattal_192kbps', 'عبد الباسط عبد الصمد'], ['Yasser_Ad-Dussary_128kbps', 'ياسر الدوسري'], ['Muhammad_Ayyoub_128kbps', 'محمد أيوب'], ['MaherAlMuaiqly128kbps', 'ماهر المعيقلي'],
+    ['Saood_ash-Shuraym_128kbps', 'سعود الشريم'], ['Hudhaify_128kbps', 'علي الحذيفي'], ['Abdullaah_3awwaad_Al-Juhaynee_128kbps', 'عبد الله الجهني'],
+    ['Ali_Jaber_64kbps', 'علي جابر'], ['Nasser_Alqatami_128kbps', 'ناصر القطامي'], ['Abu_Bakr_Ash-Shaatree_128kbps', 'أبو بكر الشاطري'],
     // قرّاء متاحون بالسورة كاملة فقط (من mp3quran.net): تبدأ التلاوة من أول السورة
     ['mp3q_idrees_abkar', 'إدريس أبكر', 'https://cdn.mp3quran.net/audio/idrees-abkar/r1/'], ['mp3q_luhaidan', 'محمد اللحيدان', 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/']];
   const wholeSurah = () => !!reciter()[2];
