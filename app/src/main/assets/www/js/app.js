@@ -14,6 +14,13 @@
       return;
     }
     if (sec === 'repeat') { T.go('home'); T.go('repeat'); return; }
+    if (sec === 'adhkar_now') { const h = new Date().getHours(); T.go('home'); T.go('reader', { id: h >= 3 && h < 12 ? 'morning' : 'evening' }); return; }
+    if (sec === 'mushaf_resume') {
+      T.go('quran');
+      const open = () => { const q = T.state.quran || {}; T.go('mushaf', { page: Math.max(1, Math.min(604, q.page || 1)) }); };
+      if (window.QURAN) open(); else { T.ensureQuran(); const w = setInterval(() => { if (window.QURAN) { clearInterval(w); open(); } }, 150); setTimeout(() => clearInterval(w), 8000); }
+      return;
+    }
     if (sec.indexOf('ayah:') === 0) { const p = sec.split(':'); T.go('quran'); T.openAyah(+p[1], +p[2]); return; }
     if (sec === 'prayer' || sec === 'prayer_times') { T.go('prayer'); return; }
     if (sec === 'ghiras') { T.go('ghiras'); return; }

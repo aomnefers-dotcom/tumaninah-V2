@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="adhkar" android:enabled="true" android:icon="@drawable/sc_adhkar"
+        android:shortcutShortLabel="@string/sc_adhkar" android:shortcutLongLabel="@string/sc_adhkar">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.tumaninah.v2"
+            android:targetClass="com.tumaninah.v2.MainActivity">
+            <extra android:name="section" android:value="adhkar_now" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="quran" android:enabled="true" android:icon="@drawable/sc_quran"
+        android:shortcutShortLabel="@string/sc_quran" android:shortcutLongLabel="@string/sc_quran_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.tumaninah.v2"
+            android:targetClass="com.tumaninah.v2.MainActivity">
+            <extra android:name="section" android:value="mushaf_resume" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="qibla" android:enabled="true" android:icon="@drawable/sc_qibla"
+        android:shortcutShortLabel="@string/sc_qibla" android:shortcutLongLabel="@string/sc_qibla">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.tumaninah.v2"
+            android:targetClass="com.tumaninah.v2.MainActivity">
+            <extra android:name="section" android:value="qibla" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="counter" android:enabled="true" android:icon="@drawable/sc_counter"
+        android:shortcutShortLabel="@string/sc_counter" android:shortcutLongLabel="@string/sc_counter">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.tumaninah.v2"
+            android:targetClass="com.tumaninah.v2.MainActivity">
+            <extra android:name="section" android:value="tasbih" />
+        </intent>
+    </shortcut>
+</shortcuts>

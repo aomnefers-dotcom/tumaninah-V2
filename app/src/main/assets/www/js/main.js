@@ -67,26 +67,24 @@
     render() {
       const sug = suggestion();
       const st = streak();
-      const daily = ['morning', 'evening', 'prayer', 'sleep', 'wakeup'];
       const tile = (id, label, icon, extra) =>
         '<button class="tile" data-go="' + id + '"><span class="ic">' + ICONS[icon] + '</span><b>' + esc(label) + '</b>' + (extra || '') + '</button>';
-      let tiles = daily.map(id => {
-        const p = secProgress(id);
-        const extra = p.complete ? '<span class="done">' + ICONS.check + '</span>' : (p.done ? '<span class="prog">' + p.done + '/' + p.total + '</span>' : '');
-        return tile('reader:' + id, D.SECTIONS[id].title, SECTION_ICONS[id], extra);
+      const L = T.homeLayout();
+      const tiles = L.tiles.map(id => {
+        const d = T.HOME_TILES.find(x => x[0] === id); if (!d) return '';
+        let extra = '';
+        if (id.indexOf('reader:') === 0) {
+          const p = secProgress(id.slice(7));
+          extra = p.complete ? '<span class="done">' + ICONS.check + '</span>' : (p.done ? '<span class="prog">' + p.done + ' من ' + p.total + '</span>' : '');
+        }
+        return tile(id, d[1], d[2], extra);
       }).join('');
-      tiles += tile('tasbih', 'العداد', 'beads');
-      tiles += tile('reader:jawami', D.SECTIONS.jawami.title, 'hands');
-      tiles += tile('reader:ruqyah', D.SECTIONS.ruqyah.title, 'shield');
-      tiles += tile('duas', 'أدعية مصنّفة', 'list');
-      tiles += tile('myadhkar', 'أذكاري', 'pitcher');
-      tiles += tile('myduas', 'أدعيتي', 'heart');
-      tiles += tile('qibla', 'القبلة', 'compass');
-      tiles += tile('hijri', 'الأيام الفاضلة', 'calendar');
-      tiles += tile('reminders', 'التذكيرات', 'bell');
-      tiles += tile('favorites', 'المفضلة', 'star');
-      tiles += tile('repeat', 'ترديد الأذان', 'mosque');
-      tiles += tile('clock', 'ساعة الجامع', 'clock');
+      const CARD_HTML = {
+        c_hadith: () => { const h = T.hadithToday(); return '<article class="dcard hadith-card"><div class="row between"><div class="lbl">حديث اليوم</div>' + T.starBtn('hadith:' + h[0].slice(0, 30)) + '</div><div class="dhikr" style="font-size:calc(19px * var(--scale));line-height:1.9">«' + esc(h[0]) + '»</div><div class="source">' + esc(h[1]) + '</div></article>'; },
+        c_sira: () => T.siraCardHtml ? T.siraCardHtml() : '',
+        c_ghiras: () => '<button class="tile wide" data-go="ghiras" style="background:var(--green-soft);border-color:transparent"><span class="ic" style="background:var(--card)">' + ICONS.sprout + '</span><span class="grow"><b>غِراس الجنة</b><br><span class="small muted">اسقِ غرستك بالتسبيح والتحميد والتهليل والتكبير</span></span></button>'
+      };
+      const cards = L.cards.map(id => (CARD_HTML[id] ? CARD_HTML[id]() : '')).join('');
 
       return '<div class="stack">' +
         '<section class="hero" id="hero">' + ARCH +
@@ -102,9 +100,9 @@
         '<div id="banners" class="stack"></div>' +
         (sug ? '<button class="suggest" data-go="reader:' + sug.id + '"><span class="ic" style="color:var(--gold)">' + ICONS[SECTION_ICONS[sug.id]].replace('<svg', '<svg width="30" height="30"') + '</span><span class="grow"><b>' + esc(D.SECTIONS[sug.id].title) + '</b><span>' + esc(sug.why) + (sug.p.done ? ' • أنجزت ' + sug.p.done + ' من ' + sug.p.total : '') + '</span></span></button>' : '') +
         (st > 1 ? '<div class="banner"><span class="dot"></span><span>أتممت أذكارك ' + st + ' أيام متتالية، ثبّتك الله.</span></div>' : '') +
-        (function () { const h = T.hadithToday(); return '<article class="dcard hadith-card"><div class="row between"><div class="lbl">حديث اليوم</div>' + T.starBtn('hadith:' + h[0].slice(0, 30)) + '</div><div class="dhikr" style="font-size:calc(19px * var(--scale));line-height:1.9">«' + esc(h[0]) + '»</div><div class="source">' + esc(h[1]) + '</div></article>'; })() +
-        '<button class="tile wide" data-go="ghiras" style="background:var(--green-soft);border-color:transparent"><span class="ic" style="background:var(--card)">' + ICONS.sprout + '</span><span class="grow"><b>غِراس الجنة</b><br><span class="small muted">اسقِ غرستك بالتسبيح والتحميد والتهليل والتكبير</span></span></button>' +
-        '<div class="tiles">' + tiles + '</div>' +
+        cards +
+        (tiles ? '<div class="tiles">' + tiles + '</div>' : '') +
+        '<button class="btn soft sm" data-go="homeedit" style="align-self:center">' + ICONS.gear.replace('<svg', '<svg width="16" height="16"') + ' تخصيص الرئيسية</button>' +
       '</div>';
     },
     mount(root) {

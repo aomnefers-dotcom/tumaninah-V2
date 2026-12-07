@@ -41,12 +41,14 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private var recognizer: android.speech.SpeechRecognizer? = null
     @Volatile private var pendingSection: String? = null
+    /** صفحة الطباعة تبقى محفوظة حتى تنتهي الطباعة */
+    private var printWeb: WebView? = null
 
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Notifier.ensureChannels(this)
-        pendingSection = intent?.getStringExtra(EXTRA_SECTION)
+        pendingSection = sectionOf(intent)
 
         web = WebView(this)
         web.setBackgroundColor(Color.parseColor("#F3EFE6"))
@@ -81,9 +83,15 @@ class MainActivity : Activity() {
         try { OngoingCard.update(this) } catch (_: Exception) {}
     }
 
+    /** القسم المطلوب فتحه: من إشعار أو اختصار، أو «العداد» عند الضغط المطوّل على زر الشريط العلوي */
+    private fun sectionOf(i: Intent?): String? {
+        if (i?.action == "android.service.quicksettings.action.QS_TILE_PREFERENCES") return "tasbih"
+        return i?.getStringExtra(EXTRA_SECTION)
+    }
+
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
-        val s = intent?.getStringExtra(EXTRA_SECTION)
+        val s = sectionOf(intent)
         if (!s.isNullOrBlank()) {
             pendingSection = s
             js("window.App && App.openFromNative()")
@@ -348,6 +356,47 @@ class MainActivity : Activity() {
                 }
             } catch (_: Exception) {
                 shareText(text)
+            }
+        }
+
+        /** طلب إضافة زر التسبيح إلى الشريط العلوي (أندرويد 13 فما فوق). يرجع false إن لم يكن مدعوماً */
+        @JavascriptInterface
+        fun addTile(): Boolean {
+            if (Build.VERSION.SDK_INT < 33) return false
+            return try {
+                val sbm = getSystemService(android.app.StatusBarManager::class.java)
+                sbm.requestAddTileService(
+                    ComponentName(ctx, TasbihTile::class.java), getString(R.string.tile_label),
+                    android.graphics.drawable.Icon.createWithResource(ctx, R.drawable.ic_tile),
+                    mainExecutor
+                ) { r -> js("window.T && T.onTileResult && T.onTileResult(" + r + ")") }
+                true
+            } catch (_: Exception) { false }
+        }
+
+        /** طباعة صفحة HTML (كتيّب الأذكار) أو حفظها PDF. size: A4 أو A5 */
+        @JavascriptInterface
+        fun printHtml(html: String, name: String, size: String) {
+            runOnUiThread {
+                try {
+                    val w = WebView(this@MainActivity)
+                    w.settings.allowFileAccess = true
+                    w.webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView, url: String?) {
+                            // مهلة قصيرة حتى تُحمَّل الخطوط
+                            view.postDelayed({
+                                try {
+                                    val pm = getSystemService(Context.PRINT_SERVICE) as android.print.PrintManager
+                                    val media = if (size == "A4") android.print.PrintAttributes.MediaSize.ISO_A4 else android.print.PrintAttributes.MediaSize.ISO_A5
+                                    val attrs = android.print.PrintAttributes.Builder().setMediaSize(media).build()
+                                    pm.print(name, view.createPrintDocumentAdapter(name), attrs)
+                                } catch (_: Exception) {}
+                            }, 700)
+                        }
+                    }
+                    printWeb = w
+                    w.loadDataWithBaseURL("file:///android_asset/www/", html, "text/html", "utf-8", null)
+                } catch (_: Exception) {}
             }
         }
 

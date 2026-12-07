@@ -510,6 +510,13 @@
           '<div class="item"><span class="grow">بزر الصوت<br><span class="small muted">رفع أو خفض، حتى والشاشة مقفلة</span></span>' + sw('sVol', S.stopByVolume !== false) + '</div>' +
           '<div class="item"><span class="grow">بهزّ الجهاز<br><span class="small muted">هزّتان قويتان متتاليتان</span></span>' + sw('sShake', S.stopByShake !== false) + '</div>' +
         '</div>' +
+        '<p class="sec-title">أدوات</p><div class="card list">' +
+          '<button class="item" data-go2="homeedit"><span class="grow">تخصيص الشاشة الرئيسية</span><span class="muted">‹</span></button>' +
+          '<button class="item" data-go2="booklet"><span class="grow">كتيّب الأذكار للطباعة</span><span class="muted">‹</span></button>' +
+          '<button class="item" data-go2="pmonth"><span class="grow">جدول مواقيت الشهر</span><span class="muted">‹</span></button>' +
+          '<button class="item" data-go2="sira"><span class="grow">يوم من السيرة</span><span class="muted">‹</span></button>' +
+          '<button class="item" id="sTile"><span class="grow">زر التسبيح في الشريط العلوي<br><span class="small muted">تسبّح من الشريط بدون فتح التطبيق</span></span><span class="muted">‹</span></button>' +
+        '</div>' +
         '<p class="sec-title">العدّاد</p><div class="card list">' +
           '<div class="item"><span class="grow">الاهتزاز<br><span class="small muted">هزّة مع كل نقرة، وهزّتان قويتان عند اكتمال العدد</span></span>' + sw('sVib', S.vibrate) + '</div>' +
           '<div class="item"><span class="grow">صوت قطرة الماء</span>' + sw('sDrop', S.dropSound) + '</div>' +
@@ -541,6 +548,18 @@
       segOn('sHijri', (v) => { S.hijriOffset = +v; T.save(); T.refresh(); });
       $('#sCard', root).onclick = () => { S.persistentNotif = S.persistentNotif === false; T.save(); T.syncNative(); T.refresh(); };
       $('#sVol', root).onclick = () => { S.stopByVolume = S.stopByVolume === false; T.save(); T.syncNative(); T.refresh(); };
+      root.addEventListener('click', (e) => { const g = e.target.closest('[data-go2]'); if (g) T.go(g.dataset.go2, {}); });
+      $('#sTile', root).onclick = () => {
+        if (T.native.has && T.native.call('addTile') === true) return;
+        T.sheet('<div class="stack"><p class="h2">إضافة زر التسبيح</p>' +
+          '<ol class="small" style="line-height:2;padding-right:18px;margin:0">' +
+          '<li>اسحب الشريط العلوي للأسفل مرتين حتى تظهر كل الأزرار.</li>' +
+          '<li>اضغط زر التعديل (القلم) في الشريط.</li>' +
+          '<li>ابحث عن زر «تسبيح» واسحبه إلى الأعلى مع الأزرار الظاهرة.</li></ol>' +
+          '<p class="note small">كل ضغطة على الزر تسبيحة مع هزة خفيفة، ويُحسب العدد في مجموع اليوم. والضغط المطوّل عليه يفتح العداد.</p>' +
+          '<button class="btn primary" id="tOk">تم</button></div>', (el) => { $('#tOk', el).onclick = () => T.closeSheet(); });
+      };
+      T.onTileResult = (r) => { if (r === 1 || r === 2) T.toast('أُضيف زر التسبيح إلى الشريط العلوي'); };
       $('#sShake', root).onclick = () => { S.stopByShake = S.stopByShake === false; T.save(); T.syncNative(); T.refresh(); };
       $('#sVib', root).onclick = () => { S.vibrate = !S.vibrate; T.save(); T.syncNative(); T.refresh(); };
       $('#sDrop', root).onclick = () => { S.dropSound = !S.dropSound; T.save(); T.refresh(); if (S.dropSound) T.dropSound(); };

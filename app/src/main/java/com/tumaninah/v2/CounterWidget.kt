@@ -36,9 +36,9 @@ class CounterWidget : AppWidgetProvider() {
 
         private fun today() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-        private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        internal fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-        private fun countKey(id: String) = "c_" + today() + "_" + id
+        internal fun countKey(id: String) = "c_" + today() + "_" + id
 
         fun updateAll(context: Context) {
             val m = AppWidgetManager.getInstance(context) ?: return
@@ -80,7 +80,7 @@ class CounterWidget : AppWidgetProvider() {
         }
 
         @Synchronized
-        private fun addPending(context: Context, id: String, newCount: Int) {
+        internal fun addPending(context: Context, id: String, newCount: Int) {
             val p = prefs(context)
             val o = try { JSONObject(p.getString("pending", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
             o.put("total", o.optInt("total", 0) + 1)
@@ -94,6 +94,32 @@ class CounterWidget : AppWidgetProvider() {
         }
     }
 
+    /** الذكر الحالي وعدّه اليوم (للويدجت وزر الشريط العلوي) */
+    object Shared {
+        fun current(context: Context): Pair<String, Int> {
+            val p = prefs(context)
+            val idx = p.getInt("idx", 0).coerceIn(0, DHIKR.size - 1)
+            val (id, name) = DHIKR[idx]
+            return name to p.getInt(countKey(id), 0)
+        }
+
+        /** يحسب تسبيحة واحدة مع الهزة، ويحدّث الويدجت */
+        fun countOnce(context: Context) {
+            val p = prefs(context)
+            val idx = p.getInt("idx", 0).coerceIn(0, DHIKR.size - 1)
+            val id = DHIKR[idx].first
+            val n = p.getInt(countKey(id), 0) + 1
+            p.edit().putInt(countKey(id), n).apply()
+            addPending(context, id, n)
+            val cfg = ConfigStore.load(context)
+            if (cfg.vibrate) {
+                if (n % ROUND == 0) Notifier.vibrate(context, longArrayOf(0, 260, 110, 260), strong = true)
+                else Notifier.vibrate(context, longArrayOf(0, 32))
+            }
+            updateAll(context)
+        }
+    }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         render(context, manager, ids)
     }
@@ -102,24 +128,13 @@ class CounterWidget : AppWidgetProvider() {
         super.onReceive(context, intent)
         val p = prefs(context)
         when (intent.action) {
-            ACTION_COUNT -> {
-                val idx = p.getInt("idx", 0).coerceIn(0, DHIKR.size - 1)
-                val id = DHIKR[idx].first
-                val n = p.getInt(countKey(id), 0) + 1
-                p.edit().putInt(countKey(id), n).apply()
-                addPending(context, id, n)
-                val cfg = ConfigStore.load(context)
-                if (cfg.vibrate) {
-                    if (n % ROUND == 0) Notifier.vibrate(context, longArrayOf(0, 260, 110, 260), strong = true)
-                    else Notifier.vibrate(context, longArrayOf(0, 32))
-                }
-                updateAll(context)
-            }
+            ACTION_COUNT -> Shared.countOnce(context)
             ACTION_NEXT -> {
                 val idx = (p.getInt("idx", 0) + 1) % DHIKR.size
                 p.edit().putInt("idx", idx).apply()
                 updateAll(context)
             }
         }
+        TasbihTile.refresh(context)
     }
 }
