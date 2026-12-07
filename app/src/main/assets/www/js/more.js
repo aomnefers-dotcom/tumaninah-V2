@@ -18,10 +18,13 @@
       const day = new Date(); day.setDate(day.getDate() + shift);
       const times = T.dayTimes(day);
       const next = T.nextPrayer();
+      const nowM = T.nowMin();
+      // الصلاة التي دخل وقتها قبل أقل من عشرين دقيقة تضيء ذهبياً
+      let entered = -1; if (shift === 0) times.forEach((m, i) => { if (T.PRAYERS[i] !== 'sunrise' && nowM >= m && nowM - m < 20) entered = i; });
       const rows = T.PRAYERS.map((k, i) => {
         const isNext = shift === 0 && next && next.dayOffset === 0 && next.idx === i;
         const on = P.adhanEnabled && P.prayers[k];
-        return '<div class="item' + (isNext ? ' next' : '') + '">' +
+        return '<div class="item' + (isNext ? ' next' : '') + (i === entered ? ' entered' : '') + '">' +
           '<span class="pn">' + T.PRAYER_NAMES[k] + ((P.iqama || {})[k] ? '<br><span class="tiny muted" style="font-weight:400">إقامة ' + T.fmt12(T.iqamaTime(k, times[i])).replace(/ [صم]$/, '') + '</span>' : '') + '</span><span class="pt">' + T.fmt12(times[i]) + '</span>' +
           (k !== 'sunrise' && P.preOn && P.preFor[k] ? '<span class="badge">قبلها ' + P.preMin + ' د</span>' : '') +
           '<button class="bell' + (on ? ' on' : '') + '" data-bell="' + k + '" aria-label="الأذان">' + (on ? ICONS.bell : ICONS.bellOff) + '</button>' +

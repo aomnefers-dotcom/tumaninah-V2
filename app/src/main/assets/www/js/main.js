@@ -139,9 +139,12 @@
         }
         T.ramadanTick(root);
         const times = T.dayTimes();
-        $('#hStrip', root).innerHTML = T.PRAYERS.map((k, i) =>
-          '<div class="' + (n.dayOffset === 0 && n.idx === i ? 'now' : '') + '">' + T.PRAYER_NAMES[k] + '<b>' + T.fmt12(times[i]).replace(/ [صم]$/, '') + '</b></div>'
+        const nm = T.nowMin();
+        const stripHtml = T.PRAYERS.map((k, i) =>
+          '<div class="' + (n.dayOffset === 0 && n.idx === i ? 'now' : '') + (k !== 'sunrise' && nm >= times[i] && nm - times[i] < 20 ? ' entered' : '') + '">' + T.PRAYER_NAMES[k] + '<b>' + T.fmt12(times[i]).replace(/ [صم]$/, '') + '</b></div>'
         ).join('');
+        const st = $('#hStrip', root);
+        if (st.dataset.h !== stripHtml) { st.innerHTML = stripHtml; st.dataset.h = stripHtml; }
       };
       tick();
       const iv = setInterval(tick, 1000);
@@ -176,6 +179,7 @@
         '<p class="small muted" style="text-align:center;margin-top:18px">اضغط على البطاقة أو الزر للعدّ</p>';
     },
     mount(root, p) {
+      $$('.counter-pill', root).forEach(pl => T.rollNumber(pl, pl.textContent.trim()));
       const sec = D.SECTIONS[p.id];
       if (!sec) return;
       const counts = (T.state.day.counts[p.id] = T.state.day.counts[p.id] || {});
@@ -194,7 +198,7 @@
         const done = counts[id] >= it.count;
         T.save();
         const pill = $('.counter-pill', card);
-        pill.textContent = done ? '✓' : String(it.count - counts[id]);
+        T.rollNumber(pill, done ? '✓' : String(it.count - counts[id]));
         card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
         if (done) {
           card.classList.add('done');
@@ -311,6 +315,32 @@
     return it.text;
   }
 
+  /* مشغّل المشاهد الإضافية للعداد (من scenes.js) */
+  function runScene(root, getState, draw) {
+    const cv = $('#tCan', root), box = $('#tTap', root), c = cv.getContext('2d');
+    const hero = (getComputedStyle(document.documentElement).getPropertyValue('--hero') || '#1F5A4A').trim();
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    let W = 0, H = 0;
+    const size = () => { W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; };
+    size();
+    let lastLit = -1, changedAt = 0, burstAt = 0, pv = null;
+    const start = performance.now();
+    function frame(now) {
+      if (!root.isConnected) return;
+      if (box.clientWidth !== W) size();
+      const st = getState(), M = LAMPS;
+      const lit = st.target ? (st.count > 0 && st.count % st.target === 0 ? M : Math.floor((st.count % st.target) / st.target * M)) : st.count % M;
+      if (lit !== lastLit) { changedAt = lit > lastLit && lastLit >= 0 ? now : 0; lastLit = lit; }
+      if (st.burst) { burstAt = now; st.burst = false; }
+      if (pv === null) pv = lit; pv += (lit - pv) * 0.12;
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw(c, W, H, { lit, M, hero, t: (now - start) / 1000, age: changedAt ? (now - changedAt) / 1000 : 9, pv, burst: burstAt ? Math.max(0, 1 - (now - burstAt) / 1600) : 0 });
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  const SCENE_LIST = [['planet', 'الكوكب'], ['city', 'الموصل ليلاً'], ['boat', 'قارب في دجلة'], ['hourglass', 'ساعة النجوم'], ['globe', 'القبة الزجاجية']];
+
   T.register('tasbih', {
     title: 'العداد',
     render() {
@@ -322,6 +352,7 @@
       return '<div class="stack">' +
         '<div class="chips" id="tChips">' + chips + '</div>' +
         '<div class="dhikr" style="text-align:center;min-height:2em" id="tText">' + esc(tasbihText()) + '</div>' +
+        '<div class="chips scene-chips" id="tScene">' + SCENE_LIST.map(x => '<button class="chip' + ((t.scene || 'planet') === x[0] ? ' on' : '') + '" data-sc="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
         '<div class="planet" id="tTap" role="button" aria-label="اضغط للعدّ"><canvas id="tCan"></canvas>' +
         '<div class="pl-top"><div class="num" id="tNum">0</div><div class="pl-of" id="tOf"></div></div>' +
         '<div class="pl-hint" id="tToday"></div></div>' +
@@ -335,14 +366,20 @@
     mount(root) {
       const t = T.state.tasbih;
       const draw = () => {
-        $('#tNum', root).textContent = t.count;
+        T.rollNumber($('#tNum', root), t.count);
         const target = t.target || 0;
         $('#tOf', root).textContent = target ? 'من ' + target : 'بلا حد';
-        $('#tToday', root).textContent = 'اضغط على الكوكب للعدّ • مجموع اليوم: ' + (T.state.day.tasbih || 0);
+        $('#tToday', root).textContent = 'اضغط على ' + ((t.scene || 'planet') === 'planet' ? 'الكوكب' : 'المشهد') + ' للعدّ • مجموع اليوم: ' + (T.state.day.tasbih || 0);
       };
       draw();
       const fx = { burst: false };
-      planetScene(root, () => ({ count: t.count, target: t.target || 0, get burst() { return fx.burst; }, set burst(v) { fx.burst = v; } }));
+      const gs = () => ({ count: t.count, target: t.target || 0, get burst() { return fx.burst; }, set burst(v) { fx.burst = v; } });
+      const sc = T.COUNTER_SCENES && T.COUNTER_SCENES[t.scene];
+      if (sc) runScene(root, gs, sc.draw); else planetScene(root, gs);
+      $('#tScene', root).onclick = (e) => {
+        const b = e.target.closest('[data-sc]'); if (!b || b.dataset.sc === (t.scene || 'planet')) return;
+        t.scene = b.dataset.sc; T.save(); T.refresh();
+      };
       $('#tChips', root).onclick = (e) => {
         const b = e.target.closest('[data-id]'); if (!b) return;
         if (b.dataset.id === 'custom') {

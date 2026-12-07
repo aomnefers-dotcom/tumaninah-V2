@@ -176,6 +176,21 @@
   };
   /** هزّة خفيفة لكن محسوسة مع كل نقرة */
   T.buzzTap = () => T.buzz(32);
+  /** رقم يتدحرج إلى قيمته الجديدة (مثل عدّاد العجلات) */
+  T.rollNumber = function (el, value) {
+    if (!el) return;
+    const str = String(value);
+    if (!/^\d+$/.test(str)) { el.textContent = str; delete el.dataset.roll; return; }
+    if (el.dataset.roll !== String(str.length)) {
+      el.innerHTML = '<span class="roll">' + str.split('').map(() => '<span class="rd"><span class="rs">' + '0123456789'.split('').map(d => '<span>' + d + '</span>').join('') + '</span></span>').join('') + '</span>';
+      el.dataset.roll = String(str.length);
+      const strips = el.querySelectorAll('.rs');
+      str.split('').forEach((d, i) => { strips[i].style.transition = 'none'; strips[i].style.transform = 'translateY(' + (-1.1 * (+d)) + 'em)'; void strips[i].offsetHeight; strips[i].style.transition = ''; });
+      return;
+    }
+    const strips = el.querySelectorAll('.rs');
+    str.split('').forEach((d, i) => { strips[i].style.transform = 'translateY(' + (-1.1 * (+d)) + 'em)'; });
+  };
   /** هزّتان قويتان عند اكتمال العدد */
   T.buzzStrong = function () {
     if (!T.state.settings.vibrate) return;

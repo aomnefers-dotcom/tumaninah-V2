@@ -407,3 +407,25 @@ body.notabs .mclock{margin:-4px -14px -84px}
 .he-row .ic{display:inline-flex;color:var(--green)}
 .he-grip{cursor:grab;touch-action:none;padding:6px 4px;color:var(--muted);font-weight:700;letter-spacing:-3px;user-select:none}
 .he-row.dragging{position:relative;z-index:3;box-shadow:0 8px 22px rgba(0,0,0,.15);border-radius:12px}
+
+/* ===== نبض الصلاة القادمة ===== */
+@keyframes nextBreath{0%,100%{box-shadow:0 0 0 0 rgba(31,90,74,0)}50%{box-shadow:0 0 0 5px rgba(31,90,74,.14)}}
+@keyframes nextBreathHero{0%,100%{box-shadow:0 0 0 0 rgba(231,201,137,0)}50%{box-shadow:0 0 14px 2px rgba(231,201,137,.55)}}
+@keyframes enteredGlow{0%,100%{box-shadow:0 0 0 0 rgba(201,161,90,.0)}50%{box-shadow:0 0 16px 2px rgba(201,161,90,.45)}}
+.ptable .item.next{animation:nextBreath 3.2s ease-in-out infinite}
+.ptable .item.entered{background:rgba(201,161,90,.18);border-radius:14px;padding-inline:10px;border-bottom-color:transparent;animation:enteredGlow 2.4s ease-in-out infinite}
+.ptable .item.entered .pn,.ptable .item.entered .pt{color:#8A6420}
+.strip div.now{animation:nextBreathHero 3.2s ease-in-out infinite}
+.strip div.entered{outline:1.5px solid #E7C989;animation:enteredGlow 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ptable .item.next,.ptable .item.entered,.strip div.now,.strip div.entered{animation:none}}
+
+/* ===== الأرقام المتدحرجة ===== */
+.roll{display:inline-flex;direction:ltr;overflow:hidden;line-height:1.1;height:1.1em;vertical-align:bottom}
+.roll .rd{display:inline-block;height:1.1em;overflow:hidden}
+.roll .rs{display:flex;flex-direction:column;transition:transform .42s cubic-bezier(.2,.8,.25,1)}
+.roll .rs span{height:1.1em;display:block;text-align:center}
+@media (prefers-reduced-motion:reduce){.roll .rs{transition:none}}
+
+/* ===== اختيار مشهد العداد ===== */
+.scene-chips{margin-bottom:-4px}
+.scene-chips .chip{font-size:12.5px;padding:6px 12px}
