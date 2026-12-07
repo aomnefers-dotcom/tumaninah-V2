@@ -310,6 +310,68 @@
     return it.text;
   }
 
+  /* التسبيح بالأنامل: رسمة يد يمنى (بطن الكف) تُضاء عُقَدها مع كل تسبيحة */
+  const FINGERS = [ // [x المركز، أعلى، أسفل، العرض] من الخنصر إلى السبابة
+    [88, 130, 222, 34], [126, 84, 216, 37], [165, 64, 214, 39], [204, 86, 220, 37]
+  ];
+  function handSvg(id, mirror) {
+    const ln = 'stroke="#F3E6C8" stroke-opacity=".9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+    const soft = 'stroke="#F3E6C8" stroke-opacity=".35" stroke-width="1.6" fill="none" stroke-linecap="round"';
+    const cap = (x, top, w, bot) => { const r = w / 2; return 'M' + x + ' ' + bot + ' V' + (top + r) + ' A' + r + ' ' + r + ' 0 0 1 ' + (x + w) + ' ' + (top + r) + ' V' + bot + ' Z'; };
+    let out = '<g' + (mirror ? ' transform="translate(310,0) scale(-1,1)"' : '') + '>';
+    // الإبهام: مائل إلى الخارج
+    const tc = cap(-19, -104, 38, 0);
+    out += '<g data-f="' + id + '4" transform="translate(238,292) rotate(38)"><path d="' + tc + '" fill="currentColor" ' + ln + '/>' +
+      '<path class="seg" d="' + tc + '" fill="transparent"/><path d="M-13 -52 Q0 -48 13 -52" ' + soft + '/></g>';
+    // الكف
+    out += '<path d="M72 210 L222 210 C230 238 238 262 242 280 C236 306 222 322 208 328 L208 362 L102 362 L100 326 C76 300 66 256 72 210 Z" fill="currentColor"/>' +
+      '<path d="M208 362 L208 328 C222 322 236 306 242 280 C238 262 230 238 222 214 M72 214 C66 256 76 300 100 326 L102 362" fill="none" ' + ln + '/>';
+    out += '<path d="M84 262 C120 250 160 252 214 268" ' + soft + '/><path d="M92 296 C126 282 168 286 206 300" ' + soft + '/>';
+    FINGERS.forEach((f, i) => {
+      const [cx, top, bot, w] = f, x = cx - w / 2, h = bot - top, seg = h / 3, c = cap(x, top, w, bot);
+      out += '<g data-f="' + id + i + '"><clipPath id="cp' + id + i + '"><path d="' + c + '"/></clipPath>' +
+        '<path d="' + c + '" fill="currentColor"/><g clip-path="url(#cp' + id + i + ')">';
+      for (let k = 0; k < 3; k++) out += '<rect class="seg" data-k="' + id + i + '_' + k + '" x="' + x + '" y="' + (top + k * seg) + '" width="' + w + '" height="' + (seg + .5) + '" fill="transparent"/>';
+      out += '</g><path d="' + c.replace(' Z', '') + '" fill="none" ' + ln + '/>';
+      for (let k = 1; k < 3; k++) out += '<path d="M' + (x + 7) + ' ' + (top + k * seg) + ' Q' + cx + ' ' + (top + k * seg + 4) + ' ' + (x + w - 7) + ' ' + (top + k * seg) + '" ' + soft.replace('.35', '.55') + '/>';
+      out += '</g>';
+    });
+    return out + '</g>';
+  }
+  /** ترتيب مواضع العدّ: كل عنصر قائمة بمعرّفات القطع التي تُضاء معاً */
+  function fingerOrder(mode) {
+    if (mode === 'tips') {
+      // من إبهام اليمنى إلى خنصرها، ثم من خنصر اليسرى إلى إبهامها
+      const r = ['R4', 'R3', 'R2', 'R1', 'R0'], l = ['L0', 'L1', 'L2', 'L3', 'L4'];
+      return r.concat(l).map(f => [f]);
+    }
+    // العُقَد: السبابة ثم الوسطى ثم البنصر ثم الخنصر، من رأس الإصبع إلى أصله
+    const o = [];
+    [3, 2, 1, 0].forEach(i => { for (let k = 0; k < 3; k++) o.push(['R' + i + '_' + k]); });
+    return o;
+  }
+  function handsHtml(mode) {
+    if (mode === 'tips') return '<svg class="hand" viewBox="-10 40 640 330" aria-hidden="true">' + handSvg('L', true) + '<g transform="translate(310,0)">' + handSvg('R', false) + '</g></svg>';
+    return '<svg class="hand one" viewBox="40 40 290 330" aria-hidden="true">' + handSvg('R', false) + '</svg>';
+  }
+  function paintHands(root, mode, count) {
+    const order = fingerOrder(mode), per = order.length;
+    const box = $('.hand', root); if (!box) return;
+    box.querySelectorAll('.seg').forEach(e => { e.setAttribute('fill', 'transparent'); e.removeAttribute('filter'); });
+    box.querySelectorAll('[data-f]').forEach(g => g.classList.remove('cur'));
+    const pos = count > 0 ? (count - 1) % per : -1;
+    const paint = (key, col) => {
+      if (key.indexOf('_') > 0) { const e = box.querySelector('[data-k="' + key + '"]'); if (e) e.setAttribute('fill', col); }
+      else {
+        const g = box.querySelector('[data-f="' + key + '"]'); if (!g) return;
+        g.querySelectorAll('.seg').forEach(e => e.setAttribute('fill', col));
+      }
+    };
+    for (let i = 0; i < pos; i++) order[i].forEach(k => paint(k, 'rgba(233,201,135,.32)'));
+    if (pos >= 0) order[pos].forEach(k => { paint(k, '#E9C987'); const g = box.querySelector('[data-f="' + k.split('_')[0] + '"]'); if (g) g.classList.add('cur'); });
+    return { pos, per, round: count > 0 ? Math.floor((count - 1) / per) + 1 : 1 };
+  }
+
   T.register('tasbih', {
     title: 'العداد',
     render() {
@@ -321,9 +383,16 @@
       return '<div class="stack">' +
         '<div class="chips" id="tChips">' + chips + '</div>' +
         '<div class="dhikr" style="text-align:center;min-height:2em" id="tText">' + esc(tasbihText()) + '</div>' +
-        '<div class="planet" id="tTap" role="button" aria-label="اضغط للعدّ"><canvas id="tCan"></canvas>' +
-        '<div class="pl-top"><div class="num" id="tNum">0</div><div class="pl-of" id="tOf"></div></div>' +
-        '<div class="pl-hint" id="tToday"></div></div>' +
+        '<div class="seg sm" id="tMode"><button data-m="planet" class="' + (t.mode !== 'fingers' ? 'on' : '') + '">الكوكب</button><button data-m="fingers" class="' + (t.mode === 'fingers' ? 'on' : '') + '">الأنامل</button></div>' +
+        (t.mode === 'fingers'
+          ? '<div class="planet hands-stage" id="tTap" role="button" aria-label="اضغط للعدّ">' +
+            '<div class="pl-top"><div class="num" id="tNum">0</div><div class="pl-of" id="tOf"></div></div>' +
+            handsHtml(t.fmethod === 'tips' ? 'tips' : 'joints') +
+            '<div class="pl-hint" id="tToday"></div></div>' +
+            '<div class="seg sm" id="tMethod"><button data-x="joints" class="' + (t.fmethod !== 'tips' ? 'on' : '') + '">عُقَد الأصابع</button><button data-x="tips" class="' + (t.fmethod === 'tips' ? 'on' : '') + '">رؤوس الأصابع</button><button data-x="help">طريقة العدّ</button></div>'
+          : '<div class="planet" id="tTap" role="button" aria-label="اضغط للعدّ"><canvas id="tCan"></canvas>' +
+            '<div class="pl-top"><div class="num" id="tNum">0</div><div class="pl-of" id="tOf"></div></div>' +
+            '<div class="pl-hint" id="tToday"></div></div>') +
         '<div class="seg" id="tTarget">' + targets.map(n => '<button data-n="' + n + '" class="' + (t.target === n ? 'on' : '') + '">' + n + '</button>').join('') +
         '<button data-n="0" class="' + (targets.includes(t.target) ? '' : 'on') + '">∞</button></div>' +
         '<div class="row"><button class="btn grow" id="tUndo">' + ICONS.undo.replace('<svg', '<svg width="18" height="18"') + ' تراجع</button>' +
@@ -333,15 +402,42 @@
     },
     mount(root) {
       const t = T.state.tasbih;
+      const fingers = t.mode === 'fingers', fm = t.fmethod === 'tips' ? 'tips' : 'joints';
       const draw = () => {
         $('#tNum', root).textContent = t.count;
         const target = t.target || 0;
         $('#tOf', root).textContent = target ? 'من ' + target : 'بلا حد';
-        $('#tToday', root).textContent = 'اضغط على الكوكب للعدّ • مجموع اليوم: ' + (T.state.day.tasbih || 0);
+        if (fingers) {
+          const st = paintHands(root, fm, t.count);
+          const unit = fm === 'tips' ? 'الإصبع' : 'العقدة';
+          $('#tToday', root).textContent = (t.count ? unit + ' ' + (st.pos + 1) + ' من ' + st.per + ' • الجولة ' + st.round + ' • ' : 'سبّح على أصابعك واضغط هنا • ') + 'مجموع اليوم: ' + (T.state.day.tasbih || 0);
+        } else {
+          $('#tToday', root).textContent = 'اضغط على الكوكب للعدّ • مجموع اليوم: ' + (T.state.day.tasbih || 0);
+        }
       };
       draw();
       const fx = { burst: false };
-      planetScene(root, () => ({ count: t.count, target: t.target || 0, get burst() { return fx.burst; }, set burst(v) { fx.burst = v; } }));
+      if (!fingers) planetScene(root, () => ({ count: t.count, target: t.target || 0, get burst() { return fx.burst; }, set burst(v) { fx.burst = v; } }));
+      const help = () => T.sheet('<div class="stack"><p class="h2">التسبيح بالأنامل</p>' +
+        '<div class="dcard" style="padding:12px 14px"><div class="dhikr" style="font-size:17px;line-height:1.9">«واعقدن بالأنامل، فإنهن مسؤولات مستنطقات»</div><div class="source">أبو داود 1501، والترمذي 3583، وحسّنه الألباني</div></div>' +
+        '<p class="small" style="line-height:1.9;margin:0">ومعنى «مستنطقات» أن الأصابع تشهد لصاحبها يوم القيامة. وقال عبد الله بن عمرو: رأيت رسول الله ﷺ يعقد التسبيح (أبو داود 1502، والترمذي 3486)، وفي رواية: «بيمينه».</p>' +
+        '<p class="sec-title" style="margin:4px 0 0">طريقتان للعدّ</p>' +
+        '<p class="small" style="line-height:1.9;margin:0"><b>عُقَد الأصابع:</b> يلمس الإبهام عُقَد الأصابع الأربعة، من رأس السبابة إلى أصل الخنصر، فهي اثنتا عشرة عقدة في الجولة. وتكتمل الثلاث والثلاثون بجولتين وتسع عقد.</p>' +
+        '<p class="small" style="line-height:1.9;margin:0"><b>رؤوس الأصابع:</b> تثني الأصابع واحداً بعد واحد، من إبهام اليمنى إلى إبهام اليسرى، فهي عشرة في الجولة.</p>' +
+        '<p class="note small">سبّح على أصابعك، واضغط على الرسمة مع كل تسبيحة لتعرف أين وصلت. مع كل إصبع تكتمل هزة أوضح.</p>' +
+        '<button class="btn primary" id="hOk">ابدأ</button></div>', (el) => { $('#hOk', el).onclick = () => T.closeSheet(); });
+      $('#tMode', root).onclick = (e) => {
+        const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === (t.mode || 'planet')) return;
+        t.mode = b.dataset.m; T.save(); T.refresh();
+        if (t.mode === 'fingers' && !t.fhelpSeen) { t.fhelpSeen = true; T.save(); help(); }
+      };
+      const mt = $('#tMethod', root);
+      if (mt) mt.onclick = (e) => {
+        const b = e.target.closest('[data-x]'); if (!b) return;
+        if (b.dataset.x === 'help') return help();
+        if (b.dataset.x === fm) return;
+        t.fmethod = b.dataset.x; T.save(); T.refresh();
+      };
       $('#tChips', root).onclick = (e) => {
         const b = e.target.closest('[data-id]'); if (!b) return;
         if (b.dataset.id === 'custom') {
@@ -364,7 +460,9 @@
       $('#tTap', root).onclick = () => {
         t.count++; T.state.day.tasbih = (T.state.day.tasbih || 0) + 1;
         const hit = t.target && t.count % t.target === 0;
-        if (hit) T.buzzStrong(); else T.buzzTap();
+        let endFinger = false;
+        if (fingers) { const per = fm === 'tips' ? 10 : 12; const pos = (t.count - 1) % per; endFinger = fm === 'tips' ? (pos === 4 || pos === 9) : (pos % 3 === 2); }
+        if (hit) T.buzzStrong(); else if (endFinger) T.buzz(75); else T.buzzTap();
         if (hit) { T.toast('أتممت ' + t.target); fx.burst = true; }
         T.save(); draw();
       };
