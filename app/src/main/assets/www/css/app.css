@@ -407,16 +407,3 @@ body.notabs .mclock{margin:-4px -14px -84px}
 .he-row .ic{display:inline-flex;color:var(--green)}
 .he-grip{cursor:grab;touch-action:none;padding:6px 4px;color:var(--muted);font-weight:700;letter-spacing:-3px;user-select:none}
 .he-row.dragging{position:relative;z-index:3;box-shadow:0 8px 22px rgba(0,0,0,.15);border-radius:12px}
-
-/* ===== شاشة البداية ===== */
-#splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#F3EFE6;transition:opacity .32s ease}
-#splash.out{opacity:0;pointer-events:none}
-#splash .sp-moon{fill:transparent;stroke:#1F5A4A;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:300;stroke-dashoffset:300;animation:spDraw .6s ease-out forwards,spFill .35s ease .45s forwards}
-#splash .sp-star{fill:#C9A15A;opacity:0;transform-origin:84px 38px;transform:scale(.4);animation:spStar .35s ease .5s forwards}
-#splash .sp-name{font-family:Amiri,serif;font-weight:700;font-size:38px;color:#1F5A4A;opacity:0;transform:translateY(8px);animation:spName .4s ease .38s forwards}
-@keyframes spDraw{to{stroke-dashoffset:0}}
-@keyframes spFill{to{fill:#1F5A4A}}
-@keyframes spStar{to{opacity:1;transform:scale(1)}}
-@keyframes spName{to{opacity:1;transform:none}}
-@media (prefers-color-scheme:dark){#splash{background:#101614}#splash .sp-moon{stroke:#7FBFA8}#splash .sp-name{color:#E9E4D8}@keyframes spFill{to{fill:#7FBFA8}}}
-@media (prefers-reduced-motion:reduce){#splash{display:none}}
