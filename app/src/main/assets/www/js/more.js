@@ -266,13 +266,24 @@
             '<circle cx="150" cy="150" r="7" fill="var(--green)"/></g>' +
           '<path d="M150 4l9 16h-18z" fill="var(--green)"/></svg></div>' +
         '<div class="h2">القبلة على زاوية ' + b + '° من الشمال</div>' +
+        '<div class="qb-state" id="qState">—</div>' +
         '<p class="small muted" id="qMsg">ضع الهاتف بشكل مسطّح، ثم استدر حتى تصبح الكعبة تحت السهم الأخضر.</p>' +
+        '<div class="card list" style="text-align:right"><div class="item"><span class="grow">الاهتزاز عند القبلة<br><span class="small muted">نبضات خفيفة كلما اقتربت، وهزّة واضحة حين تتجه إلى القبلة</span></span>' + sw('qHap', T.state.settings.qiblaHaptic !== false) + '</div></div>' +
+        '<button class="btn soft" id="qPerm" style="display:none">تفعيل البوصلة</button>' +
         '<p class="note small">الزاوية محسوبة لمنطقة ' + esc(pd.region || '') + '. ابتعد عن الحديد والأجهزة لتكون البوصلة أدق.</p>' +
         '</div>';
     },
     mount(root) {
-      const dial = $('#qDial', root);
-      let got = false;
+      const dial = $('#qDial', root), stEl = $('#qState', root), box = root.querySelector('.compass');
+      const pd = window.PRAYER_DATA || {};
+      const target = qiblaBearing(pd.lat || 35.8, pd.lng || 43.29);
+      let got = false, aligned = false, lastStep = null, lastTick = 0;
+      const hapOn = () => T.state.settings.qiblaHaptic !== false;
+      const vib = (ms) => {
+        if (!hapOn()) return;
+        if (T.native.has) T.native.call('vibrate', ms);
+        else if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) {} }
+      };
       const onO = (e) => {
         let heading = null;
         if (typeof e.webkitCompassHeading === 'number') heading = e.webkitCompassHeading;
@@ -280,7 +291,28 @@
         if (heading == null) return;
         got = true;
         dial.style.transform = 'rotate(' + (-heading) + 'deg)';
+        // الفرق بين اتجاه الهاتف والقبلة: موجب = استدر يميناً
+        const diff = ((target - heading + 540) % 360) - 180, ad = Math.abs(diff);
+        if (!aligned && ad <= 3) {
+          aligned = true; vib(220); setTimeout(() => vib(120), 300);
+        } else if (aligned && ad > 6) aligned = false;
+        // نبضات تقترب كلما اقترب الاتجاه (كل 5 درجات ضمن 30 درجة)
+        const step = ad <= 30 ? Math.floor(ad / 5) : null;
+        const now = Date.now();
+        if (!aligned && step !== null && step !== lastStep && now - lastTick > 120) { vib(14); lastTick = now; }
+        lastStep = step;
+        box.classList.toggle('on-qibla', aligned);
+        stEl.className = 'qb-state' + (aligned ? ' ok' : '');
+        stEl.textContent = aligned ? 'أنت متجه إلى القبلة ✓' : (diff > 0 ? 'استدر يميناً ' : 'استدر يساراً ') + Math.round(ad) + '°';
       };
+      $('#qHap', root).onclick = () => { T.state.settings.qiblaHaptic = !hapOn(); T.save(); T.refresh(); };
+      // آيفون: يلزم إذن صريح لقراءة البوصلة
+      const DOE = window.DeviceOrientationEvent;
+      const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (isIOS && DOE && typeof DOE.requestPermission === 'function') {
+        const pb = $('#qPerm', root); pb.style.display = '';
+        pb.onclick = () => DOE.requestPermission().then(r => { if (r === 'granted') pb.style.display = 'none'; }).catch(() => {});
+      }
       const evName = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
       window.addEventListener(evName, onO);
       const t = setTimeout(() => { if (!got) $('#qMsg', root).textContent = 'تعذّرت قراءة البوصلة في هذا الجهاز. استخدم الزاوية أعلاه مع بوصلة أخرى.'; }, 3000);
