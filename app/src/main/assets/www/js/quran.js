@@ -166,7 +166,7 @@
 
   /** فتح آية في صفحتها مع تظليلها */
   T.openAyah = function (s, a) {
-    const go = () => T.go('mushaf', { page: pageOf(s, a), hl: [s, a] });
+    const go = () => T.go('quran', { page: pageOf(s, a), hl: [s, a] });
     if (window.QURAN) go(); else { ensureQuran(); const w = setInterval(() => { if (window.QURAN) { clearInterval(w); go(); } }, 150); setTimeout(() => clearInterval(w), 8000); }
   };
 
@@ -190,8 +190,9 @@
   }
 
   // ---------- تبويب القرآن ----------
-  T.register('quran', {
-    title: 'القرآن الكريم',
+  T.register('qhub', {
+    title: 'الختمة والإعدادات',
+    sub: 'القرآن الكريم',
     render(params) {
       if (!ensureQuran()) return LOADING;
       const q = Q();
@@ -237,7 +238,7 @@
     mount(root, params) {
       if (!window.QURAN) return;
       const q = Q();
-      $('#kGo', root).onclick = () => T.go('mushaf', { page: Math.max(1, Math.min(TOTAL, q.page || 1)) });
+      $('#kGo', root).onclick = () => T.go('quran', { page: Math.max(1, Math.min(TOTAL, q.page || 1)) });
       $('#qFind', root).onclick = () => T.go('qsearch');
       $('#qTasmee', root).onclick = () => T.go('tasmee', { page: q.page || 1 });
       $('#qDl', root).onclick = () => T.go('qdl');
@@ -246,10 +247,10 @@
       $('#kDays', root).onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { q.days = +b.dataset.n; T.save(); T.refresh(); } };
       $('#pgGo', root).onclick = () => {
         const n = parseInt($('#pgIn', root).value, 10);
-        if (n >= 1 && n <= TOTAL) T.go('mushaf', { page: n }); else T.toast('اكتب رقماً من 1 إلى 604');
+        if (n >= 1 && n <= TOTAL) T.go('quran', { page: n }); else T.toast('اكتب رقماً من 1 إلى 604');
       };
       $('#qView', root).onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { params.view = b.dataset.v; T.refresh(); } };
-      $('#qList', root).onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) T.go('mushaf', { page: +b.dataset.p }); };
+      $('#qList', root).onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) T.go('quran', { page: +b.dataset.p }); };
       const sIn = $('#qSearch', root);
       if (sIn) sIn.oninput = () => {
         const norm = (t) => t.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/^ال/, '');
@@ -261,7 +262,7 @@
     }
   });
   // الشاشة القديمة تحوّل للتبويب الجديد
-  T.register('khatmah', { title: 'القرآن الكريم', render: () => '', mount() { setTimeout(() => T.go('quran'), 0); } });
+  T.register('khatmah', { title: 'القرآن الكريم', render: () => '', mount() { setTimeout(() => T.go('qhub'), 0); } });
 
   // ---------- صفحة المصحف ----------
   function pageHtml(p) {
@@ -299,22 +300,82 @@
     body.style.fontSize = Math.floor(lo * 10) / 10 + 'px';
   }
 
-  T.register('mushaf', {
-    title: (p) => window.QURAN ? 'سورة ' + meta(window.QURAN.pg[(p.page || 1) - 1][0])[0] : 'المصحف',
-    sub: (p) => 'صفحة ' + (p.page || 1) + ' من 604',
+  // ---------- المصحف بملء الشاشة ----------
+  /** قائمة السور والأجزاء ثم اختيار الآية */
+  function openSurahPicker(goPage) {
+    const curS = window.QURAN.pg[(Q().last || 1) - 1][0];
+    const norm = (t) => t.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/^ال/, '');
+    let view = 'surah';
+    const listHtml = () => view === 'juz'
+      ? window.QURAN.juz.map((st, i) => '<button class="surah-row" data-jp="' + pageOf(st[0], st[1]) + '"><span class="n">' + (i + 1) + '</span><span class="grow"><b>الجزء ' + (i + 1) + '</b><br><span class="small muted">يبدأ من سورة ' + esc(meta(st[0])[0]) + '، الآية ' + st[1] + '</span></span><span class="small muted">ص ' + pageOf(st[0], st[1]) + '</span></button>').join('')
+      : window.QURAN.meta.map((m, i) => '<button class="surah-row' + (i + 1 === curS ? ' cur' : '') + '" data-ps="' + (i + 1) + '" data-name="' + esc(m[0]) + '"><span class="n">' + (i + 1) + '</span><span class="grow"><b>' + esc(m[0]) + '</b><br><span class="small muted">' + m[1] + ' آية</span></span><span class="small muted">ص ' + m[3] + '</span></button>').join('');
+    T.sheet('<div class="stack qpick"><p class="h2">انتقل إلى</p>' +
+      '<input class="input" id="psIn" placeholder="ابحث عن سورة باسمها أو رقمها" autocomplete="off">' +
+      '<div class="seg" id="psV"><button data-v="surah" class="on">السور</button><button data-v="juz">الأجزاء</button></div>' +
+      '<div class="qpick-list" id="psL">' + listHtml() + '</div></div>', (sh) => {
+      const L = $('#psL', sh), inp = $('#psIn', sh);
+      const cur = $('.surah-row.cur', L); if (cur) setTimeout(() => cur.scrollIntoView({ block: 'center' }), 30);
+      $('#psV', sh).onclick = (e) => {
+        const b = e.target.closest('[data-v]'); if (!b) return;
+        view = b.dataset.v; $$('#psV button', sh).forEach(x => x.classList.toggle('on', x === b));
+        inp.style.display = view === 'surah' ? '' : 'none'; L.innerHTML = listHtml(); L.scrollTop = 0;
+      };
+      inp.oninput = () => {
+        const raw = inp.value.trim(), v = norm(raw);
+        $$('.surah-row', L).forEach(r => { r.style.display = !v || norm(r.dataset.name || '').includes(v) || r.dataset.ps === raw ? '' : 'none'; });
+      };
+      L.onclick = (e) => {
+        const j = e.target.closest('[data-jp]'); if (j) { T.closeSheet(); goPage(+j.dataset.jp); return; }
+        const b = e.target.closest('[data-ps]'); if (!b) return;
+        const sn = +b.dataset.ps, n = meta(sn)[1];
+        T.closeSheet();
+        T.sheet('<div class="stack"><p class="h2">سورة ' + esc(meta(sn)[0]) + '</p><p class="small muted" style="margin:0">' + n + ' آية • اضغط رقم الآية لتنتقل إليها</p>' +
+          '<button class="btn primary" data-aa="1">من أول السورة</button>' +
+          '<div class="qayah-grid">' + Array.from({ length: n }, (_, i) => '<button data-aa="' + (i + 1) + '">' + (i + 1) + '</button>').join('') + '</div></div>', (s2) => {
+          s2.onclick = (ev) => { const a = ev.target.closest('[data-aa]'); if (!a) return; T.closeSheet(); goPage(pageOf(sn, +a.dataset.aa), [sn, +a.dataset.aa]); };
+        });
+      };
+    });
+  }
+
+  function openReciters() {
+    const q = Q();
+    T.sheet('<div class="stack"><p class="h2">القارئ</p><p class="small muted" style="margin:0">التلاوة تحتاج اتصالاً بالإنترنت ما لم تُحمّل.</p>' +
+      '<div class="qpick-list">' + RECITERS.map(r => '<button class="surah-row' + (r[0] === reciter()[0] ? ' cur' : '') + '" data-r="' + r[0] + '"><span class="grow"><b>' + esc(r[1]) + '</b></span>' + (r[0] === reciter()[0] ? '<span class="small" style="color:var(--green)">✓</span>' : '') + '</button>').join('') + '</div></div>', (sh) => {
+      sh.onclick = (e) => { const b = e.target.closest('[data-r]'); if (!b) return; q.reciter = b.dataset.r; T.save(); T.closeSheet(); T.toast('القارئ: ' + reciter()[1]); if (P.on) stopAudio(); };
+    });
+  }
+
+  const OPTS = [
+    ['listen', 'headphones', 'استماع'], ['rec', 'user', 'القارئ'], ['radio', 'play', 'الإذاعات'], ['khatmah', 'star', 'الختمة'],
+    ['mark', 'check', 'وصلت هنا'], ['search', 'search', 'بحث'], ['memo', 'eye', 'الحفظ'], ['tasmee', 'mic', 'التسميع'], ['dl', 'down', 'تحميل']
+  ];
+
+  const MUSHAF = {
+    title: 'المصحف',
+    bare: true,
     hideTabs: true,
     render(p) {
       if (!ensureQuran()) return LOADING;
-      p.page = Math.max(1, Math.min(TOTAL, p.page || 1));
       const q = Q();
+      p.page = Math.max(1, Math.min(TOTAL, p.page || q.last || q.page || 1));
+      if (q.last !== p.page) { q.last = p.page; T.save(); }
+      const [fs, fa] = window.QURAN.pg[p.page - 1];
+      const isRoot = T.current().name === 'quran';
       return '<div class="mwrap" id="mw"><div class="mpage" id="mp">' + pageHtml(p.page) + '</div></div>' +
         '<div class="pbar" id="pbar" hidden><button class="icon-btn" id="pbS" aria-label="إيقاف">' + ICONS.stop + '</button><button class="icon-btn" id="pbP" aria-label="إيقاف مؤقت">' + ICONS.pause + '</button><span class="t" id="pbT"></span><button class="icon-btn" id="pbZ" aria-label="مؤقت النوم">' + ICONS.moon + '</button></div>' +
-        '<div class="mbar">' +
-          '<button class="btn sm" id="mPrev"' + (p.page <= 1 ? ' disabled' : '') + '>السابقة</button>' +
-          '<button class="btn sm ico" id="mListen" aria-label="استماع">' + ICONS.headphones + '</button>' +
-          '<button class="btn sm ' + (q.page === p.page ? 'soft' : 'primary') + '" id="mMark">' + ic('star', 16) + (q.page === p.page ? ' محفوظة' : ' وصلت هنا') + '</button>' +
-          '<button class="btn sm ico' + (q.memo ? ' on' : '') + '" id="mMemo" aria-label="وضع الحفظ">' + ICONS.eye + '</button>' +
-          '<button class="btn sm" id="mNext"' + (p.page >= TOTAL ? ' disabled' : '') + '>التالية</button>' +
+        '<div class="mov-top" id="ovT">' +
+          '<div class="mov-row">' +
+            (isRoot ? '<span class="mov-sp"></span>' : '<button class="mov-btn ico" id="ovBack" aria-label="رجوع">' + ICONS.back + '</button>') +
+            '<div class="mov-name"><b>سورة ' + esc(meta(fs)[0]) + '</b><span>الجزء ' + AR(juzOf(fs, fa)) + ' • صفحة ' + AR(p.page) + '</span></div>' +
+            '<button class="mov-btn" id="ovSurah">' + ic('book', 18) + ' السور</button>' +
+          '</div>' +
+          '<div class="mov-opts">' + OPTS.map(o => '<button data-o="' + o[0] + '" class="' + (o[0] === 'dl' ? 'native-only ' : '') + (o[0] === 'memo' && q.memo ? 'on' : '') + (o[0] === 'mark' && q.page === p.page ? 'on' : '') + '">' + ic(o[1], 21) + '<span>' + o[2] + '</span></button>').join('') + '</div>' +
+        '</div>' +
+        '<div class="mov-bot" id="ovB">' +
+          '<button class="mov-btn ico" id="mPrev" aria-label="الصفحة السابقة"' + (p.page <= 1 ? ' disabled' : '') + '>›</button>' +
+          '<button class="mov-play" id="mListen" aria-label="استماع">' + ICONS.headphones + '</button>' +
+          '<button class="mov-btn ico" id="mNext" aria-label="الصفحة التالية"' + (p.page >= TOTAL ? ' disabled' : '') + '>‹</button>' +
         '</div>';
     },
     mount(root, p) {
@@ -322,6 +383,17 @@
       const wrap = $('#mw', root), page = $('#mp', root);
       const q = Q();
       const body = $('.mbody', page);
+      document.body.classList.add('mfull');
+      document.body.classList.toggle('mroot', T.current().name === 'quran');
+      document.body.classList.toggle('mov', !!MUSHAF.ov);
+      const tabbar = $('#tabbar'), isRoot = T.current().name === 'quran';
+      const showOv = (on) => {
+        MUSHAF.ov = on;
+        document.body.classList.toggle('mov', on);
+        if (isRoot) { tabbar.classList.toggle('hide', !on); }
+      };
+      showOv(!!MUSHAF.ov);
+      T.native.call('keepAwake', true);
       body.classList.toggle('memo', !!q.memo);
       requestAnimationFrame(() => fit(page));
       P.turning = false;
@@ -329,35 +401,58 @@
       if (p.hl) {
         const [hs, ha] = p.hl; delete p.hl;
         setTimeout(() => { $$('.ay[data-s="' + hs + '"][data-a="' + ha + '"]', root).forEach(x => x.classList.add('sel', 'rev')); }, 80);
+        setTimeout(() => { $$('.ay.sel', root).forEach(x => x.classList.remove('sel')); }, 3500);
       }
-      $('#mListen', root).onclick = () => {
+      if (!q.fullHint) {
+        q.fullHint = 1; T.save();
+        setTimeout(() => T.toast('اضغط على الصفحة لإظهار الخيارات، واضغط مطوّلاً على الآية لخياراتها'), 500);
+      }
+      const goPage = (n, hlA) => {
+        if (n < 1 || n > TOTAL) return;
+        p.page = n; if (hlA) p.hl = hlA; P.turning = true; T.refresh();
+      };
+      const listen = () => {
         if (P.on) { togglePause(); return; }
         const first = pageAyahs(p.page)[0];
         playFrom(first[0], first[1]);
       };
+      $('#mListen', root).onclick = listen;
       $('#pbS', root).onclick = stopAudio;
       $('#pbP', root).onclick = togglePause;
       $('#pbZ', root).onclick = () => T.sheet('<div class="stack"><p class="h2">مؤقت النوم</p><p class="small muted">تتوقف التلاوة تلقائياً بعد المدة التي تختارها.</p>' +
-        '<div class="list">' + [[15, 'بعد 15 دقيقة'], [30, 'بعد 30 دقيقة'], [60, 'بعد ساعة'], ['surah', 'بنهاية السورة'], [0, 'إلغاء المؤقت']].map(o => '<button class="surah-row" data-z="' + o[0] + '"><span class="grow"><b>' + o[1] + '</b></span></button>').join('') + '</div></div>', (sh) => {
+        '<div class="list">' + [[15, 'بعد 15 دقيقة'], [30, 'بعد 30 دقيقة'], [60, 'بعد ساعة'], ['surah', 'بنهاية السورة'], [0, 'إلغاء المؤقت']].map(o => '<button class="surah-row" data-z="' + o[0] + '"><span class="grow">' + o[1] + '</span></button>').join('') + '</div></div>', (sh) => {
           sh.onclick = (e) => { const b = e.target.closest('[data-z]'); if (!b) return; const v = b.dataset.z; setSleep(v === 'surah' ? 'surah' : +v); T.closeSheet(); if (v !== '0') T.toast('ضُبط مؤقت النوم'); };
         });
-      $('#mMemo', root).onclick = () => {
-        q.memo = !q.memo; T.save();
-        body.classList.toggle('memo', q.memo);
-        $$('.ay.rev', body).forEach(x => x.classList.remove('rev'));
-        $('#mMemo', root).classList.toggle('on', q.memo);
-        T.toast(q.memo ? 'وضع الحفظ: اضغط على الآية لإظهارها' : 'أُلغي وضع الحفظ');
+      const back = $('#ovBack', root); if (back) back.onclick = () => T.back();
+      $('#ovSurah', root).onclick = () => openSurahPicker(goPage);
+      $('#ovT', root).querySelector('.mov-opts').onclick = (e) => {
+        const b = e.target.closest('[data-o]'); if (!b) return;
+        const o = b.dataset.o;
+        if (o === 'listen') listen();
+        else if (o === 'rec') openReciters();
+        else if (o === 'radio') T.go('radio');
+        else if (o === 'khatmah') T.go('qhub');
+        else if (o === 'mark') { markPage(p.page); T.refresh(); }
+        else if (o === 'search') T.go('qsearch');
+        else if (o === 'tasmee') T.go('tasmee', { page: p.page });
+        else if (o === 'dl') T.go('qdl');
+        else if (o === 'memo') {
+          q.memo = !q.memo; T.save();
+          body.classList.toggle('memo', q.memo);
+          $$('.ay.rev', body).forEach(x => x.classList.remove('rev'));
+          b.classList.toggle('on', q.memo);
+          T.toast(q.memo ? 'وضع الحفظ: اضغط على الآية لإظهارها' : 'أُلغي وضع الحفظ');
+        }
       };
       const goTo = (n, dir) => {
         if (n < 1 || n > TOTAL) return;
         page.style.transition = 'transform .18s ease-in, opacity .18s';
         page.style.transform = 'translateX(' + (dir > 0 ? 40 : -40) + 'px)';
         page.style.opacity = '0';
-        setTimeout(() => { p.page = n; P.turning = true; T.refresh(); }, 170);
+        setTimeout(() => goPage(n), 170);
       };
       $('#mPrev', root).onclick = () => goTo(p.page - 1, -1);
       $('#mNext', root).onclick = () => goTo(p.page + 1, 1);
-      $('#mMark', root).onclick = () => { markPage(p.page); T.refresh(); };
 
       // السحب: مثل المصحف الورقي، تسحب لليمين للصفحة التالية
       let x0 = null, y0 = 0, dx = 0;
@@ -376,16 +471,12 @@
         else { page.style.transition = 'transform .2s'; page.style.transform = ''; }
       });
 
-      page.addEventListener('click', (e) => {
-        if (Math.abs(dx) > 10) return;
-        const el = e.target.closest('.ay'); if (!el) return;
+      // خيارات الآية: بالضغط المطوّل عليها
+      const ayahSheet = (el) => {
         const s = +el.dataset.s, a = +el.dataset.a;
-        if (Q().memo && !el.classList.contains('rev')) {
-          $$('.ay[data-s="' + s + '"][data-a="' + a + '"]', root).forEach(x => x.classList.add('rev'));
-          T.buzzTap(); return;
-        }
         $$('.ay.sel', root).forEach(x => x.classList.remove('sel'));
         $$('.ay[data-s="' + s + '"][data-a="' + a + '"]', root).forEach(x => x.classList.add('sel'));
+        T.buzzTap();
         const text = ayahText(s, a);
         T.sheet('<div class="stack"><div class="small muted">سورة ' + esc(meta(s)[0]) + '، الآية ' + a + ' • صفحة ' + p.page + '</div>' +
           '<div class="quran" style="font-size:22px;line-height:2;text-align:center">' + esc(text) + '</div>' +
@@ -401,12 +492,39 @@
           $('#aCopy', sh).onclick = () => { T.copy('﴿' + text + '﴾ [' + meta(s)[0] + ': ' + a + ']'); T.closeSheet(); };
           $('#aShare', sh).onclick = () => { T.closeSheet(); T.shareImage('﴿' + text + '﴾', 'سورة ' + meta(s)[0] + '، الآية ' + a, ''); };
         });
+      };
+      let lpTimer = 0, lpFired = false, px = 0, py = 0;
+      page.addEventListener('pointerdown', (e) => {
+        lpFired = false; px = e.clientX; py = e.clientY;
+        const el = e.target.closest('.ay'); clearTimeout(lpTimer);
+        if (el) lpTimer = setTimeout(() => { lpFired = true; ayahSheet(el); }, 520);
+      });
+      page.addEventListener('pointermove', (e) => { if (Math.abs(e.clientX - px) > 8 || Math.abs(e.clientY - py) > 8) clearTimeout(lpTimer); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => page.addEventListener(ev, () => clearTimeout(lpTimer)));
+      page.addEventListener('contextmenu', (e) => e.preventDefault());
+      page.addEventListener('click', (e) => {
+        if (lpFired) { lpFired = false; return; }
+        if (Math.abs(dx) > 10) return;
+        const el = e.target.closest('.ay');
+        // وضع الحفظ: الضغطة تُظهر الآية المخفية
+        if (el && Q().memo && !el.classList.contains('rev')) {
+          $$('.ay[data-s="' + el.dataset.s + '"][data-a="' + el.dataset.a + '"]', root).forEach(x => x.classList.add('rev'));
+          T.buzzTap(); return;
+        }
+        showOv(!MUSHAF.ov);
       });
       const onResize = () => fit(page);
       window.addEventListener('resize', onResize);
-      return () => { window.removeEventListener('resize', onResize); if (!P.turning) stopAudio(); };
+      return () => {
+        window.removeEventListener('resize', onResize);
+        document.body.classList.remove('mfull', 'mov', 'mroot');
+        T.native.call('keepAwake', false);
+        if (!P.turning) stopAudio();
+      };
     }
-  });
+  };
+  T.register('mushaf', MUSHAF);
+  T.register('quran', MUSHAF);
 
   // ---------- تحميل التلاوة ----------
   const DL = { id: 0, s: 0, done: 0, total: 0, active: false };

@@ -9,7 +9,7 @@
     if (sec.indexOf('surah:') === 0) {
       const n = +sec.split(':')[1];
       T.go('quran');
-      const open = () => { T.go('mushaf', { page: window.QURAN.meta[n - 1][3] }); };
+      const open = () => { T.go('quran', { page: window.QURAN.meta[n - 1][3] }); };
       if (window.QURAN) open(); else { T.ensureQuran(); const w = setInterval(() => { if (window.QURAN) { clearInterval(w); open(); } }, 150); setTimeout(() => clearInterval(w), 8000); }
       return;
     }
@@ -17,7 +17,7 @@
     if (sec === 'adhkar_now') { const h = new Date().getHours(); T.go('home'); T.go('reader', { id: h >= 3 && h < 12 ? 'morning' : 'evening' }); return; }
     if (sec === 'mushaf_resume') {
       T.go('quran');
-      const open = () => { const q = T.state.quran || {}; T.go('mushaf', { page: Math.max(1, Math.min(604, q.page || 1)) }); };
+      const open = () => { const q = T.state.quran || {}; T.go('quran', { page: Math.max(1, Math.min(604, q.last || q.page || 1)) }); };
       if (window.QURAN) open(); else { T.ensureQuran(); const w = setInterval(() => { if (window.QURAN) { clearInterval(w); open(); } }, 150); setTimeout(() => clearInterval(w), 8000); }
       return;
     }
