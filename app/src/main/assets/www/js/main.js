@@ -368,10 +368,16 @@
     mount(root) {
       const t = T.state.tasbih;
       const draw = () => {
-        T.rollNumber($('#tNum', root), t.count);
         const target = t.target || 0;
+        // مع الهدف يبدأ العدّ من جديد بعد كل دورة: 33 ثم 1، وتُحسب الدورات المكتملة
+        const shown = target && t.count > 0 ? ((t.count - 1) % target) + 1 : t.count;
+        const rounds = target ? Math.floor(t.count / target) : 0;
+        T.rollNumber($('#tNum', root), shown);
         $('#tOf', root).textContent = target ? 'من ' + target : 'بلا حد';
-        $('#tToday', root).textContent = 'اضغط على ' + ((t.scene || 'hourglass') === 'planet' ? 'الكوكب' : 'المشهد') + ' للعدّ • مجموع اليوم: ' + (T.state.day.tasbih || 0);
+        const total = 'مجموع اليوم: ' + (T.state.day.tasbih || 0);
+        $('#tToday', root).textContent = (target && t.count > 0)
+          ? 'الدورات: ' + rounds + ' • ' + total
+          : 'اضغط على ' + ((t.scene || 'hourglass') === 'planet' ? 'الكوكب' : 'المشهد') + ' للعدّ • ' + total;
       };
       draw();
       const fx = { burst: false };
