@@ -142,7 +142,7 @@
         if (s2 > 114) { stopAudio(); return; }
         const cur = T.current();
         const pg = pageOf(s2, a2);
-        if (cur.name === 'mushaf' && cur.params.page !== pg) { P.turning = true; cur.params.page = pg; T.refresh(); }
+        if ((cur.name === 'mushaf' || cur.name === 'quran') && cur.params.page !== pg) { if (MUSHAF.turn) MUSHAF.turn(pg, 1); else { P.turning = true; cur.params.page = pg; T.refresh(); } }
         playFrom(s2, a2);
       });
       P.audio.addEventListener('error', () => { if (P.on) { T.toast('تعذّر تشغيل التلاوة، تأكد من الاتصال بالإنترنت'); stopAudio(); } });
@@ -352,21 +352,12 @@
     if (QF.pending.has(p)) return;
     QF.pending.add(p);
     const finish = (ok) => { QF.pending.delete(p); const w = QF.wait[p] || []; delete QF.wait[p]; w.forEach(f => f(ok)); };
-    const add = (buf) => {
-      try {
-        const f = new FontFace('qpc' + p, buf);
-        f.load().then(ff => { document.fonts.add(ff); QF.loaded.add(p); finish(true); }).catch(() => finish(false));
-      } catch (_) { finish(false); }
-    };
-    if (T.native.can('qpcFont')) {
-      const b64 = T.native.call('qpcFont', p);
-      if (b64) add(b64buf(b64)); // وإلا يُنزّله الأندرويد ثم يستدعي T.onQpcFont
-    } else {
-      const [u1, u2] = qpcUrls(p);
-      fetch(u1).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
-        .catch(() => fetch(u2).then(r => r.ok ? r.arrayBuffer() : Promise.reject()))
-        .then(add).catch(() => finish(false));
-    }
+    const n = 'p' + String(p).padStart(3, '0') + '.woff2';
+    const src = T.native.has ? 'url(https://qpc.tumaninah.app/' + n + ')' : qpcUrls(p).map(u => 'url(' + u + ')').join(', ');
+    try {
+      const f = new FontFace('qpc' + p, src);
+      f.load().then(ff => { document.fonts.add(ff); QF.loaded.add(p); finish(true); }).catch(() => finish(false));
+    } catch (_) { finish(false); }
   }
   T.onQpcFont = (p, ok) => {
     if (!ok) { QF.pending.delete(p); const w = QF.wait[p] || []; delete QF.wait[p]; w.forEach(f => f(false)); return; }
@@ -402,18 +393,27 @@
       '<div class="mfoot">' + (reached ? '<span class="reached">' + ic('star', 13) + ' وصلت هنا</span>' : '') + '<span class="qpn">' + AR(p) + '</span></div>';
   }
   /** حجم الخط بحيث يملأ أطول سطر عرض الصفحة، وتتوزع الكلمات على السطر كالمطبوع */
+  const FITC = {};
   function fitQ(pageEl, p) {
     const body = pageEl.querySelector('.qbody'); if (!body) return;
     const lines = [...body.querySelectorAll('.qt')];
     const W = body.clientWidth - 4, H = body.clientHeight;
     const lh = H / 15;
-    body.style.setProperty('--qlh', lh + 'px');
+    const key = p + '|' + W + 'x' + H, c = FITC[key];
+    if (c) {
+      lines.forEach((x, i) => { x.style.fontSize = c.F + 'px'; x.classList.toggle('c', c.cen[i]); });
+      body.querySelectorAll('.qsh').forEach(x => { x.style.fontSize = Math.min(c.F * 1.9, lh * 0.9) + 'px'; });
+      body.querySelectorAll('.qbs').forEach(x => { x.style.fontSize = (c.F * 0.95) + 'px'; });
+      return;
+    }
     const REF = 40;
     lines.forEach(x => { x.style.fontSize = REF + 'px'; x.classList.add('measure'); x.classList.remove('c'); });
     const nat = lines.map(x => x.scrollWidth);
     const mx = Math.max(1, ...nat);
     let F = Math.min(REF * (p <= 2 ? W * 0.8 : W) / mx * 0.985, lh / 1.42);
-    lines.forEach((x, i) => { x.style.fontSize = F + 'px'; x.classList.remove('measure'); if (p <= 2 || nat[i] / mx < 0.8) x.classList.add('c'); });
+    const cen = nat.map(w => p <= 2 || w / mx < 0.8);
+    lines.forEach((x, i) => { x.style.fontSize = F + 'px'; x.classList.remove('measure'); if (cen[i]) x.classList.add('c'); });
+    if (W > 50 && H > 50) FITC[key] = { F, cen };
     body.querySelectorAll('.qsh').forEach(x => { x.style.fontSize = Math.min(F * 1.9, lh * 0.9) + 'px'; });
     body.querySelectorAll('.qbs').forEach(x => { x.style.fontSize = (F * 0.95) + 'px'; });
   }
@@ -525,7 +525,7 @@
           page.classList.remove('qpage', 'qwait'); page.innerHTML = pageHtml(myPage);
           const b2 = $('.mbody', page); b2.classList.toggle('memo', !!q.memo); hl(); requestAnimationFrame(() => fit(page));
         };
-        if (QF.loaded.has(myPage)) requestAnimationFrame(refit);
+        if (QF.loaded.has(myPage)) { requestAnimationFrame(refit); [myPage + 1, myPage - 1, myPage + 2].forEach(n => loadQpcFont(n)); }
         else {
           requestAnimationFrame(refit);
           loadQpcFont(myPage, (ok) => ok ? ready() : fallback());
@@ -543,10 +543,55 @@
         q.fullHint = 1; T.save();
         setTimeout(() => T.toast('اضغط على الصفحة لإظهار الخيارات، واضغط مطوّلاً على الآية لخياراتها'), 500);
       }
-      const goPage = (n, hlA) => {
-        if (n < 1 || n > TOTAL) return;
-        p.page = n; if (hlA) p.hl = hlA; P.turning = true; T.refresh();
+      // تقليب الصفحة في مكانها: تُجهَّز الصفحة الجديدة (وخطها) ثم تنزلق بهدوء، بدون إعادة بناء الشاشة
+      let turnSeq = 0;
+      const updateChrome = () => {
+        const [fs2, fa2] = window.QURAN.pg[p.page - 1];
+        const nm = $('.mov-name', root);
+        if (nm) nm.innerHTML = '<b>سورة ' + esc(meta(fs2)[0]) + '</b><span>الجزء ' + AR(juzOf(fs2, fa2)) + ' • صفحة ' + AR(p.page) + '</span>';
+        $('#mPrev', root).disabled = p.page <= 1;
+        $('#mNext', root).disabled = p.page >= TOTAL;
+        const mk = $('[data-o="mark"]', root); if (mk) mk.classList.toggle('on', Q().page === p.page);
       };
+      const swapIn = (n, dir, html, isPrint) => {
+        page.style.transition = 'none';
+        page.classList.toggle('qpage', isPrint); page.classList.remove('qwait');
+        page.innerHTML = html;
+        const mb = $('.mbody', page); mb.classList.toggle('memo', !!Q().memo);
+        if (isPrint) fitQ(page, n); else fit(page);
+        page.style.opacity = '0.35';
+        page.style.transform = 'translateX(' + (dir > 0 ? -28 : 28) + 'px)';
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          page.style.transition = 'transform .2s ease-out, opacity .2s ease-out';
+          page.style.transform = ''; page.style.opacity = '';
+        }));
+        hl();
+      };
+      const turnTo = (n, dir, hlA) => {
+        if (n < 1 || n > TOTAL) return;
+        const seq = ++turnSeq;
+        p.page = n; if (Q().last !== n) { Q().last = n; T.save(); }
+        updateChrome();
+        const done = () => {
+          if (seq !== turnSeq) return;
+          if (hlA) {
+            $$('.ay[data-s="' + hlA[0] + '"][data-a="' + hlA[1] + '"]', page).forEach(x => x.classList.add('sel', 'rev'));
+            setTimeout(() => { $$('.ay.sel', page).forEach(x => x.classList.remove('sel')); }, 3500);
+          }
+          if (MUSHAF.print) [n + 1, n - 1, n + 2].forEach(k => loadQpcFont(k));
+        };
+        if (MUSHAF.print && window.QPC) {
+          if (QF.loaded.has(n)) { swapIn(n, dir, qpcPageHtml(n), true); done(); return; }
+          let settled = false;
+          const fb = setTimeout(() => { if (settled || seq !== turnSeq) return; settled = true; swapIn(n, dir, pageHtml(n), false); done(); }, 1500);
+          loadQpcFont(n, (ok) => {
+            if (settled || seq !== turnSeq) return; settled = true; clearTimeout(fb);
+            swapIn(n, dir, ok ? qpcPageHtml(n) : pageHtml(n), ok); done();
+          });
+        } else { swapIn(n, dir, pageHtml(n), false); done(); }
+      };
+      MUSHAF.turn = turnTo;
+      const goPage = (n, hlA) => turnTo(n, n >= p.page ? 1 : -1, hlA);
       const listen = () => {
         if (P.on) { togglePause(); return; }
         const first = pageAyahs(p.page)[0];
@@ -568,7 +613,7 @@
         else if (o === 'rec') openReciters();
         else if (o === 'radio') T.go('radio');
         else if (o === 'khatmah') T.go('qhub');
-        else if (o === 'mark') { markPage(p.page); T.refresh(); }
+        else if (o === 'mark') { markPage(p.page); updateChrome(); const f = $('.mfoot', page); if (f && !$('.reached', f)) f.insertAdjacentHTML('afterbegin', '<span class="reached">' + ic('star', 13) + ' وصلت هنا</span>'); }
         else if (o === 'search') T.go('qsearch');
         else if (o === 'tasmee') T.go('tasmee', { page: p.page });
         else if (o === 'dl') T.go('qdl');
@@ -581,13 +626,7 @@
           T.toast(q.memo ? 'وضع الحفظ: اضغط على الآية لإظهارها' : 'أُلغي وضع الحفظ');
         }
       };
-      const goTo = (n, dir) => {
-        if (n < 1 || n > TOTAL) return;
-        page.style.transition = 'transform .18s ease-in, opacity .18s';
-        page.style.transform = 'translateX(' + (dir > 0 ? 40 : -40) + 'px)';
-        page.style.opacity = '0';
-        setTimeout(() => goPage(n), 170);
-      };
+      const goTo = (n, dir) => turnTo(n, dir);
       $('#mPrev', root).onclick = () => goTo(p.page - 1, -1);
       $('#mNext', root).onclick = () => goTo(p.page + 1, 1);
 
@@ -657,6 +696,7 @@
         document.body.classList.remove('mfull', 'mov', 'mroot');
         T.native.call('keepAwake', false);
         if (!P.turning) stopAudio();
+        MUSHAF.turn = null;
       };
     }
   };

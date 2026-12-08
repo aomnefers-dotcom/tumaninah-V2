@@ -66,6 +66,16 @@ class AppActivity : Activity() {
         }
         web.webChromeClient = WebChromeClient()
         web.webViewClient = object : WebViewClient() {
+            /** خطوط صفحات المصحف تُخدَم من الملفات المحفوظة (وتُنزّل عند الحاجة) بعيداً عن الواجهة */
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
+                val u = request.url
+                if (u.host != "qpc.tumaninah.app") return null
+                val m = Regex("p(\\d{3})\\.woff2").find(u.path ?: "") ?: return null
+                val p = m.groupValues[1].toInt()
+                val f = QpcFonts.ensureSync(this@AppActivity, p) ?: return android.webkit.WebResourceResponse("text/plain", null, 404, "Not Found", mapOf("Access-Control-Allow-Origin" to "*"), null)
+                return android.webkit.WebResourceResponse("font/woff2", null, 200, "OK",
+                    mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "max-age=31536000"), java.io.FileInputStream(f))
+            }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
                 if (url.scheme == "file") return false

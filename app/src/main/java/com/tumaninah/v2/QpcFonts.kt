@@ -37,10 +37,27 @@ object QpcFonts {
         }
     }
 
+    /** للطلبات المعترضة من الواجهة: يرجع الملف (ينزّله أولاً إن لزم) */
+    fun ensureSync(context: Context, p: Int): File? {
+        if (p < 1 || p > TOTAL) return null
+        if (has(context, p)) return file(context, p)
+        return if (download(context, p)) file(context, p) else null
+    }
+
+    @Synchronized private fun lockFor(p: Int): Any = locks.getOrPut(p) { Any() }
+    private val locks = HashMap<Int, Any>()
+
     private fun download(context: Context, p: Int): Boolean {
+        synchronized(lockFor(p)) {
+            if (has(context, p)) return true
+            return downloadNow(context, p)
+        }
+    }
+
+    private fun downloadNow(context: Context, p: Int): Boolean {
         val target = file(context, p)
         for (u in urls(p)) {
-            val tmp = File(dir(context), name(p) + ".part")
+            val tmp = File(dir(context), name(p) + "." + Thread.currentThread().id + ".part")
             try {
                 val c = URL(u).openConnection() as HttpURLConnection
                 c.connectTimeout = 15000
