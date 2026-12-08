@@ -600,3 +600,92 @@ body.mfull .mwrap:has(.qpage){padding-left:0;padding-right:0;padding-top:calc(4p
 .cp-row{align-items:center;gap:12px}
 .cp-row.win .cp-num{background:var(--gold-soft);color:var(--gold)}
 .cp-pts{font-weight:700;font-size:18px;color:var(--ink)}
+/* ———— الخلفية الحيّة ———— */
+#amb{position:fixed;inset:0;z-index:25;pointer-events:none;overflow:hidden;contain:strict;
+  --shade:rgba(30,42,37,.11);--glint:var(--gold);--tbh:66px}
+:root[data-theme=dark] #amb{--shade:rgba(232,228,218,.07)}
+#amb[hidden]{display:none}
+#amb.paused *,#amb.paused *::before,#amb.paused *::after{animation-play-state:paused!important}
+body.amb-ground-on #screen{padding-bottom:150px}
+
+/* ظل النخلة */
+.amb-palm svg{position:absolute;left:-26px;top:-24px;width:330px;height:390px;transform-origin:0 0;fill:var(--shade);stroke:var(--shade);filter:blur(1.4px)}
+.amb-palm .f1{animation:ambSway 9s ease-in-out infinite alternate}
+.amb-palm .f2{animation:ambSway 7s ease-in-out -3s infinite alternate;opacity:.85}
+.amb-palm .f3{animation:ambSway 11s ease-in-out -5s infinite alternate;opacity:.7}
+@keyframes ambSway{from{transform:rotate(-2.2deg)}to{transform:rotate(2.6deg)}}
+
+/* الشريط السفلي (ماء أو رمل) فوق التبويبات */
+.amb-ground{position:absolute;left:0;right:0;bottom:var(--tbh);height:54px;overflow:hidden}
+.amb-water{background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--green) 9%,transparent))}
+.amb-water svg{position:absolute;left:0;bottom:0;width:200%;height:100%;fill:var(--green)}
+.amb-water .w1{opacity:.12;animation:ambDrift 38s linear infinite}
+.amb-water .w2{opacity:.15;animation:ambDrift 26s linear infinite reverse}
+.amb-water .w3{opacity:.2;animation:ambDrift 18s linear infinite}
+@keyframes ambDrift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.amb-water .glints i{position:absolute;width:18px;height:2px;border-radius:2px;background:var(--glint);opacity:0;animation:ambGlint 6s ease-in-out infinite}
+@keyframes ambGlint{0%,100%{opacity:0;transform:translateX(0) scaleX(.4)}50%{opacity:.55;transform:translateX(-14px) scaleX(1)}}
+
+/* ذرّات النور */
+.amb-motes i{position:absolute;bottom:-12px;animation:ambRise linear infinite}
+.amb-motes b{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle,var(--gold) 0,color-mix(in srgb,var(--gold) 40%,transparent) 45%,transparent 72%);animation:ambWave ease-in-out infinite alternate}
+@keyframes ambRise{0%{transform:translateY(0);opacity:0}10%{opacity:.75}85%{opacity:.6}100%{transform:translateY(-105vh);opacity:0}}
+@keyframes ambWave{from{transform:translateX(-10px)}to{transform:translateX(10px)}}
+
+/* الزخرفة التي تتنفس */
+.amb-star{position:absolute}
+.amb-star svg{width:100%;height:100%;fill:none;stroke:var(--gold);stroke-width:1.3}
+.amb-star g{transform-origin:center;transform-box:fill-box}
+.amb-star.big{width:560px;height:560px;right:-230px;bottom:90px;opacity:.2;animation:ambBreath 10s ease-in-out infinite alternate}
+.amb-star.big svg{animation:ambSpin 160s linear infinite}
+.amb-star.small{width:240px;height:240px;left:-90px;top:-70px;opacity:.18;animation:ambBreath 8s ease-in-out -4s infinite alternate}
+.amb-star.small svg{animation:ambSpin 120s linear infinite reverse}
+@keyframes ambSpin{to{transform:rotate(360deg)}}
+@keyframes ambBreath{from{transform:scale(.95)}to{transform:scale(1.05)}}
+
+/* ظلال الغيم */
+.amb-clouds i{position:absolute;left:100%;border-radius:50%;background:radial-gradient(closest-side,var(--shade),transparent);animation:ambCloud linear infinite}
+.amb-clouds i::before,.amb-clouds i::after{content:"";position:absolute;border-radius:50%;background:radial-gradient(closest-side,var(--shade),transparent)}
+.amb-clouds i::before{width:70%;height:90%;left:-30%;top:20%}
+.amb-clouds i::after{width:60%;height:80%;left:55%;top:-25%}
+@keyframes ambCloud{from{transform:translateX(0)}to{transform:translateX(calc(-100vw - 520px))}}
+
+/* الكثبان */
+.amb-dunes{height:64px}
+.amb-dunes svg{position:absolute;left:0;bottom:0;width:200%;height:100%;fill:var(--gold)}
+.amb-dunes .d1{opacity:.16;animation:ambDrift 140s linear infinite}
+.amb-dunes .d2{opacity:.22;animation:ambDrift 100s linear infinite}
+.amb-dunes .d3{opacity:.3;animation:ambDrift 70s linear infinite}
+.amb-dunes .sand i{position:absolute;width:2px;height:2px;border-radius:50%;background:var(--gold);opacity:0;animation:ambSand 5s ease-out infinite}
+@keyframes ambSand{0%{opacity:0;transform:translate(0,0)}15%{opacity:.7}100%{opacity:0;transform:translate(-90px,-16px)}}
+
+/* الفانوس */
+.amb-lantern{position:absolute;top:0;left:calc(50% - 26px);width:52px;height:112px}
+.amb-lantern .sw{position:absolute;inset:0;transform-origin:50% 0;animation:ambSwing 6.5s ease-in-out infinite alternate}
+.amb-lantern svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.amb-lantern .cap{fill:var(--gold);fill-opacity:.35}
+.amb-lantern .body{fill:var(--gold);fill-opacity:.1}
+.amb-lantern .bars{stroke-width:.9;opacity:.6}
+.amb-lantern .flame{fill:var(--gold);stroke:none;fill-opacity:.75;transform-origin:30px 82px;transform-box:view-box;animation:ambFlame 2.6s ease-in-out infinite}
+.amb-lantern .glow{position:absolute;left:50%;top:58%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gold) 32%,transparent),transparent);animation:ambFlick 3.4s ease-in-out infinite}
+@keyframes ambSwing{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes ambFlame{0%,100%{transform:scale(1,1)}30%{transform:scale(.88,1.08)}60%{transform:scale(1.06,.94)}}
+@keyframes ambFlick{0%,100%{opacity:.75}25%{opacity:.95}50%{opacity:.7}75%{opacity:1}}
+
+/* حسب الوقت */
+.amb-glow{position:absolute;left:0;right:0}
+.amb-glow.dawn{top:0;height:260px;background:linear-gradient(to bottom,color-mix(in srgb,#8FB4C9 16%,transparent),transparent);animation:ambGlowB 14s ease-in-out infinite alternate}
+.amb-glow.dusk{bottom:0;height:55vh;background:linear-gradient(to top,color-mix(in srgb,#D99A4E 20%,transparent),transparent);animation:ambGlowB 12s ease-in-out infinite alternate}
+@keyframes ambGlowB{from{opacity:.55}to{opacity:1}}
+.amb-stars i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:var(--gold);box-shadow:0 0 6px color-mix(in srgb,var(--gold) 70%,transparent);animation:ambTwinkle ease-in-out infinite}
+@keyframes ambTwinkle{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:.9;transform:scale(1)}}
+.amb-stars .shoot{position:absolute;top:12%;right:-10%;width:90px;height:1.5px;border-radius:2px;background:linear-gradient(to left,transparent,var(--gold));opacity:0;transform:rotate(-18deg);animation:ambShoot 41s ease-in infinite 9s}
+@keyframes ambShoot{0%,96%{opacity:0;transform:rotate(-18deg) translateX(0)}97%{opacity:.8}100%{opacity:0;transform:rotate(-18deg) translateX(-70vw)}}
+.amb-birds .flock{position:absolute;right:-90px;width:90px;height:40px;animation:ambFly 24s linear forwards}
+.amb-birds svg{position:absolute;right:var(--x);top:var(--y);width:16px;height:7px;fill:none;stroke:var(--muted);stroke-width:1.4;stroke-linecap:round;opacity:.55;animation:ambFlap .9s ease-in-out infinite alternate}
+@keyframes ambFly{from{transform:translate(0,0)}to{transform:translate(calc(-100vw - 180px),-50px)}}
+@keyframes ambFlap{from{transform:scaleY(1)}to{transform:scaleY(.35)}}
+@media (prefers-reduced-motion:reduce){#amb *{animation-duration:0s!important;animation-iteration-count:1!important}}
+.amb-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.amb-pick button{padding:11px 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2);color:var(--ink);font:inherit;font-size:14px}
+.amb-pick button.on{border-color:var(--green);background:var(--green-soft);color:var(--green);font-weight:700}
