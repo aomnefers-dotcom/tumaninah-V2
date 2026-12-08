@@ -32,9 +32,9 @@
       '</div></article>';
   }
   const SILENT_NOTE = {
-    sound: 'يُرفع الأذان بصوته حتى لو كان الهاتف صامتاً.',
-    notify: 'لا صوت، يصلك إشعار مع اهتزاز فقط.',
-    none: 'لا صوت ولا إشعار ولا اهتزاز من التطبيق ما دام الهاتف صامتاً.'
+    sound: 'يُرفع الأذان والتنبيه قبله والأذكار الصوتية بالصوت حتى لو كان الهاتف صامتاً.',
+    notify: 'لا يخرج أي صوت من التطبيق: لا أذان ولا تنبيه قبله ولا أذكار صوتية ولا صوت تذكير، ويصلك إشعار مع اهتزاز فقط.',
+    none: 'لا صوت ولا إشعار ولا اهتزاز من التطبيق ما دام الهاتف صامتاً أو على الاهتزاز أو «عدم الإزعاج».'
   };
   const silentMode = () => { const P = T.state.prayer; return P.silentMode || (P.respectSilent === false ? 'sound' : 'notify'); };
   T.register('prayer', {
@@ -87,7 +87,7 @@
           five.map(k => '<button class="item vrow" data-v="' + k + '"><span class="grow">أذان ' + T.PRAYER_NAMES[k] + '</span><span class="muted small">' + esc(T.adhanVoiceName(P.voices[k])) + '</span><span class="muted" style="font-size:20px;line-height:1">‹</span></button>').join('') +
           (five.some(k => P.voices[k] === 'custom') ? '<div class="item small"><span class="grow muted">' + (customName ? 'ملفك: ' + esc(customName) : 'لم تختر ملفاً بعد') + '</span><button class="btn sm soft" id="aPick">' + (customName ? 'تغيير الملف' : 'اختيار ملف') + '</button></div>' : '') +
           '<div class="item" style="display:block"><span>إذا كان الهاتف صامتاً</span>' +
-            '<div class="seg" id="aSilent" style="margin-top:8px">' + [['sound', 'الأذان بصوته'], ['notify', 'إشعار واهتزاز'], ['none', 'لا شيء']].map(o => '<button data-sm="' + o[0] + '" class="' + (silentMode() === o[0] ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div>' +
+            '<div class="seg" id="aSilent" style="margin-top:8px">' + [['sound', 'بصوت دائماً'], ['notify', 'بدون صوت'], ['none', 'لا شيء']].map(o => '<button data-sm="' + o[0] + '" class="' + (silentMode() === o[0] ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div>' +
             '<span class="small muted" style="display:block;margin-top:6px" id="aSilentNote">' + SILENT_NOTE[silentMode()] + '</span></div>' +
           '<div class="item"><span class="grow small muted">التجربة بصوت أذان الصلاة القادمة</span><button class="btn sm" id="aTest">تجربة بعد 10 ثوانٍ</button></div>' +
         '</div></div>' +

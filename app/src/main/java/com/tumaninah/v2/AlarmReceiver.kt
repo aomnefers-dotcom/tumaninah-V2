@@ -3,7 +3,9 @@ package com.tumaninah.v2
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.app.NotificationManager
 import android.media.AudioManager
+import android.os.Build
 import java.util.Calendar
 
 class AlarmReceiver : BroadcastReceiver() {
@@ -35,7 +37,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 val label = if (isTest) "تجربة الأذان" else "أذان $name"
                 if (key == "sunrise" && !isTest) {
                     Notifier.simple(
-                        context, Notifier.ID_ADHAN, Notifier.CH_REMINDER,
+                        context, Notifier.ID_ADHAN, remCh(context, cfg),
                         "حان وقت الشروق", "انتهى وقت صلاة الفجر", "prayer"
                     )
                     EventLog.add(context, "الشروق", sched, "إشعار")
@@ -96,7 +98,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     morning -> "حان وقت أذكار الصباح، حصّن يومك بذكر الله"
                     else -> "حان وقت أذكار المساء، حصّن ليلتك بذكر الله"
                 }
-                Notifier.simple(context, if (morning) 6101 else 6102, Notifier.CH_REMINDER, title, body, if (morning) "morning" else "evening")
+                Notifier.simple(context, if (morning) 6101 else 6102, remCh(context, cfg), title, body, if (morning) "morning" else "evening")
                 EventLog.add(context, title + (if (follow) " (تذكير ذكي)" else ""), sched, "إشعار")
             }
 
@@ -104,7 +106,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 val mins = intent.getIntExtra(Scheduler.EXTRA_MINUTES, 0)
                 val title = if (mins > 0) "يقترب الثلث الأخير من الليل" else "دخل الثلث الأخير من الليل"
                 val body = "«ينزل ربنا تبارك وتعالى كل ليلة إلى السماء الدنيا حين يبقى ثلث الليل الآخر، يقول: من يدعوني فأستجيب له، من يسألني فأعطيه، من يستغفرني فأغفر له» (البخاري 1145)"
-                Notifier.simple(context, 6104, Notifier.CH_REMINDER, title, body, "prayer")
+                Notifier.simple(context, 6104, remCh(context, cfg), title, body, "prayer")
                 EventLog.add(context, "الثلث الأخير من الليل", sched, "إشعار")
             }
             Scheduler.ACTION_REMINDER -> {
@@ -112,7 +114,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 val r = cfg.reminders.getOrNull(idx) ?: return
                 if (!r.enabled) return
                 Notifier.simple(
-                    context, Notifier.ID_REMINDER_BASE + idx, Notifier.CH_REMINDER,
+                    context, Notifier.ID_REMINDER_BASE + idx, remCh(context, cfg),
                     r.title, r.body.ifBlank { "ألا بذكر الله تطمئن القلوب" }, r.section
                 )
                 EventLog.add(context, r.title, sched, "إشعار")
@@ -133,10 +135,22 @@ class AlarmReceiver : BroadcastReceiver() {
         }
     }
 
+    /** الهاتف صامت بأي طريقة: الصامت، أو الاهتزاز، أو «عدم الإزعاج»، أو صوت الرنين على الصفر */
     private fun isSilent(context: Context): Boolean {
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
-        return am.ringerMode != AudioManager.RINGER_MODE_NORMAL
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        if (am != null) {
+            if (am.ringerMode != AudioManager.RINGER_MODE_NORMAL) return true
+            try { if (am.getStreamVolume(AudioManager.STREAM_RING) == 0) return true } catch (_: Exception) {}
+        }
+        if (Build.VERSION.SDK_INT >= 23) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            if (nm != null && nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL) return true
+        }
+        return false
     }
+    /** قناة التذكيرات: بلا صوت إن كان الهاتف صامتاً */
+    private fun remCh(context: Context, cfg: Config) =
+        if (cfg.respectSilent && isSilent(context)) Notifier.CH_SILENT else Notifier.CH_REMINDER
 
     /** يشغّل الصوت، ويرجّع وصف شنو صار (للسجل) */
     private fun play(context: Context, cfg: Config, sound: String, title: String, body: String, notifId: Int, section: String = "prayer"): String {
