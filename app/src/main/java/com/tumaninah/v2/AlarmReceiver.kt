@@ -21,6 +21,12 @@ class AlarmReceiver : BroadcastReceiver() {
         try { OngoingCard.update(context) } catch (_: Exception) {}
         if (action == Scheduler.ACTION_TICK || action == Scheduler.ACTION_REPOST) return
 
+        // الهاتف صامت والمستخدم اختار ألا يصله شيء: لا صوت ولا إشعار
+        if (action != Scheduler.ACTION_TEST && cfg.silentNone && isSilent(context)) {
+            EventLog.add(context, silentLabel(action, intent), sched, "الهاتف صامت: لم يُرسل شيء")
+            return
+        }
+
         when (action) {
             Scheduler.ACTION_ADHAN, Scheduler.ACTION_TEST -> {
                 val key = intent.getStringExtra(Scheduler.EXTRA_KEY) ?: "dhuhr"
@@ -111,6 +117,19 @@ class AlarmReceiver : BroadcastReceiver() {
                 )
                 EventLog.add(context, r.title, sched, "إشعار")
             }
+        }
+    }
+
+    private fun silentLabel(action: String, intent: Intent): String {
+        val key = intent.getStringExtra(Scheduler.EXTRA_KEY)
+        return when (action) {
+            Scheduler.ACTION_ADHAN -> if (key == "sunrise") "الشروق" else "أذان " + (PrayerTimes.NAMES[key] ?: "")
+            Scheduler.ACTION_PRE -> "قبل أذان " + (PrayerTimes.NAMES[key] ?: "")
+            Scheduler.ACTION_HOUR -> "أستغفر الله"
+            Scheduler.ACTION_HALF -> "الصلاة على النبي ﷺ"
+            Scheduler.ACTION_ADHKAR -> if (key == "fajr") "أذكار الصباح" else "أذكار المساء"
+            Scheduler.ACTION_NIGHT -> "الثلث الأخير من الليل"
+            else -> "تذكير"
         }
     }
 

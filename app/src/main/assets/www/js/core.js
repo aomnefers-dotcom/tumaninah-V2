@@ -149,7 +149,7 @@
   T.syncNative = function () {
     const p = T.state.prayer, r = T.state.rem;
     const cfg = {
-      adhanEnabled: p.adhanEnabled, adhanStyle: p.adhanStyle, adhanVoices: p.voices, respectSilent: p.respectSilent,
+      adhanEnabled: p.adhanEnabled, adhanStyle: p.adhanStyle, adhanVoices: p.voices, respectSilent: p.silentMode ? p.silentMode !== 'sound' : p.respectSilent !== false, silentNone: p.silentMode === 'none',
       prayers: p.prayers, pre: preMap(), offsets: p.offsets, vibrate: T.state.settings.vibrate,
       stopByVolume: T.state.settings.stopByVolume !== false, stopByShake: T.state.settings.stopByShake !== false,
       persistentNotif: T.state.settings.persistentNotif !== false,

@@ -31,6 +31,12 @@
         (P.lastThird ? '<div class="seg" id="ltB">' + [[0, 'عند دخوله'], [15, 'قبله بربع ساعة'], [30, 'قبله بنصف ساعة']].map(x => '<button data-n="' + x[0] + '" class="' + ((Number(P.lastThirdBefore) || 0) === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>' : '') +
       '</div></article>';
   }
+  const SILENT_NOTE = {
+    sound: 'يُرفع الأذان بصوته حتى لو كان الهاتف صامتاً.',
+    notify: 'لا صوت، يصلك إشعار مع اهتزاز فقط.',
+    none: 'لا صوت ولا إشعار ولا اهتزاز من التطبيق ما دام الهاتف صامتاً.'
+  };
+  const silentMode = () => { const P = T.state.prayer; return P.silentMode || (P.respectSilent === false ? 'sound' : 'notify'); };
   T.register('prayer', {
     title: 'أوقات الصلاة',
     sub: () => (window.PRAYER_DATA || {}).region || '',
@@ -80,7 +86,9 @@
           '<div class="item"><span class="grow">تشغيل الأذان</span>' + sw('aOn', P.adhanEnabled) + '</div>' +
           five.map(k => '<button class="item vrow" data-v="' + k + '"><span class="grow">أذان ' + T.PRAYER_NAMES[k] + '</span><span class="muted small">' + esc(T.adhanVoiceName(P.voices[k])) + '</span><span class="muted" style="font-size:20px;line-height:1">‹</span></button>').join('') +
           (five.some(k => P.voices[k] === 'custom') ? '<div class="item small"><span class="grow muted">' + (customName ? 'ملفك: ' + esc(customName) : 'لم تختر ملفاً بعد') + '</span><button class="btn sm soft" id="aPick">' + (customName ? 'تغيير الملف' : 'اختيار ملف') + '</button></div>' : '') +
-          '<div class="item"><span class="grow">احترام الوضع الصامت<br><span class="small muted">إذا كان الهاتف صامتاً: إشعار واهتزاز من دون صوت</span></span>' + sw('aSilent', P.respectSilent) + '</div>' +
+          '<div class="item" style="display:block"><span>إذا كان الهاتف صامتاً</span>' +
+            '<div class="seg" id="aSilent" style="margin-top:8px">' + [['sound', 'الأذان بصوته'], ['notify', 'إشعار واهتزاز'], ['none', 'لا شيء']].map(o => '<button data-sm="' + o[0] + '" class="' + (silentMode() === o[0] ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div>' +
+            '<span class="small muted" style="display:block;margin-top:6px" id="aSilentNote">' + SILENT_NOTE[silentMode()] + '</span></div>' +
           '<div class="item"><span class="grow small muted">التجربة بصوت أذان الصلاة القادمة</span><button class="btn sm" id="aTest">تجربة بعد 10 ثوانٍ</button></div>' +
         '</div></div>' +
         '<div class="web-only card note small">الأذان وتنبيهات الصلاة تعمل في نسخة أندرويد فقط. هنا تجد الأوقات والإقامة وجدول الشهر.</div>' +
@@ -144,7 +152,13 @@
       if (lt) lt.onclick = () => { P.lastThird = !P.lastThird; changed(true); if (P.lastThird) T.toast('سيصلك تنبيه بدخول الثلث الأخير من الليل'); };
       const ltb = $('#ltB', root);
       if (ltb) ltb.onclick = (e) => { const b = e.target.closest('[data-n]'); if (b) { P.lastThirdBefore = +b.dataset.n; changed(true); } };
-      $('#aSilent', root).onclick = () => { P.respectSilent = !P.respectSilent; changed(true); };
+      $('#aSilent', root).onclick = (e) => {
+        const b = e.target.closest('[data-sm]'); if (!b) return;
+        P.silentMode = b.dataset.sm; P.respectSilent = P.silentMode !== 'sound';
+        $$('#aSilent button', root).forEach(x => x.classList.toggle('on', x === b));
+        $('#aSilentNote', root).textContent = SILENT_NOTE[P.silentMode];
+        changed(false);
+      };
       const voiceSheet = (k) => {
         let pick = P.voices[k];
         const draw = () => '<div class="stack"><p class="h2">صوت أذان ' + T.PRAYER_NAMES[k] + '</p><div class="list">' +

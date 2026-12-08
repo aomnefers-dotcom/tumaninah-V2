@@ -26,6 +26,8 @@ data class Config(
     val preMinutes: Map<String, Int> = PrayerTimes.KEYS.associateWith { 0 },
     val offsets: Map<String, Int> = PrayerTimes.KEYS.associateWith { 0 },
     val respectSilent: Boolean = true,
+    /** إذا كان الهاتف صامتاً: لا يُرسل أي إشعار من التطبيق */
+    val silentNone: Boolean = false,
     val vibrate: Boolean = true,
     val stopByVolume: Boolean = true,
     val stopByShake: Boolean = true,
@@ -149,6 +151,7 @@ object ConfigStore {
             preMinutes = pre,
             offsets = offsets,
             respectSilent = o.optBoolean("respectSilent", def.respectSilent),
+            silentNone = o.optBoolean("silentNone", def.silentNone),
             vibrate = o.optBoolean("vibrate", def.vibrate),
             stopByVolume = o.optBoolean("stopByVolume", def.stopByVolume),
             stopByShake = o.optBoolean("stopByShake", def.stopByShake),
