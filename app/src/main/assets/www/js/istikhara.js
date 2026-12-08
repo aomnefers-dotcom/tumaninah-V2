@@ -37,7 +37,7 @@
         '<div class="field"><label for="istNeed">حاجتك (اختياري)</label>' +
           '<input class="input" id="istNeed" type="text" maxlength="80" placeholder="مثال: السفر إلى بغداد للعمل" value="' + esc(need()) + '"></div>' +
         '<article class="dcard ist-dua"><div class="lbl">دعاء الاستخارة</div>' +
-          '<div class="dhikr" id="istDua">' + esc(P1) + needHtml() + esc(P2) + needHtml() + esc(P3) + '</div>' +
+          '<div class="dhikr ink" id="istDua">' + esc(P1) + needHtml() + esc(P2) + needHtml() + esc(P3) + '</div>' +
           '<div class="source">' + esc(SOURCE) + '</div>' +
           '<div class="small muted" style="margin-top:6px">' + esc(NOTE) + '</div>' +
           '<div class="foot"><div class="row"><button class="btn sm" id="istCopy">' + T.ICONS.copy.replace('<svg', '<svg width="16" height="16"') + ' نسخ</button></div></div>' +

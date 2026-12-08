@@ -167,7 +167,7 @@
         const done = c >= it.count;
         return '<article class="dcard' + (done ? ' done' : '') + '" data-id="' + it.id + '">' +
           '<div class="lbl">' + esc(it.label) + '</div>' +
-          '<div class="dhikr">' + esc(it.text) + '</div>' +
+          '<div class="dhikr ink">' + esc(it.text) + '</div>' +
           (it.virtue ? '<div class="source">' + esc(it.virtue) + '</div>' : '') +
           '<div class="foot">' +
             '<div class="row"><button class="icon-btn" data-share="' + it.id + '" aria-label="مشاركة">' + ICONS.share + '</button>' + T.starBtn('dhikr:' + p.id + ':' + it.id) + '</div>' +
