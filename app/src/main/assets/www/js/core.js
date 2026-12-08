@@ -335,7 +335,7 @@
   const screens = {};
   T.screens = screens;
   T.register = (name, def) => { screens[name] = def; };
-  const ROOTS = ['home', 'prayer', 'calendar', 'quran', 'ghiras', 'settings'];
+  const ROOTS = ['home', 'prayer', 'calendar', 'quran', 'quiz', 'ghiras', 'settings'];
   let stack = [{ name: 'home', params: {} }];
   let cleanup = null;
 

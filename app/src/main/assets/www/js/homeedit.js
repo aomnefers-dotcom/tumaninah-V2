@@ -10,7 +10,8 @@
   T.HOME_CARDS = [
     ['c_hadith', 'حديث اليوم', 'book'],
     ['c_sira', 'يوم من السيرة', 'mosque'],
-    ['c_ghiras', 'غِراس الجنة', 'sprout']
+    ['c_ghiras', 'غِراس الجنة', 'sprout'],
+    ['c_quiz', 'سؤال اليوم', 'quiz']
   ];
   T.HOME_TILES = [
     ['reader:morning', secTitle('morning', 'أذكار الصباح'), SI.morning || 'sun'],
@@ -37,6 +38,13 @@
     ['radio', 'إذاعات القرآن', 'play']
   ];
   const HIDDEN_BY_DEFAULT = ['sira', 'booklet', 'pmonth', 'radio'];
+  // بطاقات جديدة تبقى مخفية حتى يفعّلها المستخدم، حتى لمن خصّص رئيسيته سابقاً
+  const NEW_CARDS_HIDDEN = ['c_quiz'];
+  const hiddenCards = (H) => {
+    const h = (H.hiddenCards || []).slice();
+    NEW_CARDS_HIDDEN.forEach(id => { if (!(H.cards || []).includes(id) && !h.includes(id)) h.push(id); });
+    return h;
+  };
 
   /** ترتيب الرئيسية الحالي: {cards:[ids ظاهرة], tiles:[ids ظاهرة]} */
   T.homeLayout = function () {
@@ -48,7 +56,7 @@
       return seq.filter(id => !(hidden || []).includes(id));
     };
     return {
-      cards: pick(T.HOME_CARDS, H.cards, H.hiddenCards || []),
+      cards: pick(T.HOME_CARDS, H.cards, hiddenCards(H)),
       tiles: pick(T.HOME_TILES, H.tiles, H.hiddenTiles || HIDDEN_BY_DEFAULT).filter(id => !(T.isWeb && id === 'reminders'))
     };
   };
@@ -56,7 +64,7 @@
   function full(kind) {
     const H = T.state.settings.home || {};
     const all = kind === 'cards' ? T.HOME_CARDS : T.HOME_TILES;
-    const hidden = kind === 'cards' ? (H.hiddenCards || []) : (H.hiddenTiles || HIDDEN_BY_DEFAULT);
+    const hidden = kind === 'cards' ? hiddenCards(H) : (H.hiddenTiles || HIDDEN_BY_DEFAULT);
     const ids = all.map(x => x[0]);
     const seq = (H[kind] || []).filter(id => ids.includes(id));
     ids.forEach(id => { if (!seq.includes(id)) seq.push(id); });

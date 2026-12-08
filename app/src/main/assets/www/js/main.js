@@ -82,6 +82,7 @@
       const CARD_HTML = {
         c_hadith: () => { const h = T.hadithToday(); return '<article class="dcard hadith-card"><div class="row between"><div class="lbl">حديث اليوم</div>' + T.starBtn('hadith:' + h[0].slice(0, 30)) + '</div><div class="dhikr" style="font-size:calc(19px * var(--scale));line-height:1.9">«' + esc(h[0]) + '»</div><div class="source">' + esc(h[1]) + '</div></article>'; },
         c_sira: () => T.siraCardHtml ? T.siraCardHtml() : '',
+        c_quiz: () => { if (!T.quizCardHtml) return ''; T.quizCardPrepare(); return T.quizCardHtml(); },
         c_ghiras: () => '<button class="tile wide" data-go="ghiras" style="background:var(--green-soft);border-color:transparent"><span class="ic" style="background:var(--card)">' + ICONS.sprout + '</span><span class="grow"><b>غِراس الجنة</b><br><span class="small muted">اسقِ غرستك بالتسبيح والتحميد والتهليل والتكبير</span></span></button>'
       };
       const cards = L.cards.map(id => (CARD_HTML[id] ? CARD_HTML[id]() : '')).join('');
@@ -110,6 +111,8 @@
       root.addEventListener('click', (e) => {
         const fv = e.target.closest('[data-fav]');
         if (fv) { const h = T.hadithToday(); fv.classList.toggle('on', T.toggleFav({ k: fv.dataset.fav, type: 'dua', title: 'حديث', text: '«' + h[0] + '»', src: h[1] })); return; }
+        const qo = e.target.closest('[data-qod]');
+        if (qo) { if (!qo.disabled) { T.quizCardAnswer(+qo.dataset.qod); const c = qo.closest('.qod-card'); c.outerHTML = T.quizCardHtml(); } return; }
         const b = e.target.closest('[data-go]');
         if (!b) return;
         const [name, arg] = b.dataset.go.split(':');
