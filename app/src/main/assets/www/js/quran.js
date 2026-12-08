@@ -331,7 +331,14 @@
     }
     return false;
   }
-  const QF = { loaded: new Set(), pending: new Set(), wait: {}, base: false };
+  const QF = { loaded: new Set(), pending: new Set(), wait: {}, base: false, face: {} };
+  /** نُبقي خطوط الصفحات القريبة فقط في الذاكرة حتى يبقى التطبيق خفيفاً */
+  function qpcTrim(cur) {
+    if (QF.loaded.size <= 14) return;
+    [...QF.loaded].forEach(k => {
+      if (Math.abs(k - cur) > 5 && QF.face[k]) { try { document.fonts.delete(QF.face[k]); } catch (_) {} delete QF.face[k]; QF.loaded.delete(k); }
+    });
+  }
   const qpcUrls = (p) => {
     const n = 'p' + String(p).padStart(3, '0') + '.woff2';
     return ['https://raw.githubusercontent.com/aomnefers-dotcom/tumaninah-V2/main/qpc1/' + n,
@@ -356,7 +363,7 @@
     const src = T.native.has ? 'url(https://qpc.tumaninah.app/' + n + ')' : qpcUrls(p).map(u => 'url(' + u + ')').join(', ');
     try {
       const f = new FontFace('qpc' + p, src);
-      f.load().then(ff => { document.fonts.add(ff); QF.loaded.add(p); finish(true); }).catch(() => finish(false));
+      f.load().then(ff => { document.fonts.add(ff); QF.face[p] = ff; QF.loaded.add(p); finish(true); }).catch(() => finish(false));
     } catch (_) { finish(false); }
   }
   T.onQpcFont = (p, ok) => {
@@ -395,7 +402,7 @@
   /** حجم الخط بحيث يملأ أطول سطر عرض الصفحة، وتتوزع الكلمات على السطر كالمطبوع */
   const FITC = {};
   function fitQ(pageEl, p) {
-    const body = pageEl.querySelector('.qbody'); if (!body) return;
+    const body = pageEl.querySelector('.qbody'); if (!body || !QF.loaded.has(p)) return;
     const lines = [...body.querySelectorAll('.qt')];
     const W = body.clientWidth - 4, H = body.clientHeight;
     const lh = H / 15;
@@ -483,7 +490,7 @@
       const printMode = usePrint() && ensureQpc();
       if (printMode) qpcBaseFonts();
       MUSHAF.print = printMode;
-      return '<div class="mwrap" id="mw"><div class="mpage' + (printMode ? ' qpage' + (QF.loaded.has(p.page) ? '' : ' qwait') : '') + '" id="mp">' + (printMode ? qpcPageHtml(p.page) : pageHtml(p.page)) + '</div></div>' +
+      return '<div class="mwrap" id="mw"><div class="mtrack" id="mt"><div class="mpage' + (printMode ? ' qpage' + (QF.loaded.has(p.page) ? '' : ' qwait') : '') + '" id="mp" data-pos="0" data-n="' + p.page + '">' + (printMode ? qpcPageHtml(p.page) : pageHtml(p.page)) + '</div></div></div>' +
         '<div class="pbar" id="pbar" hidden><button class="icon-btn" id="pbS" aria-label="إيقاف">' + ICONS.stop + '</button><button class="icon-btn" id="pbP" aria-label="إيقاف مؤقت">' + ICONS.pause + '</button><span class="t" id="pbT"></span><button class="icon-btn" id="pbZ" aria-label="مؤقت النوم">' + ICONS.moon + '</button></div>' +
         '<div class="mov-top" id="ovT">' +
           '<div class="mov-row">' +
@@ -516,22 +523,6 @@
       showOv(!!MUSHAF.ov);
       T.native.call('keepAwake', true);
       body.classList.toggle('memo', !!q.memo);
-      const refit = () => { if (page.classList.contains('qpage')) fitQ(page, p.page); else fit(page); };
-      if (MUSHAF.print) {
-        const myPage = p.page;
-        const ready = () => { if (p.page !== myPage || !document.body.contains(page)) return; page.classList.remove('qwait'); requestAnimationFrame(refit); [myPage + 1, myPage - 1, myPage + 2].forEach(n => loadQpcFont(n)); };
-        const fallback = () => {
-          if (p.page !== myPage || !document.body.contains(page) || !page.classList.contains('qwait')) return;
-          page.classList.remove('qpage', 'qwait'); page.innerHTML = pageHtml(myPage);
-          const b2 = $('.mbody', page); b2.classList.toggle('memo', !!q.memo); hl(); requestAnimationFrame(() => fit(page));
-        };
-        if (QF.loaded.has(myPage)) { requestAnimationFrame(refit); [myPage + 1, myPage - 1, myPage + 2].forEach(n => loadQpcFont(n)); }
-        else {
-          requestAnimationFrame(refit);
-          loadQpcFont(myPage, (ok) => ok ? ready() : fallback());
-          setTimeout(fallback, 4000);
-        }
-      } else requestAnimationFrame(() => fit(page));
       P.turning = false;
       hl();
       if (p.hl) {
@@ -543,8 +534,101 @@
         q.fullHint = 1; T.save();
         setTimeout(() => T.toast('اضغط على الصفحة لإظهار الخيارات، واضغط مطوّلاً على الآية لخياراتها'), 500);
       }
-      // تقليب الصفحة في مكانها: تُجهَّز الصفحة الجديدة (وخطها) ثم تنزلق بهدوء، بدون إعادة بناء الشاشة
-      let turnSeq = 0;
+      // ---------- تقليب الصفحات: ثلاث صفحات جاهزة (السابقة والحالية والتالية) والتقليب مجرد انزلاق ----------
+      const track = $('#mt', root);
+      const GAP = 16;
+      const slots = { 0: page };
+      const mkSlot = (pos) => { const d = document.createElement('div'); d.className = 'mpage mblank'; d.dataset.pos = pos; track.appendChild(d); return d; };
+      slots[1] = mkSlot(1); slots[-1] = mkSlot(-1);
+      const prep = (el) => { const mb = $('.mbody', el); if (mb) mb.classList.toggle('memo', !!Q().memo); };
+      /** يملأ خانة بصفحة: بالخط المطبوع إن كان جاهزاً، وإلا ينتظره، وإن تعذّر فالشكل المبسّط */
+      const fill = (el, n, urgent) => {
+        const tok = el._tok = (el._tok || 0) + 1;
+        el.dataset.n = n;
+        if (n < 1 || n > TOTAL) { el.className = 'mpage mblank'; el.innerHTML = ''; return; }
+        const simple = () => { el.className = 'mpage'; el.innerHTML = pageHtml(n); prep(el); fit(el); hl(); };
+        if (!(MUSHAF.print && window.QPC)) { simple(); return; }
+        const put = () => {
+          if (el.classList.contains('qwait')) el.classList.remove('qwait');
+          else { el.className = 'mpage qpage'; el.innerHTML = qpcPageHtml(n); prep(el); }
+          fitQ(el, n); hl();
+        };
+        if (QF.loaded.has(n)) { el.classList.remove('qwait'); el.className = 'mpage qpage'; el.innerHTML = qpcPageHtml(n); prep(el); fitQ(el, n); hl(); return; }
+        el.className = 'mpage qpage qwait'; el.innerHTML = qpcPageHtml(n); prep(el);
+        let settled = false;
+        const fb = setTimeout(() => { if (settled || el._tok !== tok) return; settled = true; simple(); }, urgent ? (urgent === true ? 1500 : urgent) : 9000);
+        el._fb = () => { if (settled || el._tok !== tok) return; clearTimeout(fb); setTimeout(() => { if (settled || el._tok !== tok) return; settled = true; simple(); }, 1500); };
+        loadQpcFont(n, (ok) => { if (settled || el._tok !== tok) return; settled = true; clearTimeout(fb); ok ? put() : simple(); });
+      };
+      const cur = () => +slots[0].dataset.n;
+      let nbTimer = 0;
+      const fillNeighbors = (now) => {
+        clearTimeout(nbTimer);
+        const go = () => {
+          const n = cur();
+          if (+slots[1].dataset.n !== n + 1 || slots[1].classList.contains('mblank') && n < TOTAL) fill(slots[1], n + 1);
+          if (+slots[-1].dataset.n !== n - 1 || slots[-1].classList.contains('mblank') && n > 1) fill(slots[-1], n - 1);
+          if (MUSHAF.print) { loadQpcFont(n + 2); loadQpcFont(n - 2); qpcTrim(n); }
+        };
+        if (now) go(); else nbTimer = setTimeout(go, 60);
+      };
+      const setPos = () => { [-1, 0, 1].forEach(k => { slots[k].dataset.pos = k; }); };
+      const setTrack = (x, ms) => {
+        track.style.transition = ms ? 'transform ' + ms + 'ms cubic-bezier(.22,.75,.3,1)' : 'none';
+        track.style.transform = x ? 'translateX(' + x + 'px)' : '';
+      };
+      let saveT = 0;
+      const saveLater = () => { clearTimeout(saveT); saveT = setTimeout(() => T.save(), 700); };
+      const afterTurn = (hlA) => {
+        const n = cur();
+        p.page = n; if (Q().last !== n) { Q().last = n; saveLater(); }
+        updateChrome();
+        if (slots[0].classList.contains('qwait') && slots[0]._fb) slots[0]._fb();
+        if (hlA) {
+          $$('.ay[data-s="' + hlA[0] + '"][data-a="' + hlA[1] + '"]', slots[0]).forEach(x => x.classList.add('sel', 'rev'));
+          setTimeout(() => { $$('.ay.sel', root).forEach(x => x.classList.remove('sel')); }, 3500);
+        }
+      };
+      let anim = null;
+      /** ينهي الانزلاق الجاري فوراً ويرتّب الخانات */
+      const settle = () => {
+        if (!anim) return;
+        const { d, t } = anim; anim = null; clearTimeout(t);
+        const old0 = slots[0];
+        if (d > 0) { slots[0] = slots[1]; slots[1] = slots[-1]; slots[-1] = old0; }
+        else { slots[0] = slots[-1]; slots[-1] = slots[1]; slots[1] = old0; }
+        setTrack(0, 0); setPos();
+        fillNeighbors(false);
+      };
+      const slide = (d, fromX, hlA) => {
+        settle();
+        const W = track.clientWidth + GAP;
+        const target = d > 0 ? W : -W;
+        const ms = Math.max(140, Math.min(260, 260 * Math.abs(target - (fromX || 0)) / W));
+        // تحديث الرقم والعنوان فوراً
+        p.page = cur() + d; updateChrome();
+        if (fromX == null) setTrack(0, 0);
+        requestAnimationFrame(() => {
+          setTrack(target, ms);
+          anim = { d, t: setTimeout(() => { settle(); afterTurn(hlA); }, ms + 30) };
+        });
+      };
+      const turnTo = (n, dir, hlA) => {
+        if (n < 1 || n > TOTAL) return;
+        settle();
+        const c = cur();
+        if (n === c) { afterTurn(hlA); return; }
+        if (Math.abs(n - c) === 1) {
+          const d = n - c;
+          if (slots[d].classList.contains('mblank') || +slots[d].dataset.n !== n) fill(slots[d], n, true);
+          slide(d, null, hlA); return;
+        }
+        // قفزة بعيدة (من قائمة السور أو البحث): نعرض الصفحة مباشرة بظهور هادئ
+        fill(slots[0], n, true);
+        slots[0].animate && slots[0].animate([{ opacity: 0.3, transform: 'translateX(' + (dir > 0 ? -24 : 24) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+        afterTurn(hlA);
+        fillNeighbors(false);
+      };
       const updateChrome = () => {
         const [fs2, fa2] = window.QURAN.pg[p.page - 1];
         const nm = $('.mov-name', root);
@@ -553,44 +637,11 @@
         $('#mNext', root).disabled = p.page >= TOTAL;
         const mk = $('[data-o="mark"]', root); if (mk) mk.classList.toggle('on', Q().page === p.page);
       };
-      const swapIn = (n, dir, html, isPrint) => {
-        page.style.transition = 'none';
-        page.classList.toggle('qpage', isPrint); page.classList.remove('qwait');
-        page.innerHTML = html;
-        const mb = $('.mbody', page); mb.classList.toggle('memo', !!Q().memo);
-        if (isPrint) fitQ(page, n); else fit(page);
-        page.style.opacity = '0.35';
-        page.style.transform = 'translateX(' + (dir > 0 ? -28 : 28) + 'px)';
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          page.style.transition = 'transform .2s ease-out, opacity .2s ease-out';
-          page.style.transform = ''; page.style.opacity = '';
-        }));
-        hl();
-      };
-      const turnTo = (n, dir, hlA) => {
-        if (n < 1 || n > TOTAL) return;
-        const seq = ++turnSeq;
-        p.page = n; if (Q().last !== n) { Q().last = n; T.save(); }
-        updateChrome();
-        const done = () => {
-          if (seq !== turnSeq) return;
-          if (hlA) {
-            $$('.ay[data-s="' + hlA[0] + '"][data-a="' + hlA[1] + '"]', page).forEach(x => x.classList.add('sel', 'rev'));
-            setTimeout(() => { $$('.ay.sel', page).forEach(x => x.classList.remove('sel')); }, 3500);
-          }
-          if (MUSHAF.print) [n + 1, n - 1, n + 2].forEach(k => loadQpcFont(k));
-        };
-        if (MUSHAF.print && window.QPC) {
-          if (QF.loaded.has(n)) { swapIn(n, dir, qpcPageHtml(n), true); done(); return; }
-          let settled = false;
-          const fb = setTimeout(() => { if (settled || seq !== turnSeq) return; settled = true; swapIn(n, dir, pageHtml(n), false); done(); }, 1500);
-          loadQpcFont(n, (ok) => {
-            if (settled || seq !== turnSeq) return; settled = true; clearTimeout(fb);
-            swapIn(n, dir, ok ? qpcPageHtml(n) : pageHtml(n), ok); done();
-          });
-        } else { swapIn(n, dir, pageHtml(n), false); done(); }
-      };
       MUSHAF.turn = turnTo;
+      // الصفحتان المجاورتان تُجهَّزان بعد ظهور الصفحة الحالية
+      if (MUSHAF.print && window.QPC) { if (QF.loaded.has(p.page)) requestAnimationFrame(() => fitQ(page, p.page)); else fill(page, p.page, 4000); }
+      else requestAnimationFrame(() => fit(page));
+      setTimeout(() => fillNeighbors(true), 250);
       const goPage = (n, hlA) => turnTo(n, n >= p.page ? 1 : -1, hlA);
       const listen = () => {
         if (P.on) { togglePause(); return; }
@@ -613,39 +664,56 @@
         else if (o === 'rec') openReciters();
         else if (o === 'radio') T.go('radio');
         else if (o === 'khatmah') T.go('qhub');
-        else if (o === 'mark') { markPage(p.page); updateChrome(); const f = $('.mfoot', page); if (f && !$('.reached', f)) f.insertAdjacentHTML('afterbegin', '<span class="reached">' + ic('star', 13) + ' وصلت هنا</span>'); }
+        else if (o === 'mark') { markPage(p.page); updateChrome(); $$('.mpage .reached', root).forEach(x => x.remove()); const f = $('.mfoot', slots[0]); if (f) f.insertAdjacentHTML('afterbegin', '<span class="reached">' + ic('star', 13) + ' وصلت هنا</span>'); }
         else if (o === 'search') T.go('qsearch');
         else if (o === 'tasmee') T.go('tasmee', { page: p.page });
         else if (o === 'dl') T.go('qdl');
         else if (o === 'memo') {
           q.memo = !q.memo; T.save();
-          const mb = $('.mbody', page);
-          mb.classList.toggle('memo', q.memo);
-          $$('.ay.rev', mb).forEach(x => x.classList.remove('rev'));
+          $$('.mbody', root).forEach(mb => mb.classList.toggle('memo', q.memo));
+          $$('.ay.rev', root).forEach(x => x.classList.remove('rev'));
           b.classList.toggle('on', q.memo);
           T.toast(q.memo ? 'وضع الحفظ: اضغط على الآية لإظهارها' : 'أُلغي وضع الحفظ');
         }
       };
-      const goTo = (n, dir) => turnTo(n, dir);
-      $('#mPrev', root).onclick = () => goTo(p.page - 1, -1);
-      $('#mNext', root).onclick = () => goTo(p.page + 1, 1);
+      $('#mPrev', root).onclick = () => turnTo(p.page - 1, -1);
+      $('#mNext', root).onclick = () => turnTo(p.page + 1, 1);
 
-      // السحب: مثل المصحف الورقي، تسحب لليمين للصفحة التالية
-      let x0 = null, y0 = 0, dx = 0;
-      wrap.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; page.style.transition = 'none'; }, { passive: true });
+      // السحب: الصفحة تتبع الإصبع، والتالية تظهر من اليسار كالمصحف الورقي
+      let x0 = null, y0 = 0, dx = 0, t0 = 0, lock = 0, moved = false;
+      wrap.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 1) { x0 = null; return; }
+        settle();
+        x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; t0 = Date.now(); lock = 0; moved = false;
+        // إن لم تكن المجاورة جاهزة بعد، نجهّزها الآن
+        const n = cur();
+        if (n < TOTAL && (+slots[1].dataset.n !== n + 1 || slots[1].classList.contains('mblank'))) fill(slots[1], n + 1, true);
+        if (n > 1 && (+slots[-1].dataset.n !== n - 1 || slots[-1].classList.contains('mblank'))) fill(slots[-1], n - 1, true);
+      }, { passive: true });
       wrap.addEventListener('touchmove', (e) => {
         if (x0 == null) return;
-        dx = e.touches[0].clientX - x0;
-        if (Math.abs(e.touches[0].clientY - y0) > Math.abs(dx)) return;
-        page.style.transform = 'translateX(' + dx * 0.6 + 'px)';
+        const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+        if (!lock) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; lock = Math.abs(mx) > Math.abs(my) ? 1 : 2; }
+        if (lock !== 1) return;
+        moved = true; clearTimeout(lpTimer);
+        dx = mx;
+        const n = cur();
+        if ((dx > 0 && n >= TOTAL) || (dx < 0 && n <= 1)) dx = dx * 0.25;
+        setTrack(dx, 0);
       }, { passive: true });
-      wrap.addEventListener('touchend', () => {
+      const endDrag = () => {
         if (x0 == null) return;
         x0 = null;
-        if (dx > 60 && p.page < TOTAL) goTo(p.page + 1, 1);
-        else if (dx < -60 && p.page > 1) goTo(p.page - 1, -1);
-        else { page.style.transition = 'transform .2s'; page.style.transform = ''; }
-      });
+        if (lock !== 1) { if (dx) setTrack(0, 180); return; }
+        const W = track.clientWidth;
+        const v = dx / Math.max(1, Date.now() - t0);
+        const n = cur();
+        if ((dx > W * 0.18 || (v > 0.35 && dx > 24)) && n < TOTAL) { slide(1, dx); }
+        else if ((dx < -W * 0.18 || (v < -0.35 && dx < -24)) && n > 1) { slide(-1, dx); }
+        else setTrack(0, 180);
+      };
+      wrap.addEventListener('touchend', endDrag);
+      wrap.addEventListener('touchcancel', endDrag);
 
       // خيارات الآية: بالضغط المطوّل عليها
       const ayahSheet = (el) => {
@@ -670,17 +738,17 @@
         });
       };
       let lpTimer = 0, lpFired = false, px = 0, py = 0;
-      page.addEventListener('pointerdown', (e) => {
+      wrap.addEventListener('pointerdown', (e) => {
         lpFired = false; px = e.clientX; py = e.clientY;
         const el = e.target.closest('.ay'); clearTimeout(lpTimer);
         if (el) lpTimer = setTimeout(() => { lpFired = true; ayahSheet(el); }, 520);
       });
-      page.addEventListener('pointermove', (e) => { if (Math.abs(e.clientX - px) > 8 || Math.abs(e.clientY - py) > 8) clearTimeout(lpTimer); });
-      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => page.addEventListener(ev, () => clearTimeout(lpTimer)));
-      page.addEventListener('contextmenu', (e) => e.preventDefault());
-      page.addEventListener('click', (e) => {
+      wrap.addEventListener('pointermove', (e) => { if (Math.abs(e.clientX - px) > 8 || Math.abs(e.clientY - py) > 8) clearTimeout(lpTimer); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => wrap.addEventListener(ev, () => clearTimeout(lpTimer)));
+      wrap.addEventListener('contextmenu', (e) => e.preventDefault());
+      wrap.addEventListener('click', (e) => {
         if (lpFired) { lpFired = false; return; }
-        if (Math.abs(dx) > 10) return;
+        if (moved) { moved = false; return; }
         const el = e.target.closest('.ay');
         // وضع الحفظ: الضغطة تُظهر الآية المخفية
         if (el && Q().memo && !el.classList.contains('rev')) {
@@ -689,7 +757,7 @@
         }
         showOv(!MUSHAF.ov);
       });
-      const onResize = () => refit();
+      const onResize = () => { [-1, 0, 1].forEach(k => { const el = slots[k]; if (el.classList.contains('mblank')) return; if (el.classList.contains('qpage')) fitQ(el, +el.dataset.n); else fit(el); }); };
       window.addEventListener('resize', onResize);
       return () => {
         window.removeEventListener('resize', onResize);
@@ -697,6 +765,8 @@
         T.native.call('keepAwake', false);
         if (!P.turning) stopAudio();
         MUSHAF.turn = null;
+        clearTimeout(nbTimer); if (anim) clearTimeout(anim.t);
+        if (saveT) { clearTimeout(saveT); T.save(); }
       };
     }
   };

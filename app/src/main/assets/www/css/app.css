@@ -570,3 +570,10 @@ body.mfull .mwrap:has(.qpage){padding-left:0;padding-right:0;padding-top:calc(4p
 .qbody .qbs{justify-content:center;font-family:QpcBsml;direction:ltr}
 .mpage.qwait .qbody{visibility:hidden}
 .qbody.memo .ay{filter:blur(6px)}
+/* تقليب المصحف: ثلاث صفحات جاهزة على شريط ينزلق */
+.mtrack{position:relative;height:100%;will-change:transform;transform:translateZ(0)}
+.mtrack>.mpage{position:absolute;inset:0;height:auto;will-change:auto;contain:strict;backface-visibility:hidden}
+.mtrack>.mpage[data-pos="1"]{transform:translateX(calc(-100% - 16px))}
+.mtrack>.mpage[data-pos="-1"]{transform:translateX(calc(100% + 16px))}
+.mtrack>.mpage.mblank{visibility:hidden}
+.mwrap{overflow:hidden}
