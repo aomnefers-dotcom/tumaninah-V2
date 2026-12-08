@@ -91,6 +91,7 @@
   }
 
   T.state = load();
+  if (T.state.settings && 'ambient' in T.state.settings) delete T.state.settings.ambient;
   (function migrate() {
     const p = T.state.prayer;
     const vals = PRAYERS.map(k => Number((p.pre || {})[k]) || 0).filter(v => v > 0);

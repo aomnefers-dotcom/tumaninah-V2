@@ -578,8 +578,6 @@
         '<p class="sec-title">لون التطبيق</p><div class="card"><div class="swatches" id="sPal">' +
           PALETTES.map(pl => '<button class="swatch' + ((S.palette || 'green') === pl[0] ? ' on' : '') + '" data-p="' + pl[0] + '"><i style="background:' + pl[2] + '"></i>' + pl[1] + '</button>').join('') +
         '</div></div>' +
-        '<p class="sec-title">الخلفية الحيّة</p><div class="card stack"><p class="small muted" style="margin:0">حركة هادئة تبقى في التطبيق ما دام مفتوحاً، وتتوقف في المصحف والعداد.</p>' +
-          '<div class="amb-pick" id="sAmb">' + T.AMB_SCENES.map(a => '<button data-a="' + a[0] + '" class="' + ((S.ambient || 'time') === a[0] ? 'on' : '') + '">' + a[1] + '</button>').join('') + '</div></div>' +
         '<p class="sec-title">المظهر</p><div class="card stack">' +
           '<div class="field"><label>الألوان</label>' + seg('sTheme', [['auto', 'حسب الجهاز'], ['light', 'فاتح'], ['dark', 'ليلي']], S.theme) + '</div>' +
           '<div class="field"><label>حجم خط الأذكار</label>' + seg('sFont', [[0.9, 'صغير'], [1, 'متوسط'], [1.15, 'كبير'], [1.3, 'أكبر']], S.fontScale) + '</div>' +
@@ -622,7 +620,6 @@
     mount(root) {
       const S = T.state.settings;
       const segOn = (id, fn) => { $('#' + id, root).onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) fn(b.dataset.v); }; };
-      $('#sAmb', root).onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; S.ambient = b.dataset.a; T.save(); T.ambient.rebuild(); $$('#sAmb button', root).forEach(x => x.classList.toggle('on', x === b)); };
       $('#sPal', root).onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) { S.palette = b.dataset.p; T.save(); T.applyTheme(); T.syncNative(); T.refresh(); } };
       const cs = $('#cacheSize', root);
       if (cs) {
