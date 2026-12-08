@@ -3,6 +3,8 @@
   const s = (p) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
   Object.assign(T.ICONS, {
     mic: s('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>'),
+    users: s('<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.9-3.1 3.2-4.7 6-4.7s5.1 1.6 6 4.7"/><path d="M15.5 5.6a3 3 0 0 1 0 5.8"/><path d="M17.6 14.9c1.7.6 2.9 2.1 3.4 4.6"/>'),
+    trophy: s('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.2a2.7 2.7 0 0 0 2.9 3.6"/><path d="M16 6h2.8a2.7 2.7 0 0 1-2.9 3.6"/><path d="M12 13v3.5"/><path d="M8.5 20h7l-.8-3.5H9.3z"/>'),
     user: s('<circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/>'),
     quiz: s('<path d="M9.2 9.3a2.9 2.9 0 1 1 4.1 2.6c-.8.4-1.3 1-1.3 1.9v.4"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/><rect x="3.5" y="3.5" width="17" height="17" rx="5"/>'),
     home: s('<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>'),

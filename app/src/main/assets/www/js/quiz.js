@@ -58,6 +58,7 @@
       '<div class="seg" id="qzLv">' + LEVELS.map(l => '<button data-lv="' + l[0] + '" class="' + ((st.lv || 0) === l[0] ? 'on' : '') + '">' + l[1] + '</button>').join('') + '</div>' +
       '<div class="row"><button class="btn primary grow" id="qzRand">' + ic('reset', 18) + ' عشرة أسئلة</button>' +
         '<button class="btn grow" id="qzRev"' + (wrong ? '' : ' disabled') + '>' + ic('undo', 18) + ' مراجعة أخطائي' + (wrong ? ' (' + wrong + ')' : '') + '</button></div>' +
+      '<button class="item card qz-comp-btn" id="qzComp"><span class="ic">' + ic('users', 22) + '</span><span class="grow"><b>مسابقة</b><span class="small muted">يتناوب الأهل والأصدقاء على الهاتف نفسه، ومن يجمع أكثر يفز</span></span><span class="small muted">‹</span></button>' +
       '<p class="sec-title">المراحل</p><div class="card list">' + chRows + '</div></div>';
   }
 
@@ -91,17 +92,139 @@
       '<div class="row"><button class="btn primary grow" id="qzAgain">جولة أخرى</button><button class="btn grow" id="qzBack">المراحل</button></div></div>';
   }
 
+
+  // ———— المسابقة: عدة متسابقين على هاتف واحد بالتناوب ————
+  // لا تُحسب إجاباتها في تقدّم صاحب الهاتف
+  let comp = null; // {phase, names, n, per, lv, items, t, score}
+  const CP = () => (S().comp = S().comp || { names: [], n: 2, per: 5 });
+  const defName = (i) => 'المتسابق ' + (i + 1);
+  const pName = (i) => (comp.names[i] || '').trim() || defName(i);
+
+  function compSetupHtml() {
+    const c = comp;
+    const segN = [2, 3, 4, 5, 6].map(v => '<button data-cn="' + v + '" class="' + (c.n === v ? 'on' : '') + '">' + v + '</button>').join('');
+    const segP = [3, 5, 10].map(v => '<button data-cp="' + v + '" class="' + (c.per === v ? 'on' : '') + '">' + v + '</button>').join('');
+    const segL = LEVELS.map(l => '<button data-cl="' + l[0] + '" class="' + (c.lv === l[0] ? 'on' : '') + '">' + l[1] + '</button>').join('');
+    const inputs = Array.from({ length: c.n }, (_, i) => '<div class="cp-name"><span class="cp-num">' + (i + 1) + '</span><input class="input" data-ni="' + i + '" placeholder="' + defName(i) + '" value="' + esc(c.names[i] || '') + '" maxlength="18" autocomplete="off"></div>').join('');
+    return '<div class="stack">' +
+      '<article class="card cp-intro"><div class="cp-ico">' + ic('trophy', 30) + '</div><p class="h2" style="margin:6px 0 4px">مسابقة</p>' +
+        '<p class="small muted" style="margin:0">يأخذ كل متسابق الهاتف في دوره ويجيب عن سؤال، ثم يعطيه للذي بعده. لكل جواب صحيح نقطة، ومن يجمع أكثر يفز.</p></article>' +
+      '<p class="sec-title">عدد المتسابقين</p><div class="seg">' + segN + '</div>' +
+      '<p class="sec-title">أسماء المتسابقين</p><div class="stack" style="gap:8px">' + inputs + '</div>' +
+      '<p class="sec-title">عدد الأسئلة لكل متسابق</p><div class="seg">' + segP + '</div>' +
+      '<p class="sec-title">المستوى</p><div class="seg">' + segL + '</div>' +
+      '<div class="row"><button class="btn primary grow" id="cpGo">ابدأ المسابقة</button><button class="btn grow" id="cpOut">رجوع</button></div></div>';
+  }
+
+  function compStart() {
+    const c = comp, need = c.n * c.per;
+    let pool = T.QUIZ.filter(q => !c.lv || q.lv === c.lv);
+    if (pool.length < need) pool = T.QUIZ.slice();
+    c.items = shuffle(pool).slice(0, need).map(q => ({ id: q.id, order: shuffle([0, 1, 2, 3]), chosen: -1 }));
+    c.t = 0; c.score = Array(c.n).fill(0); c.phase = 'pass';
+    const st = CP(); st.names = c.names.slice(0, 6); st.n = c.n; st.per = c.per; T.save();
+  }
+
+  function scoresHtml(cur) {
+    return '<div class="cp-scores">' + comp.score.map((v, i) => '<span class="cp-chip' + (i === cur ? ' on' : '') + '"><b>' + esc(pName(i)) + '</b><i>' + v + '</i></span>').join('') + '</div>';
+  }
+
+  function compPassHtml() {
+    const c = comp, who = c.t % c.n, round = Math.floor(c.t / c.n) + 1;
+    return '<div class="stack">' + scoresHtml(who) +
+      '<article class="card cp-pass"><span class="small muted">الجولة ' + round + ' من ' + c.per + '</span>' +
+        '<p class="cp-turn">دور</p><p class="cp-who">' + esc(pName(who)) + '</p>' +
+        '<p class="small muted" style="margin:0">' + (c.t ? 'أعطِ الهاتف إلى ' + esc(pName(who)) + '، ثم اضغط «جاهز».' : 'يبدأ ' + esc(pName(who)) + '، اضغط «جاهز» حين تستعد.') + '</p></article>' +
+      '<button class="btn primary block" id="cpReady">جاهز</button>' +
+      '<button class="btn block" id="cpStop">إنهاء المسابقة</button></div>';
+  }
+
+  function compQHtml() {
+    const c = comp, who = c.t % c.n, it = c.items[c.t], q = byId(it.id), answered = it.chosen >= 0, last = c.t + 1 >= c.items.length;
+    const opts = it.order.map(k => {
+      let cls = 'qz-opt';
+      if (answered) { if (k === 0) cls += ' ok'; else if (k === it.chosen) cls += ' no'; }
+      return '<button class="' + cls + '" data-ck="' + k + '"' + (answered ? ' disabled' : '') + '>' + esc(q.o[k]) + '</button>';
+    }).join('');
+    const ok = it.chosen === 0;
+    const ex = answered ? '<div class="qz-ex ' + (ok ? 'good' : 'bad') + '"><b>' + (ok ? 'أحسنت يا ' + esc(pName(who)) + '، نقطة لك' : 'الجواب الصحيح: ' + esc(q.o[0])) + '</b>' +
+      '<p>' + esc(q.ex) + '</p><div class="small muted">المصدر: ' + esc(q.src) + '</div></div>' +
+      '<button class="btn primary block" id="cpNext">' + (last ? 'النتيجة' : 'الدور التالي: ' + esc(pName((c.t + 1) % c.n))) + '</button>' : '';
+    return '<div class="stack">' + scoresHtml(who) +
+      '<div class="row between"><span class="small muted">سؤال ' + esc(pName(who)) + ' • الجولة ' + (Math.floor(c.t / c.n) + 1) + ' من ' + c.per + '</span><button class="btn sm" id="cpStop">إنهاء</button></div>' +
+      '<div class="bar"><i style="width:' + Math.round((c.t + (answered ? 1 : 0)) / c.items.length * 100) + '%"></i></div>' +
+      '<article class="card qz-q"><div class="row between"><span class="badge">' + esc(chName(q.ch)) + '</span><span class="small muted">' + LV_NAME[q.lv] + '</span></div>' +
+        '<p class="qz-text">' + esc(q.q) + '</p></article>' +
+      '<div class="qz-opts">' + opts + '</div>' + ex + '</div>';
+  }
+
+  function compEndHtml() {
+    const c = comp;
+    const asked = Array(c.n).fill(0);
+    c.items.forEach((it, t) => { if (it.chosen >= 0) asked[t % c.n]++; });
+    const rank = c.score.map((v, i) => ({ i, v, a: asked[i] })).sort((a, b) => b.v - a.v || a.i - b.i);
+    const top = rank[0].v, winners = rank.filter(r => r.v === top);
+    let head;
+    if (!c.items.some(x => x.chosen >= 0)) head = '<p class="cp-who" style="font-size:22px">انتهت المسابقة قبل أن تبدأ</p>';
+    else if (winners.length === c.n) head = '<p class="cp-turn">تعادل</p><p class="cp-who">الجميع متساوون</p>';
+    else if (winners.length > 1) head = '<p class="cp-turn">تعادل في المركز الأول</p><p class="cp-who">' + winners.map(w => esc(pName(w.i))).join(' و') + '</p>';
+    else head = '<p class="cp-turn">الفائز</p><p class="cp-who">' + esc(pName(winners[0].i)) + '</p>';
+    let place = 0, prev = null;
+    const rows = rank.map((r, k) => { if (r.v !== prev) { place = k + 1; prev = r.v; } return '<div class="item cp-row' + (r.v === top && top > 0 ? ' win' : '') + '"><span class="cp-num">' + place + '</span><span class="grow"><b>' + esc(pName(r.i)) + '</b></span><span class="cp-pts">' + r.v + '<span class="small muted"> من ' + r.a + '</span></span></div>'; }).join('');
+    return '<div class="stack">' +
+      '<article class="card cp-pass cp-end"><div class="cp-ico">' + ic('trophy', 34) + '</div>' + head + '</article>' +
+      '<p class="sec-title">الترتيب</p><div class="card list">' + rows + '</div>' +
+      '<p class="small muted" style="text-align:center;margin:0">جزاكم الله خيراً، وبارك في مجلسكم.</p>' +
+      '<div class="row"><button class="btn primary grow" id="cpAgain">مسابقة جديدة</button><button class="btn grow" id="cpOut">رجوع</button></div></div>';
+  }
+
+  function compHtml() {
+    if (comp.phase === 'setup') return compSetupHtml();
+    if (comp.phase === 'pass') return compPassHtml();
+    if (comp.phase === 'q') return compQHtml();
+    return compEndHtml();
+  }
+  function compOpen() {
+    const st = CP();
+    comp = { phase: 'setup', names: (st.names || []).slice(), n: st.n || 2, per: st.per || 5, lv: S().lv || 0 };
+  }
+
   T.register('quiz', {
     title: 'اختبار السيرة',
     sub: 'سيرة النبي ﷺ وأصحابه',
     render() {
+      if (comp) return compHtml();
       if (!sess) return homeHtml();
       return sess.i >= sess.items.length ? resultHtml() : questionHtml();
     },
     mount(root) {
       const redraw = () => { T.refresh(); const sc = document.scrollingElement; if (sc) sc.scrollTop = 0; };
+      root.addEventListener('input', (e) => {
+        const inp = e.target.closest('[data-ni]'); if (inp && comp) comp.names[+inp.dataset.ni] = inp.value;
+      });
       root.addEventListener('click', (e) => {
         const t = e.target;
+        if (comp) {
+          const b = (sel) => t.closest(sel);
+          let x;
+          if ((x = b('[data-cn]'))) { comp.n = +x.dataset.cn; T.refresh(); return; }
+          if ((x = b('[data-cp]'))) { comp.per = +x.dataset.cp; T.refresh(); return; }
+          if ((x = b('[data-cl]'))) { comp.lv = +x.dataset.cl; T.refresh(); return; }
+          if (b('#cpGo')) { compStart(); redraw(); return; }
+          if (b('#cpOut')) { comp = null; redraw(); return; }
+          if (b('#cpReady')) { comp.phase = 'q'; redraw(); return; }
+          if (b('#cpStop')) { comp.phase = 'end'; redraw(); return; }
+          if (b('#cpAgain')) { comp.phase = 'setup'; redraw(); return; }
+          if (b('#cpNext')) { comp.t++; comp.phase = comp.t >= comp.items.length ? 'end' : 'pass'; redraw(); return; }
+          if ((x = b('[data-ck]')) && comp.phase === 'q' && !x.disabled) {
+            const it = comp.items[comp.t]; if (it.chosen >= 0) return;
+            it.chosen = +x.dataset.ck;
+            if (it.chosen === 0) { comp.score[comp.t % comp.n]++; T.buzzTap(); } else T.buzzStrong();
+            T.refresh();
+          }
+          return;
+        }
+        if (t.closest('#qzComp')) { compOpen(); redraw(); return; }
         const ch = t.closest('[data-ch]');
         if (ch) { if (startSession('chapter', ch.dataset.ch)) redraw(); return; }
         const lv = t.closest('#qzLv [data-lv]');
