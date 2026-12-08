@@ -10,8 +10,8 @@
   T.HOME_CARDS = [
     ['c_hadith', 'حديث اليوم', 'book'],
     ['c_sira', 'يوم من السيرة', 'mosque'],
-    ['c_ghiras', 'غِراس الجنة', 'sprout'],
     ['c_dual', 'الاستغفار والتسبيح (مئة)', 'heart'],
+    ['c_ghiras', 'غِراس الجنة', 'sprout'],
     ['c_quiz', 'سؤال اليوم', 'quiz']
   ];
   T.HOME_TILES = [
@@ -39,12 +39,20 @@
     ['radio', 'إذاعات القرآن', 'play']
   ];
   const HIDDEN_BY_DEFAULT = ['sira', 'booklet', 'pmonth', 'radio'];
-  // بطاقة جديدة تُوضع بعد بطاقة معيّنة حتى لمن رتّب رئيسيته سابقاً
-  const INSERT_AFTER = { c_dual: 'c_ghiras' };
+  // بطاقة جديدة تُوضع قبل بطاقة معيّنة حتى لمن رتّب رئيسيته سابقاً
+  const INSERT_BEFORE = { c_dual: 'c_ghiras' };
   function insertNew(seq, id) {
-    const after = INSERT_AFTER[id], at = after ? seq.indexOf(after) : -1;
-    if (at >= 0) seq.splice(at + 1, 0, id); else seq.push(id);
+    const before = INSERT_BEFORE[id], at = before ? seq.indexOf(before) : -1;
+    if (at >= 0) seq.splice(at, 0, id); else seq.push(id);
   }
+  // نقل مربعي المئة فوق غِراس لمن حُفظ ترتيبه وهما تحتها
+  (function moveDual() {
+    const H = T.state.settings.home;
+    if (!H || H._dualAbove || !Array.isArray(H.cards)) return;
+    const d = H.cards.indexOf('c_dual'), g = H.cards.indexOf('c_ghiras');
+    if (d > g && g >= 0) { H.cards.splice(d, 1); H.cards.splice(g, 0, 'c_dual'); }
+    H._dualAbove = true; T.save();
+  })();
   // بطاقات جديدة تبقى مخفية حتى يفعّلها المستخدم، حتى لمن خصّص رئيسيته سابقاً
   const NEW_CARDS_HIDDEN = ['c_quiz'];
   const hiddenCards = (H) => {
