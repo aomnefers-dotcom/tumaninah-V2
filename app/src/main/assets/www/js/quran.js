@@ -229,6 +229,11 @@
           '<div class="seg" id="kDays">' + [7, 10, 15, 20, 30, 60].map(n => '<button data-n="' + n + '" class="' + (q.days === n ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
           '<div class="row"><input class="input grow" id="pgIn" type="number" inputmode="numeric" min="1" max="604" placeholder="اذهب إلى صفحة (1 - 604)"><button class="btn primary" id="pgGo">اذهب</button></div>' +
         '</div>' +
+        '<div class="card stack" style="gap:10px"><b>شكل المصحف</b>' +
+          '<div class="seg" id="qStyle"><button data-st="print" class="' + (q.style !== 'simple' ? 'on' : '') + '">كالمطبوع (مصحف المدينة)</button><button data-st="simple" class="' + (q.style === 'simple' ? 'on' : '') + '">مبسّط</button></div>' +
+          '<p class="small muted" style="margin:0">«كالمطبوع» يعرض الصفحة بخط مجمع الملك فهد وبنفس مواضع الكلمات، ويُنزّل خط كل صفحة عند فتحها أول مرة.</p>' +
+          '<div class="native-only row between" style="gap:8px"><span class="small" id="qpcSt">…</span><button class="btn sm soft" id="qpcAll">' + ic('down', 16) + ' تحميل المصحف كاملاً (48 م.ب)</button></div>' +
+        '</div>' +
         '<div class="seg" id="qView"><button data-v="surah" class="' + (view === 'surah' ? 'on' : '') + '">السور</button><button data-v="juz" class="' + (view === 'juz' ? 'on' : '') + '">الأجزاء</button></div>' +
         (view === 'surah' ? '<input class="input" id="qSearch" placeholder="ابحث عن سورة" autocomplete="off">' : '') +
         '<div class="card" style="padding:4px 14px" id="qList">' + list + '</div>' +
@@ -248,6 +253,18 @@
       $('#pgGo', root).onclick = () => {
         const n = parseInt($('#pgIn', root).value, 10);
         if (n >= 1 && n <= TOTAL) T.go('quran', { page: n }); else T.toast('اكتب رقماً من 1 إلى 604');
+      };
+      $('#qStyle', root).onclick = (e) => { const b = e.target.closest('[data-st]'); if (b) { q.style = b.dataset.st; T.save(); T.refresh(); } };
+      const qst = $('#qpcSt', root), qall = $('#qpcAll', root);
+      const showSt = () => {
+        if (!T.native.can('qpcStatus') || !qst) return;
+        try { const st = JSON.parse(T.native.call('qpcStatus') || '{}'); qst.textContent = 'محفوظ بدون إنترنت: ' + (st.have || 0) + ' من 604 صفحة'; if (st.have >= 604) qall.style.display = 'none'; if (st.running) qall.disabled = true; } catch (_) {}
+      };
+      showSt();
+      if (qall) qall.onclick = () => { qall.disabled = true; T.native.call('qpcDownloadAll'); T.toast('بدأ تحميل خط المصحف'); };
+      T.onQpcAll = (done, total, ok) => {
+        if (done < 0) { T.toast(ok ? 'اكتمل تحميل المصحف، صار يعمل بدون إنترنت' : 'توقف التحميل، تأكد من الاتصال وأعد المحاولة'); if (T.current().name === 'qhub') T.refresh(); return; }
+        const el = $('#qpcSt'); if (el) el.textContent = 'جاري التحميل: ' + done + ' من ' + total + ' صفحة';
       };
       $('#qView', root).onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { params.view = b.dataset.v; T.refresh(); } };
       $('#qList', root).onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) T.go('quran', { page: +b.dataset.p }); };
@@ -298,6 +315,107 @@
       if (body.scrollHeight <= body.clientHeight + 1) lo = mid; else hi = mid;
     }
     body.style.fontSize = Math.floor(lo * 10) / 10 + 'px';
+  }
+
+  // ---------- مصحف المدينة كما في المطبوع (خطوط مجمع الملك فهد، الإصدار الأول) ----------
+  let qpcLoading = false;
+  function ensureQpc() {
+    if (window.QPC) return true;
+    if (!qpcLoading) {
+      qpcLoading = true;
+      const sc = document.createElement('script');
+      sc.src = 'js/qpc-data.js';
+      sc.onload = () => { qpcLoading = false; if (T.current().name === 'quran' || T.current().name === 'mushaf') { P.turning = true; T.refresh(); } };
+      sc.onerror = () => { qpcLoading = false; };
+      document.body.appendChild(sc);
+    }
+    return false;
+  }
+  const QF = { loaded: new Set(), pending: new Set(), wait: {}, base: false };
+  const qpcUrls = (p) => {
+    const n = 'p' + String(p).padStart(3, '0') + '.woff2';
+    return ['https://raw.githubusercontent.com/aomnefers-dotcom/tumaninah-V2/main/qpc1/' + n,
+      'https://raw.githubusercontent.com/zonetecde/mushaf-layout/refs/heads/v2/fonts/QPC1/' + n];
+  };
+  function qpcBaseFonts() {
+    if (QF.base) return; QF.base = true;
+    [['QpcBsml', 'fonts/qpc-bsml.woff2'], ['QpcSurah', 'fonts/qpc-surahs.woff2']].forEach(([n, u]) => {
+      try { const f = new FontFace(n, 'url(' + u + ')'); f.load().then(x => document.fonts.add(x)).catch(() => {}); } catch (_) {}
+    });
+  }
+  function b64buf(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+  /** تحميل خط صفحة واحدة؛ cb(true/false) */
+  function loadQpcFont(p, cb) {
+    if (p < 1 || p > TOTAL) return;
+    if (QF.loaded.has(p)) { if (cb) cb(true); return; }
+    if (cb) (QF.wait[p] = QF.wait[p] || []).push(cb);
+    if (QF.pending.has(p)) return;
+    QF.pending.add(p);
+    const finish = (ok) => { QF.pending.delete(p); const w = QF.wait[p] || []; delete QF.wait[p]; w.forEach(f => f(ok)); };
+    const add = (buf) => {
+      try {
+        const f = new FontFace('qpc' + p, buf);
+        f.load().then(ff => { document.fonts.add(ff); QF.loaded.add(p); finish(true); }).catch(() => finish(false));
+      } catch (_) { finish(false); }
+    };
+    if (T.native.can('qpcFont')) {
+      const b64 = T.native.call('qpcFont', p);
+      if (b64) add(b64buf(b64)); // وإلا يُنزّله الأندرويد ثم يستدعي T.onQpcFont
+    } else {
+      const [u1, u2] = qpcUrls(p);
+      fetch(u1).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+        .catch(() => fetch(u2).then(r => r.ok ? r.arrayBuffer() : Promise.reject()))
+        .then(add).catch(() => finish(false));
+    }
+  }
+  T.onQpcFont = (p, ok) => {
+    if (!ok) { QF.pending.delete(p); const w = QF.wait[p] || []; delete QF.wait[p]; w.forEach(f => f(false)); return; }
+    const b64 = T.native.call('qpcFont', p);
+    QF.pending.delete(p);
+    if (b64) {
+      QF.pending.add(p);
+      try {
+        const f = new FontFace('qpc' + p, b64buf(b64));
+        f.load().then(ff => { document.fonts.add(ff); QF.loaded.add(p); QF.pending.delete(p); const w = QF.wait[p] || []; delete QF.wait[p]; w.forEach(x => x(true)); })
+          .catch(() => { QF.pending.delete(p); const w = QF.wait[p] || []; delete QF.wait[p]; w.forEach(x => x(false)); });
+      } catch (_) { QF.pending.delete(p); }
+    }
+  };
+  // أسماء الربط في خط أسماء السور (تُرسم اسم السورة المزخرف)
+  const SURAH_LIG = ["alfatiha", "albaqarah", "alimran", "annisa", "almaidah", "alanam", "alaraf", "alanfal", "attawbah", "yunus", "hud", "yusuf", "arrad", "ibrahim", "alhijr", "annahl", "alisra", "alkahf", "maryam", "taha", "alanbiya", "alhajj", "almuminun", "annur", "alfurqan", "ashshuara", "annaml", "alqasas", "alankabut", "arrum", "luqmaan", "assajda", "alahzaab", "saba", "faatir", "yaseen", "assaaffaat", "saad", "azzumar", "ghafir", "fussilat", "ashshooraa", "azzukhruf", "addukhaan", "aljaathiyah", "alahqaaf", "muhammad", "alfath", "alhujuraat", "qaaf", "adhdhaariyaat", "attoor", "annajm", "alqamar", "arrahman", "alwaqia", "alhadeed", "almujadila", "alhashr", "almumtahanah", "assaff", "aljumuah", "almunafiqoon", "attaghabun", "attalaq", "attahreem", "almulk", "alqalam", "alhaaqqa", "almaaarij", "nooh", "aljinn", "almuzzammil", "almuddaththir", "alqiyamah", "alinsaan", "almursalaat", "annaba", "annaaziaat", "abasa", "attakweer", "alinfitar", "almutaffifeen", "alinshiqaaq", "alburooj", "attaariq", "alalaa", "alghaashiyah", "alfajr", "albalad", "ashshams", "allayl", "addhuha", "ashsharh", "atteen", "alalaq", "alqadr", "albayyinahh", "azzalzalah", "alaadiyaat", "alqaariah", "attakaathur", "alasr", "alhumazah", "alfeel", "quraysh", "almaaoon", "alkawthar", "alkaafiroon", "annasr", "almasad", "alikhlaas", "alfalaq", "alnaas"];
+  const usePrint = () => Q().style !== 'simple';
+
+  function qpcPageHtml(p) {
+    const L = window.QPC[p - 1];
+    const [fs, fa] = window.QURAN.pg[p - 1];
+    const q = Q();
+    let html = '';
+    L.forEach(l => {
+      if (l[0] === 'h') html += '<div class="ql qsh"><span dir="ltr" aria-label="سورة ' + esc(meta(l[1])[0]) + '">' + SURAH_LIG[l[1] - 1] + '</span></div>';
+      else if (l[0] === 'b') html += '<div class="ql qbs" dir="ltr">' + esc(l[1]) + '</div>';
+      else html += '<div class="ql qt">' + l.map(g => g[2].map(w => '<span class="ay" data-s="' + g[0] + '" data-a="' + g[1] + '">' + esc(w) + '</span>').join('')).join('') + '</div>';
+    });
+    for (let i = L.length; i < 15; i++) html += '<div class="ql"></div>';
+    const reached = q.page === p;
+    return '<div class="mhead"><span>' + esc(meta(fs)[0]) + '</span><span>الجزء ' + AR(juzOf(fs, fa)) + '</span></div>' +
+      '<div class="mbody qbody" style="font-family:qpc' + p + '">' + html + '</div>' +
+      '<div class="mfoot">' + (reached ? '<span class="reached">' + ic('star', 13) + ' وصلت هنا</span>' : '') + '<span class="qpn">' + AR(p) + '</span></div>';
+  }
+  /** حجم الخط بحيث يملأ أطول سطر عرض الصفحة، وتتوزع الكلمات على السطر كالمطبوع */
+  function fitQ(pageEl, p) {
+    const body = pageEl.querySelector('.qbody'); if (!body) return;
+    const lines = [...body.querySelectorAll('.qt')];
+    const W = body.clientWidth - 4, H = body.clientHeight;
+    const lh = H / 15;
+    body.style.setProperty('--qlh', lh + 'px');
+    const REF = 40;
+    lines.forEach(x => { x.style.fontSize = REF + 'px'; x.classList.add('measure'); x.classList.remove('c'); });
+    const nat = lines.map(x => x.scrollWidth);
+    const mx = Math.max(1, ...nat);
+    let F = Math.min(REF * (p <= 2 ? W * 0.8 : W) / mx * 0.985, lh / 1.42);
+    lines.forEach((x, i) => { x.style.fontSize = F + 'px'; x.classList.remove('measure'); if (p <= 2 || nat[i] / mx < 0.8) x.classList.add('c'); });
+    body.querySelectorAll('.qsh').forEach(x => { x.style.fontSize = Math.min(F * 1.9, lh * 0.9) + 'px'; });
+    body.querySelectorAll('.qbs').forEach(x => { x.style.fontSize = (F * 0.95) + 'px'; });
   }
 
   // ---------- المصحف بملء الشاشة ----------
@@ -362,7 +480,10 @@
       if (q.last !== p.page) { q.last = p.page; T.save(); }
       const [fs, fa] = window.QURAN.pg[p.page - 1];
       const isRoot = T.current().name === 'quran';
-      return '<div class="mwrap" id="mw"><div class="mpage" id="mp">' + pageHtml(p.page) + '</div></div>' +
+      const printMode = usePrint() && ensureQpc();
+      if (printMode) qpcBaseFonts();
+      MUSHAF.print = printMode;
+      return '<div class="mwrap" id="mw"><div class="mpage' + (printMode ? ' qpage' + (QF.loaded.has(p.page) ? '' : ' qwait') : '') + '" id="mp">' + (printMode ? qpcPageHtml(p.page) : pageHtml(p.page)) + '</div></div>' +
         '<div class="pbar" id="pbar" hidden><button class="icon-btn" id="pbS" aria-label="إيقاف">' + ICONS.stop + '</button><button class="icon-btn" id="pbP" aria-label="إيقاف مؤقت">' + ICONS.pause + '</button><span class="t" id="pbT"></span><button class="icon-btn" id="pbZ" aria-label="مؤقت النوم">' + ICONS.moon + '</button></div>' +
         '<div class="mov-top" id="ovT">' +
           '<div class="mov-row">' +
@@ -395,7 +516,22 @@
       showOv(!!MUSHAF.ov);
       T.native.call('keepAwake', true);
       body.classList.toggle('memo', !!q.memo);
-      requestAnimationFrame(() => fit(page));
+      const refit = () => { if (page.classList.contains('qpage')) fitQ(page, p.page); else fit(page); };
+      if (MUSHAF.print) {
+        const myPage = p.page;
+        const ready = () => { if (p.page !== myPage || !document.body.contains(page)) return; page.classList.remove('qwait'); requestAnimationFrame(refit); [myPage + 1, myPage - 1, myPage + 2].forEach(n => loadQpcFont(n)); };
+        const fallback = () => {
+          if (p.page !== myPage || !document.body.contains(page) || !page.classList.contains('qwait')) return;
+          page.classList.remove('qpage', 'qwait'); page.innerHTML = pageHtml(myPage);
+          const b2 = $('.mbody', page); b2.classList.toggle('memo', !!q.memo); hl(); requestAnimationFrame(() => fit(page));
+        };
+        if (QF.loaded.has(myPage)) requestAnimationFrame(refit);
+        else {
+          requestAnimationFrame(refit);
+          loadQpcFont(myPage, (ok) => ok ? ready() : fallback());
+          setTimeout(fallback, 4000);
+        }
+      } else requestAnimationFrame(() => fit(page));
       P.turning = false;
       hl();
       if (p.hl) {
@@ -438,8 +574,9 @@
         else if (o === 'dl') T.go('qdl');
         else if (o === 'memo') {
           q.memo = !q.memo; T.save();
-          body.classList.toggle('memo', q.memo);
-          $$('.ay.rev', body).forEach(x => x.classList.remove('rev'));
+          const mb = $('.mbody', page);
+          mb.classList.toggle('memo', q.memo);
+          $$('.ay.rev', mb).forEach(x => x.classList.remove('rev'));
           b.classList.toggle('on', q.memo);
           T.toast(q.memo ? 'وضع الحفظ: اضغط على الآية لإظهارها' : 'أُلغي وضع الحفظ');
         }
@@ -513,7 +650,7 @@
         }
         showOv(!MUSHAF.ov);
       });
-      const onResize = () => fit(page);
+      const onResize = () => refit();
       window.addEventListener('resize', onResize);
       return () => {
         window.removeEventListener('resize', onResize);

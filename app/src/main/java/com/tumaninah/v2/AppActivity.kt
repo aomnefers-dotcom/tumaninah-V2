@@ -593,6 +593,33 @@ class AppActivity : Activity() {
                 done = { ok -> js("window.T && T.dlDone(" + id + "," + ok + ")") })
         }
 
+        /** خط صفحة المصحف بصيغة Base64 إن كان محفوظاً، وإلا يُنزَّل ثم تُستدعى T.onQpcFont */
+        @JavascriptInterface
+        fun qpcFont(page: Int): String {
+            if (QpcFonts.has(ctx, page)) {
+                return try { Base64.encodeToString(QpcFonts.file(ctx, page).readBytes(), Base64.NO_WRAP) } catch (_: Exception) { "" }
+            }
+            QpcFonts.fetch(ctx, page) { ok -> js("window.T && T.onQpcFont && T.onQpcFont(" + page + "," + ok + ")") }
+            return ""
+        }
+
+        @JavascriptInterface
+        fun qpcStatus(): String = JSONObject().put("have", QpcFonts.count(ctx)).put("total", QpcFonts.TOTAL).put("running", QpcFonts.bulkRunning).toString()
+
+        @JavascriptInterface
+        fun qpcDownloadAll() {
+            var last = 0L
+            QpcFonts.downloadAll(ctx,
+                progress = { done, total ->
+                    val now = System.currentTimeMillis()
+                    if (done == total || now - last > 500) { last = now; js("window.T && T.onQpcAll && T.onQpcAll(" + done + "," + total + ",false)") }
+                },
+                done = { ok -> js("window.T && T.onQpcAll && T.onQpcAll(-1," + QpcFonts.TOTAL + "," + ok + ")") })
+        }
+
+        @JavascriptInterface
+        fun qpcCancel() { QpcFonts.bulkCancel = true }
+
         /** إبقاء الشاشة شغّالة (وضع ساعة الجامع) */
         @JavascriptInterface
         fun keepAwake(on: Boolean) {

@@ -553,3 +553,20 @@ body.mfull:not(.mov) .mov-bot{display:none}
 .qayah-grid button{aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:var(--card);font:inherit;font-weight:600;color:var(--ink)}
 body.mfull:not(.mroot) .mov-bot{bottom:calc(16px + env(safe-area-inset-bottom))}
 body.mfull.mov:not(.mroot) .pbar{bottom:calc(90px + env(safe-area-inset-bottom))}
+
+/* مصحف المدينة كما في المطبوع */
+body.mfull .mpage.qpage{border:0;border-radius:0;background:var(--page);padding:6px 6px 4px}
+body.mfull .mwrap:has(.qpage){padding-left:0;padding-right:0;padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:calc(2px + env(safe-area-inset-bottom))}
+.qpage .mhead{border:0;padding:0 8px 2px;font-size:12px}
+.qpage .mfoot{border:0;padding-top:0}
+.qpage .qpn{display:inline-block;min-width:44px;padding:0 10px;border:1px solid var(--gold-soft);border-radius:999px;font-size:12px}
+.qbody{font-size:inherit;line-height:1;display:flex;flex-direction:column;padding:0 4px;overflow:hidden}
+.qbody .ql{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:space-between;white-space:nowrap;color:var(--ink)}
+.qbody .ql.c{justify-content:center;gap:.22em}
+.qbody .ql.measure{justify-content:flex-start;gap:.22em;width:max-content}
+.qbody .ay{border-radius:4px;padding:0 1px;line-height:1.35}
+.qbody .qsh{justify-content:center;font-family:QpcSurah;color:var(--ink)}
+.qbody .qsh span{display:inline-block;padding:0 1.2em;line-height:1.05;border:1.5px solid var(--gold);border-radius:12px;box-shadow:0 0 0 3px var(--page),0 0 0 4px var(--gold-soft);background:var(--gold-soft)}
+.qbody .qbs{justify-content:center;font-family:QpcBsml;direction:ltr}
+.mpage.qwait .qbody{visibility:hidden}
+.qbody.memo .ay{filter:blur(6px)}
