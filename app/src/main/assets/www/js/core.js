@@ -48,7 +48,7 @@
     const zero = {}; PRAYERS.forEach(k => zero[k] = 0);
     return {
       v: 1,
-      settings: { theme: 'auto', fontScale: 1, vibrate: true, dropSound: false, beadSound: false, inkWrite: true, hijriOffset: 0, stopByVolume: true, stopByShake: true, persistentNotif: true, palette: 'green' },
+      settings: { theme: 'auto', fontScale: 1, vibrate: true, dropSound: false, beadSound: false, hijriOffset: 0, stopByVolume: true, stopByShake: true, persistentNotif: true, palette: 'green' },
       prayer: {
         adhanEnabled: true, adhanStyle: 'madinah', respectSilent: true,
         voices: { fajr: 'madinah', dhuhr: 'madinah', asr: 'madinah', maghrib: 'madinah', isha: 'madinah' },
@@ -385,7 +385,6 @@
     document.body.classList.toggle('notabs', !!def.hideTabs);
     T.$$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === stack[0].name));
     const ret = def.mount ? def.mount(screen, cur.params) : null;
-    if (T.inkify) T.inkify(screen);
     if (typeof ret === 'function') cleanup = ret;
     window.scrollTo(0, keepScroll ? y : 0);
   }

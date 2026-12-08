@@ -321,7 +321,7 @@
       if (!duaCat || !D.CATEGORIZED_DUAS[duaCat]) duaCat = keys[0];
       const cat = D.CATEGORIZED_DUAS[duaCat];
       return '<div class="stack"><button class="btn soft" data-go2="istikhara">' + ic('hands') + ' صلاة الاستخارة ودعاؤها</button><div class="chips" id="dc">' + keys.map(k => '<button class="chip' + (k === duaCat ? ' on' : '') + '" data-k="' + k + '">' + esc(D.CATEGORIZED_DUAS[k].title) + '</button>').join('') + '</div>' +
-        cat.items.map((it, i) => '<article class="dcard"><div class="lbl">' + esc(it.label) + '</div><div class="dhikr ink">' + esc(it.text) + '</div><div class="source">' + esc(it.source) + '</div>' +
+        cat.items.map((it, i) => '<article class="dcard"><div class="lbl">' + esc(it.label) + '</div><div class="dhikr">' + esc(it.text) + '</div><div class="source">' + esc(it.source) + '</div>' +
           '<div class="foot"><div class="row"><button class="btn sm" data-copy="' + i + '">' + ic('copy', 16) + ' نسخ</button>' + T.starBtn('dua:' + duaCat + ':' + i) + '</div><button class="btn sm soft" data-share="' + i + '">' + ic('share', 16) + ' مشاركة</button></div></article>').join('') +
         '</div>';
     },
@@ -368,7 +368,7 @@
     render() {
       const list = T.state.myDuas;
       return '<div class="stack"><button class="btn primary block" id="mAdd">' + ic('plus', 20) + ' دعاء جديد</button>' +
-        (list.length ? list.map((d, i) => '<article class="dcard">' + (d.title ? '<div class="lbl">' + esc(d.title) + '</div>' : '') + '<div class="dhikr ink">' + esc(d.text) + '</div>' +
+        (list.length ? list.map((d, i) => '<article class="dcard">' + (d.title ? '<div class="lbl">' + esc(d.title) + '</div>' : '') + '<div class="dhikr">' + esc(d.text) + '</div>' +
           '<div class="foot"><button class="btn sm" data-edit="' + i + '">' + ic('edit', 16) + ' تعديل</button><button class="btn sm soft" data-share="' + i + '">' + ic('share', 16) + ' مشاركة</button></div></article>').join('')
           : '<div class="empty">اكتب الأدعية التي تحب أن تدعو بها، لتكون أمامك دائماً.</div>') + '</div>';
     },
@@ -570,7 +570,6 @@
         '<p class="sec-title">العدّاد</p><div class="card list">' +
           '<div class="item native-only"><span class="grow">الاهتزاز<br><span class="small muted">هزّة مع كل نقرة، وهزّتان قويتان عند اكتمال العدد</span></span>' + sw('sVib', S.vibrate) + '</div>' +
           '<div class="item native-only"><span class="grow">عدّاد شاشة القفل<br><span class="small muted">إشعار فيه زر «+1» تسبّح منه والموبايل مقفل</span></span>' + sw('sLock', T.native.has && T.native.call('lockCounter') === true) + '</div>' +
-          '<div class="item"><span class="grow">الذكر يُكتب بالحبر<br><span class="small muted">يظهر الذكر كأن قلماً يخطّه، واضغط عليه لإكماله فوراً</span></span>' + sw('sInk', S.inkWrite !== false) + '</div>' +
           '<div class="item"><span class="grow">صوت حبات المسبحة<br><span class="small muted">طقة حبة خشب خفيفة مع كل تسبيحة في العداد</span></span>' + sw('sBead', S.beadSound) + '</div>' +
           '<div class="item"><span class="grow">صوت قطرة الماء<br><span class="small muted">في غراس</span></span>' + sw('sDrop', S.dropSound) + '</div>' +
         '</div>' +
@@ -622,7 +621,6 @@
         T.native.call('setLockCounter', on); T.refresh();
         if (on) T.toast('ظهر عدّاد التسبيح في الإشعارات وعلى شاشة القفل');
       };
-      $('#sInk', root).onclick = () => { S.inkWrite = S.inkWrite === false; T.save(); T.refresh(); };
       $('#sBead', root).onclick = () => { S.beadSound = !S.beadSound; T.save(); T.refresh(); if (S.beadSound) T.beadSound(); };
       $('#sDrop', root).onclick = () => { S.dropSound = !S.dropSound; T.save(); T.refresh(); if (S.dropSound) T.dropSound(); };
       T.renderHealth($('#health', root), true);

@@ -126,7 +126,7 @@
         '<div class="card list" id="rpList">' + ADHAN.map((r, i) =>
           '<button class="rp" data-i="' + i + '"><span class="who">المؤذن</span><span class="m">' + esc(r[0]) + '</span><span class="who">تقول</span><span class="y">' + esc(r[1]) + '</span></button>').join('') + '</div>' +
         '<p class="sec-title">بعد الأذان</p>' +
-        AFTER.map(a => '<article class="dcard"><div class="lbl">' + esc(a[0]) + '</div><div class="dhikr ink">' + esc(a[1]) + '</div><div class="source">' + esc(a[2]) + '</div></article>').join('') +
+        AFTER.map(a => '<article class="dcard"><div class="lbl">' + esc(a[0]) + '</div><div class="dhikr">' + esc(a[1]) + '</div><div class="source">' + esc(a[2]) + '</div></article>').join('') +
         '<p class="small muted" style="text-align:center">اضغط على كل سطر بعد أن تردده، ليتظلّل ويُعرف موضعك.</p>' +
         '</div>';
     },

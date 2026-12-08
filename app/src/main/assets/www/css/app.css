@@ -472,10 +472,3 @@ html.web #screen{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .ist-need{color:var(--green);font-weight:700;background:var(--green-soft);border-radius:6px;padding:0 4px}
 .ist-need.empty{color:var(--muted);font-weight:400;font-size:.85em}
 
-/* الذكر يُكتب بالحبر */
-.dhikr.ink{position:relative}
-.dhikr.ink-wait{-webkit-mask-image:linear-gradient(transparent,transparent);mask-image:linear-gradient(transparent,transparent)}
-.dhikr.inking{filter:contrast(1.35)}
-.dhikr.ink{transition:filter 1.4s ease}
-.ink-nib{position:absolute;top:0;left:0;width:6px;height:6px;border-radius:50%;pointer-events:none;
-  background:var(--gold);box-shadow:0 0 8px 3px color-mix(in srgb,var(--gold) 55%,transparent);opacity:0}
