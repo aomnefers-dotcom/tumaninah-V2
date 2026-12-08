@@ -11,6 +11,7 @@
     ['c_hadith', 'حديث اليوم', 'book'],
     ['c_sira', 'يوم من السيرة', 'mosque'],
     ['c_ghiras', 'غِراس الجنة', 'sprout'],
+    ['c_dual', 'الاستغفار والتسبيح (مئة)', 'heart'],
     ['c_quiz', 'سؤال اليوم', 'quiz']
   ];
   T.HOME_TILES = [
@@ -38,6 +39,12 @@
     ['radio', 'إذاعات القرآن', 'play']
   ];
   const HIDDEN_BY_DEFAULT = ['sira', 'booklet', 'pmonth', 'radio'];
+  // بطاقة جديدة تُوضع بعد بطاقة معيّنة حتى لمن رتّب رئيسيته سابقاً
+  const INSERT_AFTER = { c_dual: 'c_ghiras' };
+  function insertNew(seq, id) {
+    const after = INSERT_AFTER[id], at = after ? seq.indexOf(after) : -1;
+    if (at >= 0) seq.splice(at + 1, 0, id); else seq.push(id);
+  }
   // بطاقات جديدة تبقى مخفية حتى يفعّلها المستخدم، حتى لمن خصّص رئيسيته سابقاً
   const NEW_CARDS_HIDDEN = ['c_quiz'];
   const hiddenCards = (H) => {
@@ -52,7 +59,7 @@
     const pick = (all, order, hidden) => {
       const ids = all.map(x => x[0]);
       const seq = (order || []).filter(id => ids.includes(id));
-      ids.forEach(id => { if (!seq.includes(id)) seq.push(id); });
+      ids.forEach(id => { if (!seq.includes(id)) insertNew(seq, id); });
       return seq.filter(id => !(hidden || []).includes(id));
     };
     return {
@@ -67,7 +74,7 @@
     const hidden = kind === 'cards' ? hiddenCards(H) : (H.hiddenTiles || HIDDEN_BY_DEFAULT);
     const ids = all.map(x => x[0]);
     const seq = (H[kind] || []).filter(id => ids.includes(id));
-    ids.forEach(id => { if (!seq.includes(id)) seq.push(id); });
+    ids.forEach(id => { if (!seq.includes(id)) insertNew(seq, id); });
     return seq.map(id => ({ id, def: all.find(x => x[0] === id), on: !hidden.includes(id) }));
   }
 
