@@ -126,6 +126,12 @@
     return ' • تتوقف بعد ' + Math.max(1, Math.ceil((P.sleepEnd - Date.now()) / 60000)) + ' د';
   }
   T.quranStop = () => { try { stopAudio(); } catch (_) {} };
+  /** رابط تلاوة آية واحدة بصوت القارئ المختار (أو العفاسي إن كان المختار بالسورة كاملة فقط) */
+  T.ayahAudioSrc = (s, a) => {
+    const rec = wholeSurah() ? RECITERS[0][0] : reciter()[0];
+    const local = T.native.call('audioPath', rec, s, a);
+    return local ? 'file://' + local : audioUrl(rec, s, a);
+  };
   function stopAudio() {
     clearInterval(sleepTimer); P.sleepEnd = null;
     if (P.audio) { try { P.audio.pause(); P.audio.removeAttribute('src'); P.audio.load(); } catch (_) {} }

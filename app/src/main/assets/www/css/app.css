@@ -661,3 +661,16 @@ body.mfull .mwrap:has(.qpage){padding-left:0;padding-right:0;padding-top:calc(4p
 .live-play{position:absolute;inset:0;margin:auto;width:72px;height:72px;border-radius:50%;border:0;background:rgba(246,241,230,.9);color:var(--hero);display:grid;place-items:center}
 .live-play[hidden]{display:none}
 .live-msg{position:absolute;left:12px;right:12px;bottom:12px;text-align:center;color:#F6F1E6;font-size:13px;background:rgba(0,0,0,.55);padding:8px;border-radius:10px}
+.sty-big.sm{font-size:clamp(19px,5.6vw,24px)}
+.sty-opts{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.sty-opt{padding:13px 14px;border-radius:14px;border:1.5px solid rgba(246,241,230,.28);background:rgba(246,241,230,.07);color:#F6F1E6;font:inherit;font-size:16px;font-weight:600;line-height:1.6;transition:background .2s,border-color .2s}
+.sty-opt:disabled{opacity:.55}
+.sty-opt.ok{background:#3E8E6A;border-color:#6FC39B;opacity:1}
+.sty-opt.no{background:#9E4A44;border-color:#D97C74;opacity:1}
+.sty-word{font-family:AmiriQuran,Amiri,serif;font-size:clamp(34px,10vw,46px);line-height:1.9;color:#E9D3A6}
+.sty-word.sm{font-size:clamp(26px,7.6vw,34px);margin-bottom:14px}
+.sty-ayah.sm{font-size:clamp(18px,5.2vw,22px);opacity:.8;margin-top:18px}
+.sty-mute{background:none;border:0;color:inherit;padding:8px;margin:-8px 0}
+.sty-mute.off{opacity:.4}
+.sty-mute.off svg{filter:none}
+.sty-season{margin-top:12px;align-self:center;font-size:12.5px;font-weight:700;padding:6px 14px;border-radius:999px;background:rgba(233,211,166,.16);color:#E9D3A6}
