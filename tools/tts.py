@@ -30,12 +30,18 @@ async def main():
                 stamp = out + '.txt'
                 if os.path.exists(out) and os.path.exists(stamp) and open(stamp, encoding='utf-8').read() == txt + rate + pitch:
                     continue
-                for attempt in range(8):
+                ok = False
+                for attempt in range(10):
                     try:
-                        await one(txt, v, out, rate, pitch); break
+                        await one(txt, v, out, rate, pitch); ok = True; break
                     except Exception as e:
-                        print('retry', name, v, i, e); await asyncio.sleep(2 + attempt * 2)
-                open(stamp, 'w', encoding='utf-8').write(txt + rate + pitch)
-                print('ok', name, v, i)
+                        print('retry', name, v, i, str(e)[:80]); await asyncio.sleep(2 + attempt * 2)
+                tmp = out + '.tmp.mp3'
+                if os.path.exists(tmp): os.remove(tmp)
+                if ok:
+                    open(stamp, 'w', encoding='utf-8').write(txt + rate + pitch)
+                    print('ok', name, v, i)
+                else:
+                    print('FAILED', name, v, i)
 
 asyncio.run(main())
