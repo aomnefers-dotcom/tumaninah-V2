@@ -69,6 +69,8 @@ class AppActivity : Activity() {
             /** خطوط صفحات المصحف تُخدَم من الملفات المحفوظة (وتُنزّل عند الحاجة) بعيداً عن الواجهة */
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
                 val u = request.url
+                // تلاوة آية عبر التطبيق مع ترويسة CORS (لتصدير فيديو الريلز)
+                if (u.host == "audio.tumaninah.app") return ReelMedia.ayahResponse(this@AppActivity, u.path ?: "")
                 if (u.host != "qpc.tumaninah.app") return null
                 val m = Regex("p(\\d{3})\\.woff2").find(u.path ?: "") ?: return null
                 val p = m.groupValues[1].toInt()
@@ -370,6 +372,16 @@ class AppActivity : Activity() {
                 shareText(text)
             }
         }
+
+        /** حفظ فيديو الريلز في معرض الصور على دفعات (base64) */
+        @JavascriptInterface
+        fun videoStart(name: String, mime: String): String = ReelMedia.start(ctx, name, mime)
+
+        @JavascriptInterface
+        fun videoChunk(id: String, b64: String): Boolean = ReelMedia.chunk(id, b64)
+
+        @JavascriptInterface
+        fun videoEnd(id: String): String = ReelMedia.finish(ctx, id)
 
         /** البث المباشر للحرمين في مشغّل بملء الشاشة */
         @JavascriptInterface

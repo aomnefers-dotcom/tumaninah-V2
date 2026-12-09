@@ -127,6 +127,7 @@
   }
   T.quranStop = () => { try { stopAudio(); } catch (_) {} };
   /** رابط تلاوة آية واحدة بصوت القارئ المختار (أو العفاسي إن كان المختار بالسورة كاملة فقط) */
+  T.ayahReciter = () => (wholeSurah() ? RECITERS[0][0] : reciter()[0]);
   T.ayahAudioSrc = (s, a) => {
     const rec = wholeSurah() ? RECITERS[0][0] : reciter()[0];
     const local = T.native.call('audioPath', rec, s, a);

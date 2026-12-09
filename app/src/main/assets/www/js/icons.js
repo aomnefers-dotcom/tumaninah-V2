@@ -37,6 +37,7 @@
     up: s('<path d="M12 19V5M6 11l6-6 6 6"/>'),
     down: s('<path d="M12 5v14M6 13l6 6 6-6"/>'),
     play: s('<path d="M8 5.5v13l10.5-6.5z"/>'),
+    reels: s('<rect x="4" y="3" width="16" height="18" rx="4"/><path d="M10.2 9v6l4.8-3z"/>'),
     stop: s('<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>'),
     undo: s('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
     reset: s('<path d="M4 4v5h5"/><path d="M5.5 15a7.5 7.5 0 1 0 1.3-8.3L4 9"/>'),

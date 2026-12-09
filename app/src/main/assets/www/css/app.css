@@ -42,9 +42,9 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .icon-btn:active{background:var(--line)}
 .icon-btn svg{width:22px;height:22px}
 #screen{flex:1;padding:4px 14px 110px}
-.tabbar{position:fixed;inset:auto 0 0 0;z-index:30;display:grid;grid-template-columns:repeat(7,1fr);padding:6px 2px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
-.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:10.5px;white-space:nowrap;color:var(--muted);border-radius:14px}
-.tabbar button svg{width:23px;height:23px}
+.tabbar{position:fixed;inset:auto 0 0 0;z-index:30;display:grid;grid-template-columns:repeat(8,1fr);padding:6px 2px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:10px;min-width:0;white-space:nowrap;color:var(--muted);border-radius:14px}
+.tabbar button svg{width:22px;height:22px}
 .tabbar button.on{color:var(--green);font-weight:700}
 .tabbar.hide{display:none}
 
@@ -677,9 +677,9 @@ body.mfull .mwrap:has(.qpage){padding-left:0;padding-right:0;padding-top:calc(4p
 /* ———— قصص القرآن (ريلز) ———— */
 body.rl-on{background:#000}
 body.rl-on header.top{display:none}
-.rl-feed{position:fixed;inset:0;z-index:40;overflow-y:auto;scroll-snap-type:y mandatory;background:#000;scrollbar-width:none;overscroll-behavior:contain}
+.rl-feed{position:fixed;inset:0 0 var(--tbh,0px) 0;z-index:40;overflow-y:auto;scroll-snap-type:y mandatory;background:#000;scrollbar-width:none;overscroll-behavior:contain}
 .rl-feed::-webkit-scrollbar{display:none}
-.rl-item{position:relative;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#05070c;color:#F6F1E6}
+.rl-item{position:relative;height:calc(100vh - var(--tbh,0px));height:calc(100dvh - var(--tbh,0px));scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#05070c;color:#F6F1E6}
 .rl-stage{position:absolute;inset:0}
 .rl-layer{position:absolute;inset:0;opacity:0;visibility:hidden}
 .rl-layer.vis{visibility:visible}
@@ -825,3 +825,31 @@ body.rl-on header.top{display:none}
 @keyframes rlPulse{from{transform:scale(.9)}to{transform:scale(1.08)}}
 .rl-flicker2{animation:rlFlick2 2.4s ease-in-out infinite alternate}
 @keyframes rlFlick2{from{opacity:.22}to{opacity:.4}}
+
+/* ريلز كتبويب: الإعجاب والتنزيل */
+body.rl-on .rl-text{bottom:58px}
+body.rl-on .rl-bar{bottom:0}
+.rl-loading{color:#F6F1E6;opacity:.7;display:grid;place-items:center;height:100%}
+.rl-like svg{width:30px!important;height:30px!important}
+.rl-like .lk-moon{fill:none;stroke:#F6F1E6;stroke-width:1.7;transition:fill .25s,stroke .25s}
+.rl-like .lk-star{fill:none;stroke:#F6F1E6;stroke-width:1.2;transition:fill .25s,stroke .25s}
+.rl-like.on .lk-moon{fill:#E9C77A;stroke:#E9C77A}
+.rl-like.on .lk-star{fill:#FFF3D6;stroke:#FFF3D6}
+.rl-like.on span{color:#E9D3A6}
+.rl-like.pop svg{animation:rlLikePop .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes rlLikePop{0%{transform:scale(.6) rotate(-25deg)}60%{transform:scale(1.25) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
+.rl-burst{position:absolute;z-index:8;width:0;height:0;pointer-events:none}
+.rl-burst svg{position:absolute;width:120px;height:120px;left:-60px;top:-60px;filter:drop-shadow(0 0 18px rgba(233,199,122,.75));animation:rlBurstMoon 1s ease-out forwards}
+.rl-burst i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;background:#FFF3D6;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:rlBurstStar .9s ease-out forwards}
+@keyframes rlBurstMoon{0%{transform:scale(.2) rotate(-30deg);opacity:0}25%{transform:scale(1.15) rotate(4deg);opacity:1}55%{transform:scale(1) rotate(0);opacity:1}100%{transform:scale(1.05) translateY(-40px);opacity:0}}
+@keyframes rlBurstStar{0%{transform:translate(0,0) scale(.3);opacity:0}20%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.3);opacity:0}}
+.rl-likedot svg{width:22px;height:22px}
+.rl-likedot .lk-moon{fill:#C9A45C}.rl-likedot .lk-star{fill:#FFF3D6}
+.rl-exp{position:fixed;inset:0;z-index:60;background:rgba(3,5,9,.72);display:grid;place-items:center;padding:24px}
+.rl-exp[hidden]{display:none}
+.rl-exp-card{background:#11151c;color:#F6F1E6;border-radius:20px;padding:20px 18px;width:min(340px,100%);display:flex;flex-direction:column;gap:12px;text-align:center}
+.rl-exp-bar{height:6px;border-radius:3px;background:rgba(246,241,230,.15);overflow:hidden}
+.rl-exp-bar i{display:block;height:100%;width:0;background:#E9D3A6;border-radius:3px;transition:width .2s;margin-inline-start:0}
+.rl-exp-c{border:1px solid rgba(246,241,230,.3);background:transparent;color:#F6F1E6;border-radius:12px;padding:9px;font:inherit;font-size:14px}
+.rl-side button svg{box-sizing:content-box;padding:6px;border-radius:50%;background:rgba(5,7,12,.22)}
+.rl-side button span{text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.5)}
