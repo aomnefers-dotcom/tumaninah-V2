@@ -34,6 +34,51 @@
     return ep.segs.map((g) => ({ scene: g.scene, text: Qt(g.quran[0], g.quran[1]), quran: true, num: 'سورة ' + SNAME(g.quran[0]) + ' ' + AR(g.quran[1]), audio: () => T.ayahAudioSrc && T.ayahAudioSrc(g.quran[0], g.quran[1]), open: g.quran }));
   }
 
+  // ———— تخفيف الرسم ————
+  // الحركات الكبيرة داخل الـSVG تُعيد رسم المشهد كله في كل إطار وتُثقل الأجهزة المتوسطة،
+  // فنحوّل المطر والعاصفة إلى طبقات HTML يحرّكها المعالج الرسومي، ونثبّت التوهجات الكبيرة.
+  const FX_RAIN = (() => { let l = ''; for (let i = 0; i < 9; i++) { const x = (i * 37 + (i % 3) * 11) % 180, y = (i * 71) % 280; l += '<line x1="' + x + '" y1="' + y + '" x2="' + (x - 9) + '" y2="' + (y + 34) + '"/>'; } return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="180" height="280"><g stroke="#C3D0D8" stroke-width="1.4" stroke-linecap="round">' + l + '</g></svg>') + '")'; })();
+  const FX_SAND = (() => { let l = ''; for (let i = 0; i < 8; i++) { const x = (i * 53) % 300, y = (i * 97) % 400; l += '<line x1="' + x + '" y1="' + y + '" x2="' + (x + 40) + '" y2="' + (y + 3) + '"/>'; } return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><g stroke="#E3C08E" stroke-width="2" stroke-linecap="round">' + l + '</g></svg>') + '")'; })();
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  /** يفصل العناصر المتحركة إلى طبقات SVG مستقلة: فحركة عنصر صغير لا تُعيد رسم المشهد كله،
+      وأمواج البحر يحرّكها المعالج الرسومي مباشرة. يُحفظ ترتيب العناصر كما هو. */
+  const isAnim = (el) => el.nodeType === 1 && (/\brl-/.test(el.getAttribute('class') || '') || !!el.querySelector('[class*="rl-"]'));
+  function splitLayers(d, w, h) {
+    const svg = d.querySelector('svg'), cam = svg && svg.querySelector('.rl-cam');
+    if (!cam) return;
+    const vb = svg.getAttribute('viewBox'), par = svg.getAttribute('preserveAspectRatio');
+    const sc = Math.max(w / 1080, h / 1920) || 0.36;
+    const groups = []; let cur = null;
+    [...cam.childNodes].forEach(k => {
+      const c = k.nodeType === 1 ? (k.getAttribute('class') || '') : '';
+      const m = c.match(/rl-drift-([smf])/);
+      const kind = m ? 'drift' : (k.nodeType === 1 && k.tagName.toLowerCase() !== 'defs' && isAnim(k) ? 'anim' : 'static');
+      if (m) k.setAttribute('class', c.replace(/rl-drift-[smf]/, '').trim());
+      if (!cur || kind === 'drift' || cur.kind !== kind) { cur = { kind, els: [], sp: m && m[1] }; groups.push(cur); }
+      cur.els.push(k);
+    });
+    if (groups.length < 2) return;
+    cam.textContent = '';
+    groups.forEach((G, gi) => {
+      let host, hcam;
+      if (gi === 0) { host = svg; hcam = cam; }
+      else { host = document.createElementNS(SVGNS, 'svg'); host.setAttribute('viewBox', vb); host.setAttribute('preserveAspectRatio', par); hcam = document.createElementNS(SVGNS, 'g'); host.appendChild(hcam); d.appendChild(host); }
+      G.els.forEach(e => hcam.appendChild(e));
+      if (G.kind === 'drift') { host.setAttribute('class', 'rl-fxd rl-fxd-' + G.sp); host.style.setProperty('--dx', (-1296 * sc).toFixed(1) + 'px'); }
+      else if (G.kind === 'anim') host.setAttribute('class', 'rl-fxa');
+    });
+  }
+  function lighten(d, w, h) {
+    if (window.__reelCapture) return;
+    d.querySelectorAll('.rl-flash').forEach(el => { el.remove(); const f = document.createElement('div'); f.className = 'rl-fx-flash'; d.appendChild(f); });
+
+    d.querySelectorAll('.rl-rain').forEach(g => { const op = g.getAttribute('opacity') || '.3'; g.remove(); const f = document.createElement('div'); f.className = 'rl-fx rl-fx-rain'; f.style.backgroundImage = FX_RAIN; f.style.opacity = Math.min(1, +op * 2.4); d.appendChild(f); });
+    d.querySelectorAll('.rl-sandstorm').forEach(g => { g.remove(); const f = document.createElement('div'); f.className = 'rl-fx rl-fx-sand'; f.style.backgroundImage = FX_SAND; d.appendChild(f); });
+    d.querySelectorAll('.rl-glow,.rl-pulse').forEach(el => { const r = +(el.getAttribute('r') || 0); if (r >= 150) el.classList.remove('rl-glow', 'rl-pulse'); });
+    d.querySelectorAll('.rl-ray,.rl-mist,.rl-clouds,.rl-flicker2').forEach(el => el.classList.remove('rl-ray', 'rl-mist', 'rl-clouds', 'rl-flicker2'));
+    try { splitLayers(d, w, h); } catch (_) {}
+  }
+
   /** مشغّل حلقة واحدة، تحكمه دالة الزمن render(i, local) */
   function Reel(root, ep) {
     const R = { ep, i: 0, dur: [], playing: false, done: false, layers: {}, cur: null, prev: null };
@@ -59,6 +104,7 @@
       const d = document.createElement('div');
       d.className = 'rl-layer';
       d.innerHTML = typeof key === 'string' ? T.REEL_SCENES[key]() : T.composeScene(key);
+      lighten(d, root.clientWidth, root.clientHeight);
       stage.appendChild(d);
       lkeys.set(key, d);
       return d;
@@ -68,6 +114,9 @@
     function sceneStart(i) { const k = keyAt(i); let j = i; while (j > 0 && keyAt(j - 1) === k) j--; return j; }
     let shownAyah = -1;
     /** يرسم الحالة عند الآية i بعد local ميلي ثانية من بدايتها */
+    const txtEl = $('.rl-text', root);
+    const last = { op: -1, z: -1, bar: -1, lop: new Map() };
+    const setOp = (el, v) => { v = Math.round(v * 50) / 50; if (last.lop.get(el) !== v) { last.lop.set(el, v); el.style.opacity = v; } };
     function render(i, local, capture) {
       const key = keyAt(i);
       const el = layer(key);
@@ -77,20 +126,21 @@
       if (R.cur !== el) {
         if (R.prev && R.prev !== el) R.prev.classList.remove('vis', 'rl-front');
         if (R.cur) { R.cur.classList.remove('rl-front'); R.prev = R.cur; }
-        R.cur = el; el.classList.add('vis', 'rl-front');
+        R.cur = el; el.classList.add('vis', 'rl-front'); last.z = -1;
       }
-      el.style.opacity = Math.min(1, since / 900);
-      if (since >= 900 && R.prev && R.prev !== el) { R.prev.classList.remove('vis'); R.prev.style.opacity = 0; }
-      const cam = el.querySelector('.rl-cam');
-      if (cam) cam.style.transform = 'scale(' + (1 + 0.07 * Math.min(1, since / Math.max(total, 1))).toFixed(4) + ')';
+      setOp(el, (R.previewed && !R.prev) ? 1 : Math.min(1, since / 900));
+      if (since >= 900 && R.prev && R.prev !== el) { R.prev.classList.remove('vis'); setOp(R.prev, 0); }
+      // تقريب الكاميرا على طبقة HTML (تُركَّب بالمعالج الرسومي دون إعادة رسم المشهد)
+      const z = Math.round((1 + 0.07 * Math.min(1, since / Math.max(total, 1))) * 2000) / 2000;
+      if (z !== last.z) { last.z = z; el.style.transform = 'scale(' + z + ')'; }
       if (capture) el.getAnimations({ subtree: true }).forEach(a => { try { a.currentTime = since; } catch (_) {} });
       // نص الآية
       if (shownAyah !== i) { shownAyah = i; ayEl.textContent = U[i].text; ayEl.classList.toggle('nar', !U[i].quran); numEl.textContent = U[i].num; fitText(); root.classList.toggle('last', i === n - 1); }
       const d = R.dur[i];
-      const op = Math.min(1, local / 600, Math.max(0, (d - local) / 450));
-      $('.rl-text', root).style.opacity = op.toFixed(3);
+      setOp(txtEl, Math.min(1, (R.previewed && i === 0) ? 1 : local / 600, Math.max(0, (d - local) / 450)));
       let all = 0, before = 0; for (let x = 0; x < n; x++) { all += R.dur[x]; if (x < i) before += R.dur[x]; }
-      bar.style.width = (Math.min(1, (before + local) / all) * 100).toFixed(2) + '%';
+      const bf = Math.round(Math.min(1, (before + local) / all) * 400) / 400;
+      if (bf !== last.bar) { last.bar = bf; bar.style.transform = 'scaleX(' + bf + ')'; }
     }
     function fitText() {
       const len = ayEl.textContent.length, nar = ayEl.classList.contains('nar');
@@ -151,6 +201,7 @@
       root.querySelectorAll('.rl-layer').forEach(l => l.getAnimations({ subtree: true }).forEach(a => a.pause()));
     };
     R.volume = (v) => { R.vol = v; if (audio) audio.volume = Math.max(0, Math.min(1, v)); };
+    R.preview = () => { R.previewed = true; render(0, 900); };
     R.startAt = (i) => { R.i = Math.max(0, Math.min(n - 1, i)); render(R.i, 0); };
     R.destroy = () => {
       R.dead = true; R.playing = false; cancelAnimationFrame(raf);
@@ -372,16 +423,42 @@
       let resumeAt = null;
       const timerLabel = () => SLEEP.end ? AR(Math.max(1, Math.ceil((SLEEP.end - Date.now()) / 60000))) + ' د' : 'مؤقت';
 
-      const activate = (sec) => {
-        if (ACTIVE && ACTIVE.sec === sec) return;
-        if (ACTIVE) { ACTIVE.reel.destroy(); ACTIVE = null; }
-        const k = +sec.dataset.k, ep = EPISODES[k];
+      // الحلقة الحالية وجاراتها تُجهَّز مسبقاً، فيظهر المشهد فور التقليب بدل شاشة سوداء
+      const BUILT = new Map();
+      const build = (sec) => {
+        if (BUILT.has(sec)) return BUILT.get(sec);
+        const ep = EPISODES[+sec.dataset.k];
         const reel = Reel(sec, ep);
         const side = sec.querySelector('.rl-side');
         if (side) {
           side.insertAdjacentHTML('afterbegin', '<button data-rl="like" class="rl-like' + (liked(ep.id) ? ' on' : '') + '" aria-label="إعجاب">' + LIKE_ICON + '<span>أعجبني</span></button><button data-rl="tafsir" aria-label="التفسير">' + TAF_ICON + '<span>التفسير</span></button>');
           side.insertAdjacentHTML('beforeend', '<button data-rl="dl" aria-label="تنزيل">' + DL_ICON + '<span>تنزيل</span></button><button data-rl="timer" class="rl-timer' + (SLEEP.end ? ' on' : '') + '" aria-label="مؤقت">' + TIMER_ICON + '<span>' + timerLabel() + '</span></button>');
         }
+        sec.classList.add('rl-idle');
+        reel.preview();
+        BUILT.set(sec, reel);
+        return reel;
+      };
+      const drop = (sec) => { const r = BUILT.get(sec); if (r) { r.destroy(); BUILT.delete(sec); } sec.classList.remove('rl-idle'); };
+      let prepT = 0;
+      const prepareAround = (sec) => {
+        clearTimeout(prepT);
+        prepT = setTimeout(() => {
+          if (!ACTIVE || ACTIVE.sec !== sec) return;
+          const keep = [sec.previousElementSibling, sec, sec.nextElementSibling].filter(x => x && x.classList.contains('rl-item'));
+          [...BUILT.keys()].forEach(x => { if (!keep.includes(x)) drop(x); });
+          keep.forEach(x => { if (x !== sec) build(x); });
+        }, 450);
+      };
+      const activate = (sec) => {
+        if (ACTIVE && ACTIVE.sec === sec) return;
+        if (ACTIVE) {
+          // الحلقة السابقة تعود لبدايتها ساكنة
+          const old = ACTIVE.sec; ACTIVE = null; drop(old);
+        }
+        const k = +sec.dataset.k, ep = EPISODES[k];
+        const reel = build(sec);
+        sec.classList.remove('rl-idle');
         reel.onUnit = (i) => {
           const st = RS(); st.last = { id: ep.id, i }; T.save();
           if (i === reel.units.length - 1) markSeen(ep);
@@ -391,6 +468,7 @@
         if (SLEEP.end) reel.volume(volNow());
         if (resumeAt && resumeAt.k === k) { reel.startAt(resumeAt.i); resumeAt = null; }
         if (!window.__reelCapture && !EXP.busy) reel.play();
+        prepareAround(sec);
         const chip = strip.querySelector('[data-g="' + GROUPS.findIndex(G => G.ks.includes(k)) + '"]');
         strip.querySelectorAll('[data-g].cur').forEach(c => c.classList.remove('cur'));
         if (chip) { chip.classList.add('cur'); if (FILTER === 'all') chip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
@@ -545,8 +623,9 @@
       });
       T.activeReel = () => ACTIVE && ACTIVE.reel;
       return () => {
-        io.disconnect(); EXP.cancel = true;
+        io.disconnect(); EXP.cancel = true; clearTimeout(prepT);
         if (ACTIVE) { ACTIVE.reel.destroy(); ACTIVE = null; }
+        [...BUILT.keys()].forEach(drop);
         clearInterval(SLEEP.t); SLEEP.t = 0;
         document.body.classList.remove('rl-on'); T.native.call('keepAwake', false);
       };

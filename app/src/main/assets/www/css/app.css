@@ -681,10 +681,10 @@ body.rl-on header.top{display:none}
 .rl-feed::-webkit-scrollbar{display:none}
 .rl-item{position:relative;height:calc(100vh - var(--tbh,0px));height:calc(100dvh - var(--tbh,0px));scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#05070c;color:#F6F1E6}
 .rl-stage{position:absolute;inset:0}
-.rl-layer{position:absolute;inset:0;opacity:0;visibility:hidden}
-.rl-layer.vis{visibility:visible}
+.rl-layer{position:absolute;inset:0;opacity:0;display:none;transform-origin:50% 55%;will-change:transform,opacity;contain:strict}
+.rl-layer.vis{display:block}
 .rl-layer.rl-front{z-index:2}
-.rl-layer svg{width:100%;height:100%;display:block}
+.rl-layer svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rl-cam{transform-origin:50% 55%;transform-box:view-box}
 .rl-shade{position:absolute;left:0;right:0;bottom:0;height:52%;z-index:3;background:linear-gradient(to bottom,transparent,rgba(4,6,10,.55) 45%,rgba(4,6,10,.78));pointer-events:none}
 .rl-top{position:absolute;top:calc(env(safe-area-inset-top) + 16px);right:18px;left:70px;z-index:4;display:flex;flex-direction:column;gap:2px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
@@ -696,9 +696,9 @@ body.rl-on header.top{display:none}
 .rl-num{margin-top:6px;font-size:14px;opacity:.75}
 .rl-side{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 66px);z-index:5;display:flex;flex-direction:column;gap:14px}
 .rl-side button{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:#F6F1E6;font:inherit;font-size:11px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
-.rl-side button svg{width:26px;height:26px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+.rl-side button svg{width:26px;height:26px}
 .rl-bar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 0px);height:3px;background:rgba(246,241,230,.18);z-index:5}
-.rl-bar i{display:block;height:100%;width:0;background:#E9D3A6;margin-right:0;margin-left:auto}
+.rl-bar i{display:block;height:100%;width:100%;background:#E9D3A6;transform:scaleX(0);transform-origin:100% 50%;will-change:transform}
 .rl-pause{position:absolute;inset:0;margin:auto;width:96px;height:96px;border-radius:50%;background:rgba(0,0,0,.35);color:#F6F1E6;display:grid;place-items:center;z-index:6;opacity:0;transition:opacity .2s;pointer-events:none}
 .rl-item.paused .rl-pause{opacity:1}
 /* حركات المشاهد */
@@ -859,7 +859,7 @@ body.rl-on .rl-bar{bottom:0}
 /* شريط الأنبياء أعلى الريلز */
 .rl-strip{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:0;right:0;z-index:46;display:flex;gap:7px;overflow-x:auto;padding:0 12px;scrollbar-width:none;direction:rtl}
 .rl-strip::-webkit-scrollbar{display:none}
-.rl-chip{flex:none;display:flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(246,241,230,.22);background:rgba(5,7,12,.34);color:#F6F1E6;font:inherit;font-size:12.5px;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.rl-chip{flex:none;display:flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(246,241,230,.22);background:rgba(5,7,12,.5);color:#F6F1E6;font:inherit;font-size:12.5px;white-space:nowrap}
 .rl-chip small{font-size:11px;opacity:.75}
 .rl-chip .ok{font-style:normal;color:#E9D3A6}
 .rl-chip.ic{padding:0 9px}.rl-chip.ic svg{width:18px;height:18px}
@@ -894,3 +894,21 @@ body.rl-on .rl-side{top:calc(env(safe-area-inset-top) + 102px);gap:10px}
 .rl-topics{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .rl-topics .chip{min-height:32px;padding:4px 12px;font-size:13px}
 .rl-seen{color:var(--green);font-weight:700;margin-inline-start:6px}
+
+.rl-text{will-change:opacity}
+.rl-cam{transform:none!important}
+
+.rl-fx{position:absolute;left:-20%;right:-20%;pointer-events:none;will-change:transform}
+.rl-fx-rain{top:-280px;bottom:0;animation:rlFxRain .6s linear infinite}
+@keyframes rlFxRain{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,280px,0)}}
+.rl-fx-sand{top:20%;bottom:10%;opacity:.5;animation:rlFxSand 1.2s linear infinite}
+@keyframes rlFxSand{from{transform:translate3d(0,0,0)}to{transform:translate3d(-300px,0,0)}}
+
+.rl-fxd{overflow:visible;will-change:transform;animation:rlFxDrift 60s linear infinite}
+.rl-fxd-m{animation-duration:38s;animation-direction:reverse}
+.rl-fxd-f{animation-duration:26s}
+@keyframes rlFxDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--dx),0,0)}}
+.rl-fx-flash{position:absolute;inset:0;background:#DDE6EC;opacity:0;pointer-events:none;will-change:opacity;animation:rlFlash 5.5s linear infinite}
+.rl-fxa{will-change:transform}
+.rl-item.rl-idle *{animation-play-state:paused!important}
+.rl-item.rl-idle .rl-pause{display:none}
