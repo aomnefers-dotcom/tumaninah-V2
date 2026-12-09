@@ -8,8 +8,12 @@ DEFAULT_VOICES = ['ar-SA-HamedNeural']
 
 async def one(text, voice, out, rate, pitch):
     tmp = out + '.tmp.mp3'
-    c = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
-    await c.save(tmp)
+    if voice == 'google-ar':
+        from gtts import gTTS
+        gTTS(text, lang='ar', tld='com').save(tmp)
+    else:
+        c = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
+        await c.save(tmp)
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', tmp, '-ac', '1', '-b:a', '48k', '-af', 'apad=pad_dur=0.35', out], check=True)
     os.remove(tmp)
 

@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install
-        run: pip install -U edge-tts && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+        run: pip install -U edge-tts gTTS && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Generate
         run: python tools/tts.py
       - name: Commit audio
