@@ -361,6 +361,8 @@
   T.ICONS = ICONS;
 
   function render(keepScroll) {
+    // نحفظ موضع التمرير قبل تفريغ الشاشة، وإلا يصير صفراً فيرجع المستخدم لأعلى الصفحة
+    const y = window.scrollY;
     T.ensureToday();
     if (cleanup) { try { cleanup(); } catch (_) {} cleanup = null; }
     const cur = T.current();
@@ -380,7 +382,6 @@
       '<h1>' + T.esc(title) + (sub ? '<span class="sub">' + T.esc(sub) + '</span>' : '') + '</h1>' +
       '<div id="topActions" class="row"></div>';
     if (!isRoot) T.$('#backBtn').onclick = () => T.back();
-    const y = window.scrollY;
     screen.innerHTML = def.render(cur.params);
     tabbar.classList.toggle('hide', !!def.hideTabs);
     document.body.classList.toggle('notabs', !!def.hideTabs);
@@ -388,6 +389,7 @@
     const ret = def.mount ? def.mount(screen, cur.params) : null;
     if (typeof ret === 'function') cleanup = ret;
     window.scrollTo(0, keepScroll ? y : 0);
+    if (keepScroll && y) requestAnimationFrame(() => { if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); });
   }
 
   // ---------- نوافذ منبثقة ----------
