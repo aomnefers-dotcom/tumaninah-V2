@@ -38,7 +38,8 @@
     ['booklet', 'كتيّب الأذكار', 'list'],
     ['pmonth', 'جدول الشهر', 'calendar'],
     ['radio', 'إذاعات القرآن', 'play'],
-    ['live', 'البث المباشر للحرمين', 'mosque']
+    ['live', 'البث المباشر للحرمين', 'mosque'],
+    ['reels', 'قصص القرآن', 'play']
   ];
   const HIDDEN_BY_DEFAULT = ['sira', 'booklet', 'pmonth', 'radio'];
   // بطاقة جديدة تُوضع قبل بطاقة معيّنة حتى لمن رتّب رئيسيته سابقاً
