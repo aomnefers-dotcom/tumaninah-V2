@@ -41,6 +41,12 @@
         </activity>
 
         <!-- الأيقونة على الشاشة: الاسم .MainActivity محفوظ حتى لا تختفي الأيقونة من الشاشة الرئيسية -->
+        <activity
+            android:name=".LiveActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Black.NoTitleBar"
+            android:screenOrientation="fullSensor"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" />
         <activity-alias
             android:name=".MainActivity"
             android:targetActivity=".AppActivity"

@@ -600,3 +600,64 @@ body.mfull .mwrap:has(.qpage){padding-left:0;padding-right:0;padding-top:calc(4p
 .cp-row{align-items:center;gap:12px}
 .cp-row.win .cp-num{background:var(--gold-soft);color:var(--gold)}
 .cp-pts{font-weight:700;font-size:18px;color:var(--ink)}
+/* ———— ستوري اليوم ———— */
+.sty-card{padding:14px 12px 10px}
+.sty-card .lbl{padding:0 4px 8px}
+.sty-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px}
+.sty-row::-webkit-scrollbar{display:none}
+.sty-ring{flex:none;width:70px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0;font:inherit;color:var(--ink)}
+.sty-ring .sty-av{width:58px;height:58px;box-shadow:0 0 0 2.5px var(--card),0 0 0 5px var(--gold)}
+.sty-ring.today .sty-av{width:62px;height:62px}
+.sty-ring.seen .sty-av{box-shadow:0 0 0 2.5px var(--card),0 0 0 4px var(--line);opacity:.8}
+.sty-ring b{font-size:12.5px;font-weight:600;margin-top:5px;white-space:nowrap}
+.sty-ring small{font-size:11px;color:var(--muted);white-space:nowrap}
+.sty-av{display:grid;place-items:center;border-radius:50%;background:var(--hero);color:#F6F1E6}
+.sty-av svg{width:26px;height:26px}
+.sty-av.t-taf,.sty-av.t-amal{color:#E9D3A6}
+.sty{position:fixed;inset:0;z-index:95;background:linear-gradient(170deg,var(--hero),color-mix(in srgb,var(--hero) 78%,#000));color:#F6F1E6;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 18px calc(env(safe-area-inset-bottom) + 16px);animation:styIn .22s ease-out;user-select:none;-webkit-user-select:none;touch-action:none}
+.sty.out{animation:styOut .2s ease-in forwards}
+@keyframes styIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@keyframes styOut{to{opacity:0;transform:scale(.97)}}
+.sty-bars{display:flex;gap:4px;direction:rtl}
+.sty-bars i{flex:1;height:3px;border-radius:2px;background:rgba(246,241,230,.28);overflow:hidden}
+.sty-bars b{display:block;height:100%;width:0;background:#F6F1E6;border-radius:2px}
+.sty-head{display:flex;align-items:center;gap:10px;margin-top:12px}
+.sty-head .sty-av{width:38px;height:38px;background:rgba(246,241,230,.12)}
+.sty-head .sty-av svg{width:20px;height:20px}
+.sty-head .grow{display:flex;flex-direction:column;line-height:1.35}
+.sty-head b{font-size:15px}
+.sty-head span span{font-size:12px;opacity:.75}
+.sty-x{background:none;border:0;color:inherit;padding:8px;margin:-8px}
+.sty-body{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sty-slide{width:100%;max-height:100%;overflow:hidden;text-align:center;animation:stySlide .3s ease-out}
+@keyframes stySlide{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.sty-kicker{font-size:13.5px;letter-spacing:.3px;color:var(--gold);font-weight:700;margin-bottom:12px}
+:root[data-theme=dark] .sty-kicker{color:#D3AA62}
+.sty-big{font-size:clamp(21px,6.2vw,27px);font-weight:700;line-height:1.75}
+.sty-big.gold{color:#E9D3A6;font-size:clamp(24px,7.4vw,32px)}
+.sty-text{font-family:Amiri,serif;font-size:clamp(19px,5.4vw,23px);line-height:2;text-align:justify;text-align-last:center}
+.sty-text.sm{font-size:clamp(16px,4.6vw,19px);margin-top:6px}
+.sty-ayah,.sty-q{font-family:AmiriQuran,Amiri,serif;font-size:clamp(23px,6.8vw,30px);line-height:2.2;color:#F6F1E6}
+.sty-src{margin-top:18px;font-size:12.5px;opacity:.72}
+.sty-hint{margin-top:26px;font-size:12.5px;opacity:.6}
+.sty-book{text-align:center;font-size:11.5px;opacity:.55;margin-bottom:8px}
+.sty-foot{display:flex;gap:10px;justify-content:center;min-height:44px}
+.sty-btn{display:inline-flex;align-items:center;gap:7px;padding:11px 18px;border-radius:999px;border:0;background:#F6F1E6;color:var(--hero);font:inherit;font-weight:700;font-size:14.5px}
+.sty-btn.ghost{background:rgba(246,241,230,.14);color:#F6F1E6}
+.sty.paused .sty-body{opacity:.92}
+/* ———— البث المباشر ———— */
+.live-card{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--hero);color:#F6F1E6;font:inherit;text-align:right}
+.live-card.on{box-shadow:0 0 0 2px var(--gold)}
+.live-card .grow{display:flex;flex-direction:column;gap:3px}
+.live-card b{font-size:17px}
+.live-card .small{opacity:.75}
+.live-art{flex:none;width:84px;height:50px;color:#E9D3A6}
+.live-art svg{width:100%;height:100%}
+.live-badge{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(246,241,230,.12)}
+.live-badge i{width:7px;height:7px;border-radius:50%;background:#E0675F;animation:liveDot 1.6s ease-in-out infinite}
+@keyframes liveDot{50%{opacity:.35}}
+.live-player{position:relative;border-radius:var(--r);overflow:hidden;background:#000;aspect-ratio:16/9}
+.live-player video{width:100%;height:100%;display:block;background:#000}
+.live-play{position:absolute;inset:0;margin:auto;width:72px;height:72px;border-radius:50%;border:0;background:rgba(246,241,230,.9);color:var(--hero);display:grid;place-items:center}
+.live-play[hidden]{display:none}
+.live-msg{position:absolute;left:12px;right:12px;bottom:12px;text-align:center;color:#F6F1E6;font-size:13px;background:rgba(0,0,0,.55);padding:8px;border-radius:10px}

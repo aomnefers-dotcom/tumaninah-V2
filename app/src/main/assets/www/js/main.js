@@ -83,6 +83,7 @@
         c_hadith: () => { const h = T.hadithToday(); return '<article class="dcard hadith-card"><div class="row between"><div class="lbl">حديث اليوم</div>' + T.starBtn('hadith:' + h[0].slice(0, 30)) + '</div><div class="dhikr" style="font-size:calc(19px * var(--scale));line-height:1.9">«' + esc(h[0]) + '»</div><div class="source">' + esc(h[1]) + '</div></article>'; },
         c_sira: () => T.siraCardHtml ? T.siraCardHtml() : '',
         c_dual: () => T.dualCardHtml ? T.dualCardHtml() : '',
+        c_story: () => T.storyCardHtml ? T.storyCardHtml() : '',
         c_quiz: () => { if (!T.quizCardHtml) return ''; T.quizCardPrepare(); return T.quizCardHtml(); },
         c_ghiras: () => '<button class="tile wide" data-go="ghiras" style="background:var(--green-soft);border-color:transparent"><span class="ic" style="background:var(--card)">' + ICONS.sprout + '</span><span class="grow"><b>غِراس الجنة</b><br><span class="small muted">اسقِ غرستك بالتسبيح والتحميد والتهليل والتكبير</span></span></button>'
       };

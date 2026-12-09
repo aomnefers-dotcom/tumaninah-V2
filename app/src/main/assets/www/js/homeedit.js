@@ -8,6 +8,7 @@
 
   // [المعرّف، الاسم، الأيقونة]
   T.HOME_CARDS = [
+    ['c_story', 'ستوري اليوم', 'compass'],
     ['c_hadith', 'حديث اليوم', 'book'],
     ['c_sira', 'يوم من السيرة', 'mosque'],
     ['c_dual', 'الاستغفار والتسبيح (مئة)', 'heart'],
@@ -36,11 +37,12 @@
     ['sira', 'يوم من السيرة', 'book'],
     ['booklet', 'كتيّب الأذكار', 'list'],
     ['pmonth', 'جدول الشهر', 'calendar'],
-    ['radio', 'إذاعات القرآن', 'play']
+    ['radio', 'إذاعات القرآن', 'play'],
+    ['live', 'البث المباشر للحرمين', 'mosque']
   ];
   const HIDDEN_BY_DEFAULT = ['sira', 'booklet', 'pmonth', 'radio'];
   // بطاقة جديدة تُوضع قبل بطاقة معيّنة حتى لمن رتّب رئيسيته سابقاً
-  const INSERT_BEFORE = { c_dual: 'c_ghiras' };
+  const INSERT_BEFORE = { c_dual: 'c_ghiras', c_story: 'c_hadith' };
   function insertNew(seq, id) {
     const before = INSERT_BEFORE[id], at = before ? seq.indexOf(before) : -1;
     if (at >= 0) seq.splice(at, 0, id); else seq.push(id);

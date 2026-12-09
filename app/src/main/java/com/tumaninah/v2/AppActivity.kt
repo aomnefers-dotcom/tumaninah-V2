@@ -371,6 +371,13 @@ class AppActivity : Activity() {
             }
         }
 
+        /** البث المباشر للحرمين في مشغّل بملء الشاشة */
+        @JavascriptInterface
+        fun playLive(url: String, title: String) {
+            if (!url.startsWith("https://")) return
+            runOnUiThread { LiveActivity.open(this@AppActivity, url, title) }
+        }
+
         /** إذاعات القرآن: التشغيل والإيقاف والحالة (تُبلَّغ الحالة إلى T.onRadio) */
         @JavascriptInterface
         fun radioPlay(url: String, name: String) {
