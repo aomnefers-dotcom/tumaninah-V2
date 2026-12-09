@@ -70,9 +70,8 @@ object OngoingCard {
             setChronometerCountDown(R.id.n_count, true)
         }
 
-        val dateText = try {
-            SimpleDateFormat("EEEE، d MMMM", Locale.forLanguageTag("ar-u-nu-latn")).format(dayCal.time)
-        } catch (_: Exception) { "" }
+        val todayCal = Calendar.getInstance().apply { timeInMillis = now }
+        val dateText = DayText.weekday(todayCal) + " • " + DayText.hijri(todayCal, cfg.hijriOffset) + " • " + DayText.greg(todayCal)
 
         val big = RemoteViews(context.packageName, R.layout.notif_big).apply {
             setInt(R.id.n_root, "setBackgroundResource", bg)
@@ -88,7 +87,7 @@ object OngoingCard {
                 setTextColor(IDS_NAME[i], if (isNext) 0xFF1B2B24.toInt() else 0xFFCFE0D8.toInt())
                 setTextColor(IDS_TIME[i], if (isNext) 0xFF1B2B24.toInt() else 0xFFF6F1E6.toInt())
             }
-            setTextViewText(R.id.n_date, "$dateText • ${PrayerTimes.region}")
+            setTextViewText(R.id.n_date, dateText)
         }
 
         // إذا المستخدم سحب البطاقة، ترجع (للإخفاء: من إعدادات التطبيق)

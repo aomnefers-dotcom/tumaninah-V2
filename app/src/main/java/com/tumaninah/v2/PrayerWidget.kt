@@ -21,6 +21,7 @@ class PrayerWidget : AppWidgetProvider() {
             try { CounterWidget.updateAll(context) } catch (_: Exception) {}
             try { AyahWidget.updateAll(context) } catch (_: Exception) {}
             try { RingWidget.updateAll(context) } catch (_: Exception) {}
+            try { DayWidget.updateAll(context) } catch (_: Exception) {}
         }
 
         private fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {

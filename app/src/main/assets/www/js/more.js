@@ -643,7 +643,7 @@
       }
       segOn('sTheme', (v) => { S.theme = v; T.save(); T.applyTheme(); T.refresh(); });
       segOn('sFont', (v) => { S.fontScale = +v; T.save(); T.applyTheme(); T.refresh(); });
-      segOn('sHijri', (v) => { S.hijriOffset = +v; T.save(); T.refresh(); });
+      segOn('sHijri', (v) => { S.hijriOffset = +v; T.save(); T.syncNative(); T.refresh(); });
       $('#sCard', root).onclick = () => { S.persistentNotif = S.persistentNotif === false; T.save(); T.syncNative(); T.refresh(); };
       $('#sVol', root).onclick = () => { S.stopByVolume = S.stopByVolume === false; T.save(); T.syncNative(); T.refresh(); };
       root.addEventListener('click', (e) => { const g = e.target.closest('[data-go2]'); if (g) T.go(g.dataset.go2, {}); });

@@ -9,5 +9,7 @@
     <string name="sc_quran_long">المصحف من حيث وقفت</string>
     <string name="sc_qibla">القبلة</string>
     <string name="sc_adhkar">أذكار الوقت</string>
+    <string name="widget_day_label">اليوم وأوقات الصلاة</string>
+    <string name="widget_day_desc">الساعة واليوم والتاريخ الهجري والميلادي، وكم بقي للصلاة القادمة، وكل الأوقات</string>
     <string name="widget_ring_label">الصلاة القادمة (دائري)</string>
 </resources>

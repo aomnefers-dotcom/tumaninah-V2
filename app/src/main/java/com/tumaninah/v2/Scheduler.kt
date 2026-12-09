@@ -164,8 +164,15 @@ object Scheduler {
         val next = if (cfg.persistentNotif) PrayerTimes.next(context, cfg, now) else null
         if (next != null) {
             set(context, next.atMillis + 1_000L, pending(context, ACTION_TICK, REQ_TICK), alarmClock = false)
+            // وعند منتصف الليل حتى يتبدّل اليوم والتاريخ في البطاقة
+            val midnight = java.util.Calendar.getInstance().apply {
+                timeInMillis = now; add(java.util.Calendar.DAY_OF_YEAR, 1)
+                set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 5); set(java.util.Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            set(context, midnight, pending(context, ACTION_TICK, REQ_TICK + 1), alarmClock = false)
         } else {
             cancel(context, ACTION_TICK, REQ_TICK)
+            cancel(context, ACTION_TICK, REQ_TICK + 1)
         }
 
         // تذكيرات المستخدم

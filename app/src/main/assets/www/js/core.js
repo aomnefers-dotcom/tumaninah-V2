@@ -153,7 +153,7 @@
       prayers: p.prayers, pre: preMap(), offsets: p.offsets, vibrate: T.state.settings.vibrate,
       stopByVolume: T.state.settings.stopByVolume !== false, stopByShake: T.state.settings.stopByShake !== false,
       persistentNotif: T.state.settings.persistentNotif !== false,
-      palette: T.state.settings.palette || 'green',
+      palette: T.state.settings.palette || 'green', hijriOffset: Number(T.state.settings.hijriOffset) || 0,
       adhkarMorning: !!r.adhkarMorning, adhkarEvening: !!r.adhkarEvening, adhkarAfter: Number(r.adhkarAfter) || 20,
       followMorning: r.followMorning !== false, followEvening: r.followEvening !== false, followAt: r.followAt || '10:00', followBefore: Number(r.followBefore) || 30,
       lastThird: !!p.lastThird, lastThirdBefore: Number(p.lastThirdBefore) || 0,
