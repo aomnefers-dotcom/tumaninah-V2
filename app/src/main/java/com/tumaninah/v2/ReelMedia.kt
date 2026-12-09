@@ -2,6 +2,8 @@ package com.tumaninah.v2
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
@@ -54,8 +56,11 @@ object ReelMedia {
         return try { j.out.write(Base64.decode(b64, Base64.DEFAULT)); true } catch (_: Exception) { false }
     }
 
-    /** يعيد "ok" أو رسالة خطأ */
+    private var lastUri = ""
+
+    /** يعيد "ok|<uri>" أو رسالة خطأ */
     fun finish(context: Context, id: String): String {
+        lastUri = ""
         val j = synchronized(jobs) { jobs.remove(id) } ?: return "missing"
         try { j.out.close() } catch (_: Exception) {}
         val ext = if (j.mime.contains("mp4")) "mp4" else "webm"
@@ -73,6 +78,7 @@ object ReelMedia {
                 res.openOutputStream(uri)?.use { o -> FileInputStream(j.file).use { it.copyTo(o) } }
                 v.clear(); v.put(MediaStore.Video.Media.IS_PENDING, 0)
                 res.update(uri, v, null, null)
+                lastUri = uri.toString()
             } else {
                 @Suppress("DEPRECATION")
                 val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "Tumaninah")
@@ -81,11 +87,22 @@ object ReelMedia {
                 FileInputStream(j.file).use { i -> FileOutputStream(out).use { i.copyTo(it) } }
                 MediaScannerConnection.scanFile(context, arrayOf(out.absolutePath), null, null)
             }
-            "ok"
+            "ok|" + lastUri
         } catch (e: Exception) {
             e.message ?: "error"
         } finally {
             j.file.delete()
         }
+    }
+
+    /** مشاركة الفيديو المحفوظ عبر واتساب وإنستغرام وغيرها */
+    fun share(context: Context, uri: String) {
+        if (uri.isBlank()) return
+        val i = Intent(Intent.ACTION_SEND).apply {
+            type = "video/*"
+            putExtra(Intent.EXTRA_STREAM, Uri.parse(uri))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(i, "مشاركة الفيديو").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

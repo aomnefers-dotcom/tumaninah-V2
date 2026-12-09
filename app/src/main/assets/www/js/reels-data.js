@@ -81,6 +81,36 @@
       sc: { 22: s('dusk', 'dunes'), 23: s('dusk', 'dunes', 'bigPalm'), 24: s('dawn', 'dunes', 'bigPalm', 'stream'), 25: s('dawn', 'dunes', { t: 'bigPalm', dates: true }, 'stream'), 26: s('gold', 'dunes', 'bigPalm', 'stream') } },
     // ———— أصحاب الفيل ————
     { id: 'fil', title: 'أصحاب الفيل', part: 'طيراً أبابيل', s: 105, a1: 1, a2: 5,
-      sc: { 1: s('gold', 'mountains', 'elephants'), 2: s('dusk', 'mountains', 'elephants'), 3: s('dusk', 'mountains', 'birdsMany'), 4: s('dusk', 'mountains', 'birdsMany', 'stones'), 5: s('gold', 'plain', 'chaff') } }
+      sc: { 1: s('gold', 'mountains', 'elephants'), 2: s('dusk', 'mountains', 'elephants'), 3: s('dusk', 'mountains', 'birdsMany'), 4: s('dusk', 'mountains', 'birdsMany', 'stones'), 5: s('gold', 'plain', 'chaff') } },
+    // ———— لوط ————
+    { id: 'lut', title: 'لوط عليه السلام', part: 'أليس الصبح بقريب', s: 11, a1: 81, a2: 83,
+      sc: { 81: s('night', 'plain', 'moon', { t: 'city', lights: true }, 'footprints'), 82: s('storm', 'plain', 'ruins', 'stones'), 83: s('dawn', 'plain', 'ruins', 'sunrise') } },
+    // ———— شعيب ————
+    { id: 'shuayb1', title: 'شعيب عليه السلام', part: 'أوفوا المكيال والميزان', s: 11, a1: 84, a2: 90,
+      sc: { 84: s('gold', 'dunes', 'city', 'palms'), 85: s('gold', 'plain', 'scales'), 87: s('dusk', 'plain', 'city'), 88: s('dawn', 'hills', 'sunrise', 'light'), 90: s('holy', 'hills', 'light', 'birds') } },
+    { id: 'shuayb2', title: 'شعيب عليه السلام', part: 'كأن لم يغنوا فيها', s: 11, a1: 91, a2: 95,
+      sc: { 91: s('dusk', 'plain', 'city'), 93: s('dusk', 'plain', 'city', 'cloudFront'), 94: s('storm', 'plain', 'ruins', 'chaff'), 95: s('dusk', 'dunes', 'ruins', 'sand') } },
+    // ———— قارون ————
+    { id: 'qarun', title: 'قارون', part: 'فخسفنا به وبداره الأرض', s: 28, a1: 76, a2: 82,
+      sc: { 76: s('gold', 'plain', 'treasure'), 77: s('dawn', 'hills', 'sunrise', 'sprouts'), 78: s('gold', 'plain', 'palace', 'treasure'), 79: s('gold', 'plain', 'palace', 'camels'), 80: s('holy', 'hills', 'light'), 81: s('storm', 'plain', 'sink'), 82: s('dusk', 'plain', 'ruins', 'sand') } },
+    // ———— طالوت وجالوت ————
+    { id: 'talut', title: 'طالوت وجالوت', part: 'كم من فئة قليلة', s: 2, a1: 249, a2: 251,
+      sc: { 249: s('day', 'river', 'banners'), 250: s('dusk', 'hills', { t: 'banners', col: '#9C7A4C' }, 'light'), 251: s('dawn', 'hills', 'sunrise', 'banners', 'birds') } },
+    // ———— سليمان: الصرح ————
+    { id: 'sarh', title: 'سليمان عليه السلام', part: 'الصرح الممرّد', s: 27, a1: 38, a2: 44,
+      sc: { 38: s('gold', 'plain', 'palace'), 39: s('night', 'plain', 'moon', 'palace'), 40: s('holy', 'plain', 'throne'), 41: s('gold', 'plain', 'throne'), 43: s('dawn', 'plain', 'palace', 'sunrise'), 44: s('day', 'plain', 'glass') } },
+    // ———— صاحب الجنتين ————
+    { id: 'jannah1', title: 'صاحب الجنتين', part: 'كلتا الجنتين آتت أكلها', s: 18, a1: 32, a2: 36,
+      sc: { 32: s('green', 'hills', 'vines', 'palms'), 33: s('green', 'river', 'palms', 'stream'), 34: s('gold', 'hills', 'vines', 'wheat'), 35: s('dusk', 'hills', 'vines', 'palms'), 36: s('dusk', 'hills', 'mist') } },
+    { id: 'jannah2', title: 'صاحب الجنتين', part: 'فأصبح يقلّب كفيه', s: 18, a1: 37, a2: 44,
+      sc: { 37: s('dawn', 'hills', 'sprouts', 'sunrise'), 39: s('green', 'hills', 'vines', 'palms', 'light'), 40: s('storm', 'hills', 'vines', 'rain'), 42: s('dusk', 'hills', 'withered'), 44: s('holy', 'hills', 'light', 'birds') } },
+    // ———— أصحاب السبت ————
+    { id: 'sabt', title: 'أصحاب السبت', part: 'القرية التي كانت حاضرة البحر', s: 7, a1: 163, a2: 166,
+      sc: { 163: s('day', 'shore', 'city', 'fishJump'), 164: s('dusk', 'shore', 'city'), 165: s('storm', 'sea', 'rain', 'ruins'), 166: s('dusk', 'shore', 'ruins', 'mist') } },
+    // ———— لقمان ————
+    { id: 'luqman1', title: 'وصايا لقمان', part: 'لا تشرك بالله', s: 31, a1: 12, a2: 15,
+      sc: { 12: s('gold', 'hills', 'tree', 'birds'), 13: s('night', 'hills', { t: 'star', x: 540, y: 600 }), 14: s('dawn', 'hills', 'olives', 'sunrise'), 15: s('green', 'hills', 'footprints', 'light') } },
+    { id: 'luqman2', title: 'وصايا لقمان', part: 'مثقال حبة من خردل', s: 31, a1: 16, a2: 19,
+      sc: { 16: s('night', 'mountains', 'seed'), 17: s('dawn', 'hills', 'sunrise', 'light'), 18: s('gold', 'plain', 'footprints'), 19: s('dusk', 'hills', 'tree', 'birds') } }
   ];
 })();

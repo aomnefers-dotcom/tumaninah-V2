@@ -127,6 +127,7 @@
   }
   T.quranStop = () => { try { stopAudio(); } catch (_) {} };
   /** رابط تلاوة آية واحدة بصوت القارئ المختار (أو العفاسي إن كان المختار بالسورة كاملة فقط) */
+  T.tafsirMuyassar = (s, a) => T.net(tafsirUrls('ar-tafsir-muyassar', s, a), 'ar-tafsir-muyassar_' + s + '_' + a + '.json').then(t => { try { return JSON.parse(t).text || ''; } catch (_) { return ''; } });
   T.ayahReciter = () => (wholeSurah() ? RECITERS[0][0] : reciter()[0]);
   T.ayahAudioSrc = (s, a) => {
     const rec = wholeSurah() ? RECITERS[0][0] : reciter()[0];

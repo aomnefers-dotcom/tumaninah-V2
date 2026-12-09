@@ -383,6 +383,9 @@ class AppActivity : Activity() {
         @JavascriptInterface
         fun videoEnd(id: String): String = ReelMedia.finish(ctx, id)
 
+        @JavascriptInterface
+        fun videoShare(uri: String) { runOnUiThread { try { ReelMedia.share(ctx, uri) } catch (_: Exception) {} } }
+
         /** البث المباشر للحرمين في مشغّل بملء الشاشة */
         @JavascriptInterface
         fun playLive(url: String, title: String) {

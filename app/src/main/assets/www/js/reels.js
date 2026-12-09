@@ -13,7 +13,7 @@
   // ترتيب الحلقات حسب تسلسل الأنبياء
   (function () {
     const more = T.REEL_EPISODES_MORE || [];
-    const order = ['nuh1', 'nuh2', 'nuh3', 'hud', 'salih', 'ibr_sky', 'ibr_fire', 'ibr_birds', 'ibr_dhabh', 'kaaba', 'yusuf1', 'yusuf2', 'yusuf3', 'yusuf4', 'yusuf5', 'yusuf6', 'ayyub', 'musa1', 'musa2', 'musa3', 'musa4', 'musa5', 'khidr1', 'khidr2', 'dawud', 'naml1', 'naml2', 'yunus', 'zakariya', 'maryam', 'kahf1', 'kahf2', 'dhq1', 'dhq2', 'fil'];
+    const order = ['nuh1', 'nuh2', 'nuh3', 'hud', 'salih', 'ibr_sky', 'ibr_fire', 'ibr_birds', 'ibr_dhabh', 'kaaba', 'lut', 'yusuf1', 'yusuf2', 'yusuf3', 'yusuf4', 'yusuf5', 'yusuf6', 'ayyub', 'shuayb1', 'shuayb2', 'musa1', 'musa2', 'musa3', 'musa4', 'musa5', 'qarun', 'khidr1', 'khidr2', 'sabt', 'talut', 'dawud', 'naml1', 'naml2', 'sarh', 'yunus', 'zakariya', 'maryam', 'kahf1', 'kahf2', 'jannah1', 'jannah2', 'dhq1', 'dhq2', 'luqman1', 'luqman2', 'fil'];
     const all = EPISODES.concat(more);
     EPISODES.length = 0;
     order.forEach(k => { const e = all.find(x => x.id === k); if (e) EPISODES.push(e); });
@@ -48,7 +48,6 @@
       '<div class="rl-text"><div class="rl-ayah"></div><div class="rl-num"></div></div>' +
       '<div class="rl-side">' +
         (ep.segs && !ep.segs.some(g => g.quran) ? '' : '<button data-rl="mushaf" aria-label="المصحف">' + ICONS.book + '<span>المصحف</span></button>') +
-        '<button data-rl="list" aria-label="الحلقات">' + ICONS.list + '<span>الحلقات</span></button>' +
       '</div>' +
       '<div class="rl-bar"><i></i></div>' +
       '<div class="rl-pause">' + ICONS.play.replace('<svg', '<svg width="54" height="54"') + '</div>';
@@ -112,6 +111,7 @@
     function startAyah(i) {
       if (R.dead) return;
       R.i = i;
+      if (R.onUnit) R.onUnit(i);
       useClock = false;
       t0 = performance.now();
       if (!useClock) {
@@ -122,7 +122,7 @@
         }
         const src = U[i].audio();
         if (!src) { useClock = true; t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); return; }
-        audio.src = src;
+        audio.src = src; if (R.vol != null) audio.volume = R.vol;
         const p = audio.play(); if (p && p.catch) p.catch(() => { useClock = true; t0 = performance.now(); });
       }
       cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
@@ -150,6 +150,8 @@
       if (useClock) { R.clockLeft = performance.now() - t0; }
       root.querySelectorAll('.rl-layer').forEach(l => l.getAnimations({ subtree: true }).forEach(a => a.pause()));
     };
+    R.volume = (v) => { R.vol = v; if (audio) audio.volume = Math.max(0, Math.min(1, v)); };
+    R.startAt = (i) => { R.i = Math.max(0, Math.min(n - 1, i)); render(R.i, 0); };
     R.destroy = () => {
       R.dead = true; R.playing = false; cancelAnimationFrame(raf);
       if (audio) { try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (_) {} }
@@ -296,9 +298,15 @@
           for (let k = 0; k < part.length; k += 8192) bin += String.fromCharCode.apply(null, part.subarray(k, k + 8192));
           if (!T.native.call('videoChunk', id, btoa(bin))) throw new Error('save');
         }
-        const r = T.native.call('videoEnd', id);
-        if (r !== 'ok') throw new Error('save:' + r);
-        T.toast('حُفظ الفيديو في المعرض (مجلد Tumaninah)');
+        const r = String(T.native.call('videoEnd', id) || '');
+        if (r.split('|')[0] !== 'ok') throw new Error('save:' + r);
+        const uri = r.split('|').slice(1).join('|');
+        ui(null);
+        T.sheet('<div style="text-align:center;padding:6px 0"><p class="h2" style="margin:0 0 6px">حُفظ الفيديو في المعرض</p><p class="small muted" style="margin:0 0 14px">في مجلد Tumaninah بقياس ٩:١٦ الجاهز للستوري والريلز</p>' +
+          (uri && T.native.can('videoShare') ? '<button class="btn primary" id="rlShare" style="width:100%;margin-bottom:8px">مشاركة</button>' : '') + '<button class="btn" id="rlDone" style="width:100%">تم</button></div>', (sh) => {
+          const b = $('#rlShare', sh); if (b) b.onclick = () => { T.closeSheet(); T.native.call('videoShare', uri); };
+          $('#rlDone', sh).onclick = () => T.closeSheet();
+        });
       } else {
         const file = new File([blob], name + (blob.type.includes('mp4') ? '.mp4' : '.webm'), { type: blob.type });
         if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: name });
@@ -312,14 +320,42 @@
     } finally { EXP.busy = false; }
   }
 
+  // ———— التقدم والمتابعة ————
+  const groupName = (ep) => ep.title.replace(/ عليه السلام| عليها السلام/g, '');
+  const GROUPS = []; EPISODES.forEach((ep, k) => { const g = groupName(ep); let G = GROUPS.find(x => x.name === g); if (!G) GROUPS.push(G = { name: g, ks: [] }); G.ks.push(k); });
+  const seen = (id) => !!(RS().seen || {})[id];
+  function markSeen(ep) { const st = RS(); st.seen = st.seen || {}; if (!st.seen[ep.id]) { st.seen[ep.id] = Date.now(); T.save(); } }
+  const NOTES = () => T.REEL_NOTES || {};
+
+  // ———— المؤقت (وضع المتابعة الهادئ) ————
+  const SLEEP = { end: 0, total: 0, t: 0 };
+  const TIMER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M15 3.5h3l-3 3.5h3"/></svg>';
+  const TAF_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 15h7M9 19h4"/></svg>';
+
   // ———— شاشة الريلز ————
   let ACTIVE = null; // مشغّل واحد فقط في كل التطبيق
+  let FILTER = 'all', JUMP = null;
+  const listFor = () => FILTER === 'likes' ? EPISODES.map((e, k) => k).filter(k => liked(EPISODES[k].id)) : EPISODES.map((e, k) => k);
+  function stripHtml() {
+    const nl = Object.keys(RS().likes || {}).length;
+    let h = '<button class="rl-chip ic" data-st="search" aria-label="بحث">' + ICONS.search + '</button>' +
+      '<button class="rl-chip' + (FILTER === 'likes' ? ' on' : '') + '" data-st="likes"><span class="lk">' + LIKE_ICON + '</span>أعجبتني' + (nl ? ' ' + AR(nl) : '') + '</button>' +
+      '<button class="rl-chip' + (FILTER === 'all' ? ' on' : '') + '" data-st="all">الكل</button>';
+    GROUPS.forEach((G, gi) => {
+      const done = G.ks.filter(k => seen(EPISODES[k].id)).length, all = G.ks.length;
+      h += '<button class="rl-chip" data-g="' + gi + '">' + esc(G.name) + (all > 1 ? ' <small>' + AR(done) + ' من ' + AR(all) + '</small>' : '') + (done === all ? ' <i class="ok">✓</i>' : '') + '</button>';
+    });
+    return h;
+  }
   T.register('reels', {
     title: 'ريلز',
     bare: true,
     render() {
       if (!window.QURAN) { if (T.ensureQuran) T.ensureQuran(); return '<div class="rl-feed"><div class="rl-loading">جاري التحميل…</div></div>'; }
-      return '<div class="rl-feed" id="rlFeed">' + EPISODES.map((ep, k) => '<section class="rl-item" data-k="' + k + '"></section>').join('') + '</div>' +
+      const ks = listFor();
+      return '<div class="rl-strip" id="rlStrip">' + stripHtml() + '</div>' +
+        '<div class="rl-feed" id="rlFeed">' + (ks.length ? ks.map(k => '<section class="rl-item" data-k="' + k + '"></section>').join('') : '<div class="rl-empty"><span class="lk">' + LIKE_ICON + '</span><b>لا توجد حلقات أعجبتك بعد</b><span>انقر نقرتين على أي حلقة لتضيفها هنا</span></div>') + '</div>' +
+        '<div class="rl-dim" id="rlDim"></div>' +
         '<div class="rl-exp" id="rlExp" hidden><div class="rl-exp-card"><b id="rlExpT">تجهيز…</b><div class="rl-exp-bar"><i id="rlExpB"></i></div><span class="small" style="opacity:.75">يُسجَّل الفيديو بالسرعة الطبيعية، فيستغرق مدة الحلقة نفسها</span><button class="rl-exp-c" id="rlExpC">إلغاء</button></div></div>';
     },
     mount(root, p) {
@@ -331,53 +367,189 @@
       const tb = document.getElementById('tabbar');
       if (tb) root.style.setProperty('--tbh', tb.offsetHeight + 'px');
       const items = $$('.rl-item', root);
+      const strip = $('#rlStrip', root), dim = $('#rlDim', root);
+      const secOf = (k) => items.find(x => +x.dataset.k === k);
+      let resumeAt = null;
+      const timerLabel = () => SLEEP.end ? AR(Math.max(1, Math.ceil((SLEEP.end - Date.now()) / 60000))) + ' د' : 'مؤقت';
+
       const activate = (sec) => {
         if (ACTIVE && ACTIVE.sec === sec) return;
         if (ACTIVE) { ACTIVE.reel.destroy(); ACTIVE = null; }
-        const ep = EPISODES[+sec.dataset.k];
+        const k = +sec.dataset.k, ep = EPISODES[k];
         const reel = Reel(sec, ep);
         const side = sec.querySelector('.rl-side');
-        if (side) side.insertAdjacentHTML('afterbegin', '<button data-rl="like" class="rl-like' + (liked(ep.id) ? ' on' : '') + '" aria-label="إعجاب">' + LIKE_ICON + '<span>أعجبني</span></button><button data-rl="dl" aria-label="تنزيل">' + DL_ICON + '<span>تنزيل</span></button>');
-        reel.onEnd = () => { const nx = sec.nextElementSibling; if (nx) setTimeout(() => { if (ACTIVE && ACTIVE.reel === reel) nx.scrollIntoView({ behavior: 'smooth' }); }, 1400); };
+        if (side) {
+          side.insertAdjacentHTML('afterbegin', '<button data-rl="like" class="rl-like' + (liked(ep.id) ? ' on' : '') + '" aria-label="إعجاب">' + LIKE_ICON + '<span>أعجبني</span></button><button data-rl="tafsir" aria-label="التفسير">' + TAF_ICON + '<span>التفسير</span></button>');
+          side.insertAdjacentHTML('beforeend', '<button data-rl="dl" aria-label="تنزيل">' + DL_ICON + '<span>تنزيل</span></button><button data-rl="timer" class="rl-timer' + (SLEEP.end ? ' on' : '') + '" aria-label="مؤقت">' + TIMER_ICON + '<span>' + timerLabel() + '</span></button>');
+        }
+        reel.onUnit = (i) => {
+          const st = RS(); st.last = { id: ep.id, i }; T.save();
+          if (i === reel.units.length - 1) markSeen(ep);
+        };
+        reel.onEnd = () => { markSeen(ep); refreshStrip(); tadabbur(sec, ep, reel); };
         ACTIVE = { sec, reel };
+        if (SLEEP.end) reel.volume(volNow());
+        if (resumeAt && resumeAt.k === k) { reel.startAt(resumeAt.i); resumeAt = null; }
         if (!window.__reelCapture && !EXP.busy) reel.play();
+        const chip = strip.querySelector('[data-g="' + GROUPS.findIndex(G => G.ks.includes(k)) + '"]');
+        strip.querySelectorAll('[data-g].cur').forEach(c => c.classList.remove('cur'));
+        if (chip) { chip.classList.add('cur'); if (FILTER === 'all') chip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
       };
+      const goNext = (sec) => { const nx = sec.nextElementSibling; if (nx && nx.classList.contains('rl-item')) nx.scrollIntoView({ behavior: 'smooth' }); };
+
+      // «وقفة تدبّر» في نهاية الحلقة
+      function tadabbur(sec, ep, reel) {
+        const N = NOTES()[ep.id];
+        const hasNext = sec.nextElementSibling && sec.nextElementSibling.classList.contains('rl-item');
+        if (!N) { if (hasNext) setTimeout(() => { if (ACTIVE && ACTIVE.reel === reel) goNext(sec); }, 1400); return; }
+        const c = document.createElement('div');
+        c.className = 'rl-tad';
+        c.innerHTML = '<div class="rl-tad-card"><b class="rl-tad-h">وقفة تدبّر</b>' + N.tad.map(t => '<p>' + esc(t) + '</p>').join('') + '<span class="rl-tad-src">' + esc(N.src) + '</span>' +
+          '<div class="rl-tad-row">' + (hasNext ? '<button class="rl-tad-next" data-tad="next"><span>الحلقة التالية</span><i></i></button>' : '') + '<button class="rl-tad-again" data-tad="again">إعادة الحلقة</button></div></div>';
+        sec.appendChild(c);
+        requestAnimationFrame(() => c.classList.add('in'));
+        let left = 12, tm = 0;
+        const bar = c.querySelector('.rl-tad-next i');
+        if (hasNext) {
+          if (bar) { bar.style.transition = 'width ' + left + 's linear'; requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = '100%'; })); }
+          tm = setTimeout(() => { if (ACTIVE && ACTIVE.reel === reel && c.isConnected) goNext(sec); }, left * 1000);
+        }
+        c.onclick = (e) => {
+          e.stopPropagation();
+          const b = e.target.closest('[data-tad]');
+          if (!b) { clearTimeout(tm); if (bar) { bar.style.transition = 'none'; bar.style.width = '0'; } return; } // لمسة على البطاقة توقف العدّ
+          clearTimeout(tm);
+          if (b.dataset.tad === 'next') goNext(sec);
+          else { c.remove(); reel.play(); }
+        };
+      }
+
       const io = new IntersectionObserver((ents) => { ents.forEach(e => { if (e.isIntersecting && e.intersectionRatio > 0.6) activate(e.target); }); }, { root: feed, threshold: [0.6] });
-      items.forEach(s => io.observe(s));
-      if (p.k) setTimeout(() => items[p.k] && items[p.k].scrollIntoView(), 0);
+      items.forEach(x => io.observe(x));
+      // أين نبدأ: قفزة مطلوبة، أو حلقة محددة، أو من حيث توقف
+      let startK = null;
+      if (JUMP != null) { startK = JUMP; JUMP = null; }
+      else if (p.k != null && FILTER === 'all') startK = +p.k;
+      else if (FILTER === 'all' && RS().last) {
+        const L = RS().last, k = EPISODES.findIndex(e => e.id === L.id);
+        if (k >= 0) { startK = k; if (L.i > 0) { resumeAt = { k, i: L.i }; T.toast('نكمل من حيث توقفت'); } }
+      }
+      if (startK != null && secOf(startK)) { const sec = secOf(startK); feed.style.scrollBehavior = 'auto'; feed.scrollTop = sec.offsetTop; }
+
+      function refreshStrip() { const x = strip.scrollLeft; strip.innerHTML = stripHtml(); strip.scrollLeft = x; if (ACTIVE) { const gi = GROUPS.findIndex(G => G.ks.includes(+ACTIVE.sec.dataset.k)); const c = strip.querySelector('[data-g="' + gi + '"]'); if (c) c.classList.add('cur'); } }
+      strip.onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.st === 'search') { if (ACTIVE) ACTIVE.reel.pause(); searchSheet(); return; }
+        if (b.dataset.st === 'likes' || b.dataset.st === 'all') { if (FILTER !== b.dataset.st) { FILTER = b.dataset.st; T.refresh(); } return; }
+        if (b.dataset.g != null) {
+          const G = GROUPS[+b.dataset.g];
+          const k = G.ks.find(k => !seen(EPISODES[k].id)); const target = k != null ? k : G.ks[0];
+          if (FILTER !== 'all') { FILTER = 'all'; JUMP = target; T.refresh(); return; }
+          const sec = secOf(target); if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+        }
+      };
+      function searchSheet() {
+        const N = NOTES();
+        const row = (k) => { const ep = EPISODES[k]; return '<button class="item card" data-k="' + k + '" style="width:100%;text-align:right"><span class="grow"><b>' + esc(ep.title) + '</b><br><span class="small muted">' + esc(ep.part) + ' • سورة ' + esc(SNAME(ep.s)) + '</span></span>' + (liked(ep.id) ? '<span class="rl-likedot">' + LIKE_ICON + '</span>' : '') + (seen(ep.id) ? '<span class="rl-seen">✓</span>' : '') + '</button>'; };
+        const norm = (t) => (t || '').replace(/[ً-ٰٟۖ-ۭ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+        const match = (k, q) => { if (!q) return true; const ep = EPISODES[k], n = N[ep.id] || {}; const hay = norm([ep.title, ep.part, SNAME(ep.s), n.tags, (n.tad || []).join(' ')].join(' ')); return norm(q).split(/\s+/).filter(Boolean).every(w => hay.includes(w)); };
+        T.sheet('<p class="h2" style="margin:0 0 10px">قصص القرآن</p>' +
+          '<input class="input" id="rlQ" type="search" placeholder="ابحث باسم نبي أو موضوع: الصبر، التوكل…" style="width:100%;margin-bottom:8px">' +
+          '<div class="rl-topics">' + (T.REEL_TOPICS || []).map(t => '<button class="chip" data-q="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>' +
+          '<div class="stack" id="rlRes" style="gap:8px;margin-top:10px"></div>', (sh) => {
+          const inp = $('#rlQ', sh), res = $('#rlRes', sh);
+          const draw = () => { const q = inp.value.trim(); const ks = EPISODES.map((e, k) => k).filter(k => match(k, q)); res.innerHTML = ks.length ? ks.map(row).join('') : '<div class="empty">لا توجد نتائج</div>'; sh.querySelectorAll('[data-q]').forEach(c => c.classList.toggle('on', c.dataset.q === q)); };
+          inp.oninput = draw; draw();
+          sh.onclick = (e) => {
+            const t = e.target.closest('[data-q]'); if (t) { inp.value = inp.value.trim() === t.dataset.q ? '' : t.dataset.q; draw(); return; }
+            const b = e.target.closest('[data-k]'); if (!b) return;
+            const k = +b.dataset.k; T.closeSheet();
+            if (FILTER !== 'all' && !secOf(k)) { FILTER = 'all'; JUMP = k; T.refresh(); return; }
+            const sec = secOf(k); if (sec) { if (ACTIVE && ACTIVE.sec === sec) { ACTIVE.reel.play(); } else sec.scrollIntoView({ behavior: 'smooth' }); }
+          };
+        });
+      }
+      function tafsirSheet() {
+        const r = ACTIVE.reel, o = r.units[r.i].open; if (!o) return;
+        r.pause();
+        T.sheet('<p class="h2" style="margin:0 0 4px">التفسير الميسّر</p><p class="small muted" style="margin:0 0 12px">سورة ' + esc(SNAME(o[0])) + ' • الآية ' + AR(o[1]) + '</p>' +
+          '<div class="rl-taf-ayah">' + esc(r.units[r.i].text) + '</div><div class="rl-taf-body" id="rlTaf"><div class="skel"></div><div class="skel"></div></div>', (sh) => {
+          const body = $('#rlTaf', sh);
+          if (!T.tafsirMuyassar) { body.textContent = 'التفسير غير متاح'; return; }
+          T.tafsirMuyassar(o[0], o[1]).then(t => { body.textContent = t || 'لا يوجد نص لهذه الآية'; }).catch(() => { body.innerHTML = '<div class="empty">تعذّر تحميل التفسير، تأكد من الاتصال بالإنترنت</div>'; });
+        });
+      }
+      // المؤقت
+      const volNow = () => { if (!SLEEP.end) return 1; const left = SLEEP.end - Date.now(); return left > 60000 ? 1 : Math.max(0, left / 60000); };
+      function tick() {
+        if (!SLEEP.end) { dim.style.opacity = 0; return; }
+        const left = SLEEP.end - Date.now(), f = 1 - left / SLEEP.total;
+        dim.style.opacity = (Math.max(0, Math.min(1, f)) * 0.6).toFixed(3);
+        if (ACTIVE) ACTIVE.reel.volume(volNow());
+        $$('.rl-timer span', root).forEach(s => { s.textContent = timerLabel(); });
+        if (left <= 0) {
+          SLEEP.end = 0; clearInterval(SLEEP.t); SLEEP.t = 0;
+          if (ACTIVE) { ACTIVE.reel.pause(); ACTIVE.reel.volume(1); }
+          $$('.rl-timer', root).forEach(b => b.classList.remove('on')); $$('.rl-timer span', root).forEach(s => { s.textContent = 'مؤقت'; });
+          T.native.call('keepAwake', false);
+        }
+      }
+      function timerSheet() {
+        const opts = [[15, '١٥ دقيقة'], [30, '٣٠ دقيقة'], [45, '٤٥ دقيقة'], [60, 'ساعة']];
+        T.sheet('<p class="h2" style="margin:0 0 6px">المتابعة الهادئة</p><p class="small muted" style="margin:0 0 12px">تتوالى الحلقات تلقائياً، وتخفت الشاشة تدريجياً، ويخفت الصوت في الدقيقة الأخيرة ثم يتوقف.</p><div class="stack" style="gap:8px">' +
+          opts.map(o => '<button class="item card" data-m="' + o[0] + '" style="width:100%"><span class="grow">' + o[1] + '</span></button>').join('') +
+          (SLEEP.end ? '<button class="item card" data-m="0" style="width:100%"><span class="grow" style="color:var(--red,#B4533F)">إيقاف المؤقت</span></button>' : '') + '</div>', (sh) => {
+          sh.onclick = (e) => {
+            const b = e.target.closest('[data-m]'); if (!b) return;
+            const m = +b.dataset.m; T.closeSheet();
+            clearInterval(SLEEP.t); SLEEP.t = 0;
+            if (!m) { SLEEP.end = 0; tick(); if (ACTIVE) ACTIVE.reel.volume(1); $$('.rl-timer', root).forEach(x => x.classList.remove('on')); $$('.rl-timer span', root).forEach(s => { s.textContent = 'مؤقت'; }); T.native.call('keepAwake', true); return; }
+            SLEEP.total = m * 60000; SLEEP.end = Date.now() + SLEEP.total; SLEEP.t = setInterval(tick, 1000); tick();
+            $$('.rl-timer', root).forEach(x => x.classList.add('on'));
+            T.toast('ستتوقف التلاوة بعد ' + b.textContent.trim());
+            if (ACTIVE && !ACTIVE.reel.playing) ACTIVE.reel.play();
+          };
+        });
+      }
+      if (SLEEP.end && !SLEEP.t) SLEEP.t = setInterval(tick, 1000);
+      tick();
+
       const expBox = $('#rlExp', root), expT = $('#rlExpT', root), expB = $('#rlExpB', root);
       const ui = (txt, f) => { if (txt == null) { expBox.hidden = true; return; } expBox.hidden = false; expT.textContent = txt + ' ' + Math.round(f * 100) + '%'; expB.style.width = (f * 100) + '%'; };
       $('#rlExpC', root).onclick = () => { EXP.cancel = true; };
       let tapT = 0, lastTap = 0;
       feed.addEventListener('click', (e) => {
+        if (!SLEEP.end) dim.style.opacity = 0;
         if (!ACTIVE) return;
         const b = e.target.closest('[data-rl]');
         if (b) {
           const r = ACTIVE.reel, a = b.dataset.rl;
           if (a === 'mushaf') { const o = (r.units[r.i].open) || (r.units.find(u => u.open) || {}).open; r.pause(); if (o) T.openAyah(o[0], o[1]); }
-          else if (a === 'list') listSheet(items);
-          else if (a === 'like') setLike(ACTIVE.sec, r.ep, !liked(r.ep.id), null);
+          else if (a === 'like') { setLike(ACTIVE.sec, r.ep, !liked(r.ep.id), null); refreshStrip(); }
+          else if (a === 'tafsir') tafsirSheet();
+          else if (a === 'timer') timerSheet();
           else if (a === 'dl') { r.pause(); exportReel(r.ep, ui); }
           return;
         }
+        if (e.target.closest('.rl-tad')) return;
         // لمستان سريعتان = إعجاب، ولمسة واحدة = إيقاف/تشغيل
         const now = Date.now();
         if (now - lastTap < 300) {
           clearTimeout(tapT); lastTap = 0;
           const rc = ACTIVE.sec.getBoundingClientRect();
-          setLike(ACTIVE.sec, ACTIVE.reel.ep, true, [e.clientX - rc.left, e.clientY - rc.top]);
+          setLike(ACTIVE.sec, ACTIVE.reel.ep, true, [e.clientX - rc.left, e.clientY - rc.top]); refreshStrip();
           return;
         }
         lastTap = now;
         tapT = setTimeout(() => { if (ACTIVE) { if (ACTIVE.reel.playing) ACTIVE.reel.pause(); else ACTIVE.reel.play(); } }, 300);
       });
       T.activeReel = () => ACTIVE && ACTIVE.reel;
-      return () => { io.disconnect(); EXP.cancel = true; if (ACTIVE) { ACTIVE.reel.destroy(); ACTIVE = null; } document.body.classList.remove('rl-on'); T.native.call('keepAwake', false); };
+      return () => {
+        io.disconnect(); EXP.cancel = true;
+        if (ACTIVE) { ACTIVE.reel.destroy(); ACTIVE = null; }
+        clearInterval(SLEEP.t); SLEEP.t = 0;
+        document.body.classList.remove('rl-on'); T.native.call('keepAwake', false);
+      };
     }
   });
-  function listSheet(items) {
-    T.sheet('<p class="h2" style="margin:0 0 10px">قصص القرآن</p><div class="stack" style="gap:8px">' +
-      EPISODES.map((ep, k) => '<button class="item card" data-k="' + k + '" style="width:100%;text-align:right"><span class="grow"><b>' + esc(ep.title) + '</b><br><span class="small muted">' + esc(ep.part) + ' • سورة ' + esc(SNAME(ep.s)) + '</span></span>' + (liked(ep.id) ? '<span class="rl-likedot">' + LIKE_ICON + '</span>' : '') + '</button>').join('') + '</div>',
-      (sh) => { sh.onclick = (e) => { const b = e.target.closest('[data-k]'); if (!b) return; T.closeSheet(); items[+b.dataset.k].scrollIntoView({ behavior: 'smooth' }); }; });
-  }
 })();
