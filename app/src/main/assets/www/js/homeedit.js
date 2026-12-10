@@ -53,6 +53,10 @@
     ['library', 'المكتبة', 'book'],
     ['dateconv', 'محوّل التاريخ', 'calendar'],
     ['travel', 'وضع السفر', 'compass'],
+    ['mosques', 'المساجد القريبة', 'mosque'],
+    ['qplaces', 'أماكن في القرآن', 'compass'],
+    ['amthal', 'أمثال القرآن', 'sprout'],
+    ['moon', 'القمر الليلة', 'moon'],
     ['live', 'البث المباشر للحرمين', 'mosque'],
     ['reels', 'قصص القرآن', 'play']
   ];

@@ -1120,3 +1120,94 @@ body.hzb #tabbar{display:none}
 .tv-card{display:flex;align-items:center;gap:12px;width:100%;text-align:right;color:#F6F1E6;background:radial-gradient(120% 90% at 80% 0%,#24574A,#0E211C);border:0}
 .tv-card .small{display:block;color:#B9C6C0}
 .tv-ic{width:42px;height:42px;border-radius:12px;background:rgba(246,241,230,.12);display:grid;place-items:center;color:#E7C989;flex:none}
+
+/* ===== المساجد القريبة ===== */
+.mq-wrap{position:relative;height:260px;border-radius:20px;overflow:hidden;background:#E9E4D8;box-shadow:var(--shadow)}
+.mq-map{position:absolute;inset:0;background:#E9E4D8}
+.mq-map .leaflet-tile-pane{filter:sepia(.28) saturate(.75) brightness(1.03)}
+.mq-map .leaflet-control-attribution{font-size:9px;background:rgba(246,241,230,.75);direction:ltr}
+.mq-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
+.mq-pin{width:26px;height:26px;border-radius:50%;background:#1F5A4A;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid #F6F1E6;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.mq-pin.mine{background:#B98B3E}
+.mq-me{display:block;width:18px;height:18px;border-radius:50%;background:#3B6EA8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(59,110,168,.18)}
+.mq-cross{display:none;position:absolute;left:50%;top:50%;width:30px;height:42px;margin:-42px 0 0 -15px;z-index:500;pointer-events:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 42'%3E%3Cpath d='M15 41C15 41 2 25 2 15a13 13 0 0 1 26 0c0 10-13 26-13 26z' fill='%23B98B3E' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='15' cy='15' r='5' fill='%23fff'/%3E%3C/svg%3E")}
+.mq-wrap.adding .mq-cross{display:block}
+.mq-wrap.adding{box-shadow:0 0 0 3px #E7C989}
+.mq-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:16px;padding:10px 14px;box-shadow:var(--shadow)}
+.mq-row .chip{text-decoration:none;flex:none}
+.mq-row.hl{background:var(--green-soft);border-radius:12px}
+.mq-ed{width:32px;height:32px;color:var(--muted);flex:none}
+.mq-tag{font-size:11px;color:#8C6A4C;background:#F2E3C0;border-radius:999px;padding:1px 8px;font-weight:400}
+.mq-h{font-family:Amiri,serif;font-size:calc(16px*var(--scale));line-height:1.9}
+
+/* ===== أماكن في القرآن ===== */
+.qp-map{padding:0;overflow:hidden;background:#EFE6D2}
+.qp-svg{display:block;width:100%;height:auto;direction:ltr}
+.qp-svg text{font-family:inherit;font-size:13px;fill:#1E2A25;paint-order:stroke;stroke:#EFE6D2;stroke-width:3px}
+.qp-svg .qp-home{font-size:11px;fill:#8C6A4C}
+.qp-pin{cursor:pointer}
+.qp-pin.on text{font-weight:700;fill:#1F5A4A}
+.qp-n{font-size:16px}
+.qp-q{font-family:AmiriQuran,Amiri,serif;font-size:calc(19px*var(--scale));line-height:2.05;margin-top:6px}
+.qp-note{font-size:13.5px;line-height:1.9;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.qp-open{margin-top:10px}
+.qp-chips{justify-content:center}
+
+/* ===== أمثال القرآن (على خلفية مشغّل الحفظ الخضراء) ===== */
+.am{gap:12px;padding-bottom:26px}
+.am-body{display:flex;flex-direction:column;gap:12px;transition:opacity .18s}
+.am-body.fade{opacity:0}
+.am-card{background:rgba(246,241,230,.08);border-radius:20px;padding:14px 16px}
+.am-art{background:#1A3A31;padding:14px 10px;height:180px;display:grid;place-items:center}
+.am-tt{font-size:13px;color:#E7C989;margin-bottom:4px}
+.am-q{font-family:AmiriQuran,Amiri,serif;font-size:calc(20px*var(--scale));line-height:2.1}
+.am-src{font-size:12px;color:#9FB0A9;margin-top:6px}
+.am-gold{color:#E7C989}
+.am-tx{font-size:calc(14.5px*var(--scale));line-height:1.95;margin-top:4px}
+.am-nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.am-b{background:rgba(246,241,230,.1);border:0;border-radius:999px;color:#F6F1E6;padding:9px 16px;font-size:14px}
+.am-b:disabled{opacity:.3}
+.am-cnt{background:none;border:0;color:#B9C6C0;font-size:13px;text-decoration:underline dotted}
+.am-sway{transform-origin:110px 112px;animation:amSway 6s ease-in-out infinite}
+@keyframes amSway{0%,100%{transform:skewX(0)}50%{transform:skewX(-2.5deg)}}
+.am-rain{animation:amRain 1.4s linear infinite}
+@keyframes amRain{0%{transform:translateY(-4px);opacity:.2}40%{opacity:1}100%{transform:translateY(10px);opacity:.1}}
+.am-dust{animation:amDust 5s ease-in infinite}
+@keyframes amDust{0%,30%{transform:none;opacity:1}100%{transform:translate(14px,18px);opacity:0}}
+.am-flame{animation:amFlame 3.5s ease-in-out infinite}
+@keyframes amFlame{0%,60%{transform:scale(1);opacity:1}80%{transform:scale(.6,.4);opacity:.25}100%{transform:scale(1);opacity:1}}
+.am-glow{animation:amGlow 4s ease-in-out infinite}
+@keyframes amGlow{0%,100%{opacity:.1}50%{opacity:.2}}
+.am-flash{animation:amFlash 5s linear infinite}
+@keyframes amFlash{0%,88%,100%{opacity:0}90%,94%{opacity:1}}
+.am-ash{animation:amAsh 4.5s linear infinite}
+@keyframes amAsh{0%{transform:none;opacity:0}15%{opacity:.9}100%{transform:translate(60px,-8px);opacity:0}}
+.am-mirage{animation:amMir 4s ease-in-out infinite}
+@keyframes amMir{0%,100%{opacity:.25}50%{opacity:.8}}
+.am-wave{animation:amWave 7s ease-in-out infinite}
+@keyframes amWave{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+.am-foam{animation:amFoam 3s ease-in-out infinite}
+@keyframes amFoam{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.am-spin{animation:amSpin 6s ease-in-out infinite}
+@keyframes amSpin{0%,100%{transform:skewX(0)}50%{transform:skewX(6deg)}}
+@media (prefers-reduced-motion:reduce){.am-art *{animation:none!important}}
+
+/* ===== القمر الليلة ===== */
+body.mnb{background:#111816;color:#F6F1E6}
+body.mnb .top{background:#111816;color:#F6F1E6}
+body.mnb .top .sub{color:#9FB0A9}
+body.mnb .top .icon-btn{color:#F6F1E6}
+body.mnb .sheet-back{color:var(--ink)}
+.mn{gap:12px;padding-bottom:24px}
+.mn-hero{display:flex;flex-direction:column;align-items:center;padding:6px 0 2px}
+.mn-ph{font-size:15px;color:#E7C989;margin-top:2px}
+.mn-card{background:#1B2421;border-radius:20px;padding:6px 16px}
+.mn-card .li{border-color:rgba(246,241,230,.08)}
+.mn-gold{color:#E7C989;font-size:16px}
+.mn-v{font-size:13.5px;color:#D4DCD8;text-align:left;line-height:1.7}
+.mn-a{font-family:Amiri,serif;font-size:calc(17px*var(--scale));line-height:1.9;padding-top:10px}
+.mn-src{font-size:12px;color:#9FB0A9;margin:4px 0 10px}
+.mn-note{font-size:12px;color:#9FB0A9;text-align:center;margin:0 6px;line-height:1.8}
+.mq-bar[hidden]{display:none}
+.mq-bar .btn{white-space:nowrap}
+#mqAdd[hidden]{display:none}
