@@ -1,5 +1,5 @@
-/* ستوري اليوم: كل يوم قصة قصيرة بشرائح تتقلّب، يتناوب نوعها: سيرة، تفسير، تدبّر، عمل، معنى كلمة.
-   وفي المواسم تتبدّل: الجمعة من سورة الكهف، ورمضان من آيات الصيام، والعشر من ذي الحجة من آيات الحج.
+/* ستوري اليوم: كل يوم خمس قصص جديدة بشرائح تتقلّب، واحدة من كل نوع: سيرة، تفسير، تدبّر، عمل، معنى كلمة.
+   وفي المواسم تُضاف قصة سادسة في أولها: الجمعة من سورة الكهف، ورمضان من آيات الصيام، والعشر من ذي الحجة من آيات الحج.
    المصادر: أسئلة السيرة الموثّقة في التطبيق، والتفسير الميسّر (مجمع الملك فهد)،
    وكتاب «تدبّر وعمل» (مركز تدبّر) بوقفاته المنقولة عن كتب التفسير مع مواضعها ومعاني كلماته.
    استُبعد من وقفات التدبّر والعمل كل ما فيه رواية أو أثر لا نستطيع التحقق من صحته. */
@@ -61,18 +61,27 @@
   }
   const chName = (ch) => ((T.QUIZ_CHAPTERS || []).find(c => c[0] === ch) || [, ''])[1];
 
-  /** ماذا يُعرض في اليوم n: النوع والفهرس والموسم */
-  function plan(n) {
-    const S = T.STORY_SEASON;
-    if (S) {
-      const d = dateOf(n);
-      const h = T.hijri(d);
-      if (d.getDay() === 5 && S.fri.length) { const it = S.fri[Math.floor((n + 7000) / 7) % S.fri.length]; return { type: it[0], idx: it[1], season: 'fri' }; }
-      if (h.month === 9 && S.ram.length) { const it = S.ram[(h.day - 1 + h.year) % S.ram.length]; return { type: it[0], idx: it[1], season: 'ram' }; }
-      if (h.month === 12 && h.day <= 13 && S.dhj.length) { const it = S.dhj[(h.day - 1 + h.year * 13) % S.dhj.length]; return { type: it[0], idx: it[1], season: 'dhj' }; }
-    }
-    const type = TYPES[((n % TYPES.length) + TYPES.length) % TYPES.length];
-    const k = Math.floor(n / TYPES.length);
+  /** معرّف القصة: «اليوم:النوع»، مثل 7:taf، و7:season لقصة الموسم */
+  const sid = (n, slot) => n + ':' + slot;
+  const dayOf = (id) => parseInt(String(id), 10);
+  /** موسم اليوم n إن وُجد */
+  function seasonOf(n) {
+    const S = T.STORY_SEASON; if (!S) return null;
+    const d = dateOf(n), h = T.hijri(d);
+    if (d.getDay() === 5 && S.fri.length) { const it = S.fri[Math.floor((n + 7000) / 7) % S.fri.length]; return { type: it[0], idx: it[1], season: 'fri' }; }
+    if (h.month === 9 && S.ram.length) { const it = S.ram[(h.day - 1 + h.year) % S.ram.length]; return { type: it[0], idx: it[1], season: 'ram' }; }
+    if (h.month === 12 && h.day <= 13 && S.dhj.length) { const it = S.dhj[(h.day - 1 + h.year * 13) % S.dhj.length]; return { type: it[0], idx: it[1], season: 'dhj' }; }
+    return null;
+  }
+  /** قصص اليوم n بالترتيب: قصة الموسم (إن وُجدت) ثم واحدة من كل نوع، وكلها تتجدّد كل يوم */
+  function dayIds(n) { return (seasonOf(n) ? [sid(n, 'season')] : []).concat(TYPES.map(t => sid(n, t))); }
+  /** ماذا تعرض القصة: النوع والفهرس والموسم */
+  function plan(id) {
+    const n = dayOf(id), slot = String(id).split(':')[1];
+    if (slot === 'season') return seasonOf(n) || { type: 'taf', idx: Math.max(0, n) % COUNT('taf') };
+    const type = TYPES.includes(slot) ? slot : 'taf';
+    // كل نوع يتقدّم قصةً كل يوم، بإزاحة مختلفة حتى لا تتشابه الأيام
+    const k = Math.max(0, n) + 30;
     return { type, idx: type === 'sira' ? k : k % COUNT(type) };
   }
 
@@ -217,15 +226,15 @@
     if (!V) return;
     const st = V.story;
     clearTimeout(V.timer); clearTimeout(AU.guard); audioStop(); V.audioOn = false; V.dur = 0;
-    if (i < 0) { if (V.n > dayNo() - 60) openDay(V.n - 1, true); return; }
-    if (i >= st.slides.length) { if (V.n < dayNo()) openDay(V.n + 1); else close(); return; }
+    if (i < 0) { const L = dayIds(dayOf(V.n)), j = L.indexOf(V.n); if (j > 0) openDay(L[j - 1], true); return; }
+    if (i >= st.slides.length) { const L = dayIds(dayOf(V.n)), j = L.indexOf(V.n); if (j >= 0 && j < L.length - 1) openDay(L[j + 1]); else close(); return; }
     V.i = i;
     const sl = st.slides[i];
     $('.sty-body', V.el).innerHTML = '<div class="sty-slide">' + sl.html + '</div>';
     const last = i === st.slides.length - 1;
     $('.sty-foot', V.el).innerHTML = last ?
       ((st.open ? '<button class="sty-btn" data-sa="open">' + ICONS.book.replace('<svg', '<svg width="17" height="17"') + ' افتح في المصحف</button>' : '') +
-        (V.n > dayNo() - 60 ? '<button class="sty-btn ghost" data-sa="prev">قصة الأمس</button>' : '')) : '';
+        (dayOf(V.n) > dayNo() - 60 && dayOf(V.n) > 0 ? '<button class="sty-btn ghost" data-sa="prev">قصص الأمس</button>' : '')) : '';
     V.el.querySelectorAll('.sty-bars i').forEach((b, j) => { b.firstChild.style.transition = 'none'; b.firstChild.style.width = j < i ? '100%' : '0%'; });
     V.paused = false; V.el.classList.remove('paused');
     V.waitQuiz = !!sl.quiz;
@@ -278,7 +287,7 @@
 
   function frame(n, story) {
     const inf = INFO[story.type];
-    const day = n === dayNo() ? 'اليوم' : n === dayNo() - 1 ? 'أمس' : dayLabel(n);
+    const dn = dayOf(n), day = dn === dayNo() ? 'اليوم' : dn === dayNo() - 1 ? 'أمس' : dayLabel(dn);
     const hasAudio = story.slides.some(s => s.audio);
     return '<div class="sty-bars">' + story.slides.map(() => '<i><b></b></i>').join('') + '</div>' +
       '<div class="sty-head"><span class="sty-av t-' + story.type + '">' + ICONS[inf.icon] + '</span><span class="grow"><b>' + inf.name + '</b><span>' + esc(story.ref || '') + ' • ' + day + '</span></span>' +
@@ -311,7 +320,7 @@
       show(fromEnd ? story.slides.length - 1 : 0);
     });
   }
-  T.openStory = (n) => openDay(n == null ? dayNo() : n);
+  T.openStory = (id) => openDay(id == null ? dayIds(dayNo())[0] : id);
 
   function bind(el) {
     let x0 = 0, y0 = 0, held = false, hold = 0;
@@ -345,23 +354,27 @@
       }
       const a = b.dataset.sa;
       if (a === 'open') { const [s, ay] = V.story.open; close(); T.openAyah(s, ay); }
-      else if (a === 'prev') openDay(V.n - 1);
+      else if (a === 'prev') openDay(dayIds(dayOf(V.n) - 1)[0]);
     });
   }
 
   // ———— بطاقة الرئيسية ————
   T.storyCardHtml = function () {
     const today = dayNo(), seen = ST().seen;
+    // قصص اليوم، وغير المشاهدة أولاً كما في الستوري المعتاد
+    const ids = dayIds(today), order = ids.filter(id => !seen[id]).concat(ids.filter(id => seen[id]));
     let h = '';
-    for (let n = today; n > today - 7 && n >= 0; n--) {
-      const p = plan(n), inf = INFO[p.type];
-      const lbl = n === today ? 'اليوم' : n === today - 1 ? 'أمس' : dateOf(n).toLocaleDateString('ar', { weekday: 'long' });
-      h += '<button class="sty-ring' + (seen[n] ? ' seen' : '') + (n === today ? ' today' : '') + '" data-story="' + n + '"><span class="sty-av t-' + p.type + '">' + ICONS[inf.icon] + '</span><b>' + (p.season === 'fri' ? 'الجمعة' : inf.name) + '</b><small>' + lbl + '</small></button>';
-    }
-    return '<section class="card sty-card"><div class="lbl">ستوري اليوم</div><div class="sty-row">' + h + '</div></section>';
+    order.forEach(id => {
+      const p = plan(id), inf = INFO[p.type];
+      const name = p.season === 'fri' ? 'الجمعة' : p.season === 'ram' ? 'رمضان' : p.season === 'dhj' ? 'العشر' : inf.name;
+      h += '<button class="sty-ring' + (seen[id] ? ' seen' : ' today') + '" data-story="' + id + '"><span class="sty-av t-' + p.type + '">' + ICONS[inf.icon] + '</span><b>' + name + '</b></button>';
+    });
+    if (today > 0) h += '<button class="sty-ring seen sty-past" data-story="' + dayIds(today - 1)[0] + '"><span class="sty-av">' + ICONS.calendar + '</span><b>قصص الأمس</b></button>';
+    const left = ids.filter(id => !seen[id]).length;
+    return '<section class="card sty-card"><div class="lbl">ستوري اليوم' + (left ? ' <span class="sty-left">' + AR(left) + ' جديدة</span>' : '') + '</div><div class="sty-row">' + h + '</div></section>';
   };
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-story]'); if (!b) return;
-    openDay(+b.dataset.story);
+    openDay(b.dataset.story);
   });
 })();

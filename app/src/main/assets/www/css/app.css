@@ -941,3 +941,6 @@ body.rl-on .rl-side{top:calc(env(safe-area-inset-top) + 102px);gap:10px}
 .tj-rule{display:flex;align-items:center;gap:10px}
 .tj-dot{width:14px;height:14px;border-radius:50%;background:currentColor}
 .tj-ex{font-family:AmiriQuran,Amiri,serif;font-size:34px;line-height:2;text-align:center;background:var(--card2);border-radius:14px;margin-top:12px;padding:6px 10px}
+.sty-left{font-size:11px;font-weight:700;color:var(--gold);background:var(--gold-soft);border-radius:999px;padding:1px 8px;margin-inline-start:6px}
+.sty-ring.today .sty-av{width:58px;height:58px}
+.sty-past .sty-av{background:var(--card2);color:var(--muted)}
