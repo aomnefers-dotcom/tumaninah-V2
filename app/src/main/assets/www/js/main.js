@@ -85,6 +85,7 @@
         c_dual: () => T.dualCardHtml ? T.dualCardHtml() : '',
         c_story: () => T.storyCardHtml ? T.storyCardHtml() : '',
         c_weather: () => T.weatherCardHtml ? T.weatherCardHtml() : '',
+        c_travel: () => T.travelCardHtml ? T.travelCardHtml() : '',
         c_quiz: () => { if (!T.quizCardHtml) return ''; T.quizCardPrepare(); return T.quizCardHtml(); },
         c_ghiras: () => '<button class="tile wide" data-go="ghiras" style="background:var(--green-soft);border-color:transparent"><span class="ic" style="background:var(--card)">' + ICONS.sprout + '</span><span class="grow"><b>غِراس الجنة</b><br><span class="small muted">اسقِ غرستك بالتسبيح والتحميد والتهليل والتكبير</span></span></button>'
       };

@@ -73,6 +73,7 @@
       return T.loadWeather(true);
     }));
   };
+  T.placeName = placeName;
   T.locErrText = (e) => LOCERR[(e && e.message) || 'fail'] || LOCERR.fail;
 
   // ———— البيانات ————

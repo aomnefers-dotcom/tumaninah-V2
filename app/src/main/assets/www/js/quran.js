@@ -128,6 +128,10 @@
   T.quranStop = () => { try { stopAudio(); } catch (_) {} };
   /** رابط تلاوة آية واحدة بصوت القارئ المختار (أو العفاسي إن كان المختار بالسورة كاملة فقط) */
   T.tafsirMuyassar = (s, a) => T.net(tafsirUrls('ar-tafsir-muyassar', s, a), 'ar-tafsir-muyassar_' + s + '_' + a + '.json').then(t => { try { return JSON.parse(t).text || ''; } catch (_) { return ''; } });
+  /** للحفظ: القرّاء بالآية، ورابط آية بقارئ محدّد (من الجهاز إن كانت محمّلة) */
+  T.AYAH_RECITERS = RECITERS.filter(r => !r[2]);
+  T.ayahUrlFor = (rec, s, a) => { const local = T.native.call('audioPath', rec, s, a); return local ? 'file://' + local : audioUrl(rec, s, a); };
+  T.quranReciterId = () => reciter()[0];
   T.ayahReciter = () => (wholeSurah() ? RECITERS[0][0] : reciter()[0]);
   T.ayahAudioSrc = (s, a) => {
     const rec = wholeSurah() ? RECITERS[0][0] : reciter()[0];
@@ -229,6 +233,7 @@
         '<button class="btn block" id="qFind" style="justify-content:flex-start;color:var(--muted)">' + ic('search') + ' ابحث في القرآن الكريم</button>' +
         '<button class="tile wide" id="qTasmee" style="background:var(--green-soft);border-color:transparent"><span class="ic" style="background:var(--card)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" width="20" height="20"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span class="grow"><b>التسميع</b><br><span class="small muted">اقرأ من حفظك بصوتك، وتظهر الكلمات الصحيحة</span></span></button>' +
         '<button class="tile wide" id="qTajweed" style="background:var(--gold-soft);border-color:transparent"><span class="ic" style="background:var(--card)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><circle cx="10" cy="10" r="1.6" fill="#C23F3A" stroke="none"/><circle cx="14" cy="10" r="1.6" fill="#1E8B57" stroke="none"/><circle cx="12" cy="14" r="1.6" fill="#2C6FB0" stroke="none"/></svg></span><span class="grow"><b>المصحف المجوَّد</b><br><span class="small muted">أحكام التجويد ملوّنة، وبلمسة يظهر الحكم وشرحه</span></span></button>' +
+        '<button class="tile wide" id="qHifz" style="background:var(--hero);color:#F6F1E6;border-color:transparent"><span class="ic" style="background:rgba(246,241,230,.12);color:#E7C989">' + ic('headphones', 20) + '</span><span class="grow"><b>مشغّل الحفظ</b><br><span class="small" style="opacity:.75">كرّر الآية والمقطع بالعدد الذي تريد حتى تحفظ</span></span></button>' +
         '<button class="tile wide" id="qMutash" style="background:var(--card2);border-color:transparent"><span class="ic" style="background:var(--card)">' + ic('copy', 20) + '</span><span class="grow"><b>المتشابهات للحفّاظ</b><br><span class="small muted">آيات يتشابه لفظها، والفروق ملوّنة، مع اختبار</span></span></button>' +
         '<div class="card stack" style="gap:8px"><div class="row between"><b>' + ic('headphones') + ' القارئ</b><span class="small muted">التلاوة تحتاج اتصالاً بالإنترنت</span></div>' +
           '<div class="chips" id="qRec">' + RECITERS.map(r => '<button class="chip' + (r[0] === reciter()[0] ? ' on' : '') + '" data-r="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
@@ -258,6 +263,7 @@
       $('#qTasmee', root).onclick = () => T.go('tasmee', { page: q.page || 1 });
       $('#qTajweed', root).onclick = () => T.go('tajweed', { page: q.tjPage || q.page || 1 });
       $('#qMutash', root).onclick = () => T.go('mutash');
+      $('#qHifz', root).onclick = () => T.go('hifz');
       $('#qDl', root).onclick = () => T.go('qdl');
       $('#qRadio', root).onclick = () => T.go('radio');
       $('#qRec', root).onclick = (e) => { const b = e.target.closest('[data-r]'); if (b) { q.reciter = b.dataset.r; T.save(); T.refresh(); } };
