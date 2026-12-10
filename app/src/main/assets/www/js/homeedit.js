@@ -25,6 +25,7 @@
     ['reader:jawami', secTitle('jawami', 'جوامع الدعاء'), 'hands'],
     ['reader:ruqyah', secTitle('ruqyah', 'الرقية'), 'shield'],
     ['duas', 'أدعية مصنّفة', 'list'],
+    ['halak', 'دعاء لحالك', 'hands'],
     ['myadhkar', 'أذكاري', 'pitcher'],
     ['myduas', 'أدعيتي', 'heart'],
     ['qibla', 'القبلة', 'compass'],
@@ -38,6 +39,7 @@
     ['booklet', 'كتيّب الأذكار', 'list'],
     ['pmonth', 'جدول الشهر', 'calendar'],
     ['radio', 'إذاعات القرآن', 'play'],
+    ['tajweed', 'المصحف المجوَّد', 'book'],
     ['live', 'البث المباشر للحرمين', 'mosque'],
     ['reels', 'قصص القرآن', 'play']
   ];

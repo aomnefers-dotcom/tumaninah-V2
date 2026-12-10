@@ -912,3 +912,32 @@ body.rl-on .rl-side{top:calc(env(safe-area-inset-top) + 102px);gap:10px}
 .rl-fxa{will-change:transform}
 .rl-item.rl-idle *{animation-play-state:paused!important}
 .rl-item.rl-idle .rl-pause{display:none}
+
+/* دعاء لحالك */
+.hk-chips{display:flex;flex-wrap:wrap;gap:8px}
+.hk-chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 15px;font:inherit;font-size:14px}
+.hk-chip.on{background:var(--green);border-color:transparent;color:var(--green-ink);font-weight:700}
+.hk-note{font-size:13.5px;line-height:1.9;color:var(--gold);margin-top:8px}
+
+/* المصحف المجوّد */
+:root{--gh:#1E8B57;--m2:#C08A2A;--m4:#D2662E;--m5:#C23F3A;--m6:#8C2233;--ql:#2C6FB0;--sl:#9C9A94}
+:root[data-theme=dark]{--gh:#5DBE8C;--m2:#E0B25A;--m4:#EE8A55;--m5:#EE6E66;--m6:#D25A6C;--ql:#6FA8E0;--sl:#7E8580}
+.tj-legend{display:flex;flex-wrap:wrap;gap:6px}
+.tj-lg{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px}
+.tj-lg i{width:10px;height:10px;border-radius:50%}
+.tj-lg.g-gh i{background:var(--gh)}.tj-lg.g-md i{background:linear-gradient(90deg,var(--m2),var(--m6))}.tj-lg.g-ql i{background:var(--ql)}.tj-lg.g-sl i{background:var(--sl)}
+.tj-lg.on{border-color:var(--ink);font-weight:700}
+.tj-page{background:var(--page);border:1px solid var(--line);border-radius:var(--r);padding:16px 14px;min-height:300px}
+.tj-text{font-family:AmiriQuran,Amiri,serif;font-size:calc(23px*var(--scale));line-height:2.35;text-align:justify;text-align-last:center;color:var(--ink)}
+.tj-num{color:var(--gold);white-space:nowrap}
+.tj-sura{margin:6px 0 4px;text-align:center}.tj-sura span{display:inline-block;padding:3px 22px;border:1px solid var(--gold);border-radius:999px;color:var(--gold);font-size:15px;font-weight:700}
+.tj-basm{font-family:AmiriQuran,Amiri,serif;text-align:center;font-size:calc(21px*var(--scale));line-height:2.2;color:var(--ink)}
+.tj-gh{color:var(--gh)}.tj-m2{color:var(--m2)}.tj-m4{color:var(--m4)}.tj-m5{color:var(--m5)}.tj-m6{color:var(--m6)}.tj-ql{color:var(--ql)}.tj-sl{color:var(--sl)}
+.tj-page.f-ghunna .tj:not([data-g=ghunna]),.tj-page.f-madd .tj:not([data-g=madd]),.tj-page.f-qalq .tj:not([data-g=qalq]),.tj-page.f-silent .tj:not([data-g=silent]){color:inherit}
+.tj-page.filt .tj-text{color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.tj-nav{display:flex;gap:8px;align-items:center}.tj-nav .btn{flex:1}
+.tj-pg{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:0 6px;white-space:nowrap}
+.tj-load{display:grid;gap:12px}
+.tj-rule{display:flex;align-items:center;gap:10px}
+.tj-dot{width:14px;height:14px;border-radius:50%;background:currentColor}
+.tj-ex{font-family:AmiriQuran,Amiri,serif;font-size:34px;line-height:2;text-align:center;background:var(--card2);border-radius:14px;margin-top:12px;padding:6px 10px}

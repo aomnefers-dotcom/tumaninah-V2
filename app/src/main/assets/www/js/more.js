@@ -366,7 +366,7 @@
       const keys = Object.keys(D.CATEGORIZED_DUAS);
       if (!duaCat || !D.CATEGORIZED_DUAS[duaCat]) duaCat = keys[0];
       const cat = D.CATEGORIZED_DUAS[duaCat];
-      return '<div class="stack"><button class="btn soft" data-go2="istikhara">' + ic('hands') + ' صلاة الاستخارة ودعاؤها</button><div class="chips" id="dc">' + keys.map(k => '<button class="chip' + (k === duaCat ? ' on' : '') + '" data-k="' + k + '">' + esc(D.CATEGORIZED_DUAS[k].title) + '</button>').join('') + '</div>' +
+      return '<div class="stack"><button class="btn soft" data-go2="halak">' + ic('hands') + ' دعاء لحالك: اختر حالك وتظهر أدعيته</button><button class="btn soft" data-go2="istikhara">' + ic('hands') + ' صلاة الاستخارة ودعاؤها</button><div class="chips" id="dc">' + keys.map(k => '<button class="chip' + (k === duaCat ? ' on' : '') + '" data-k="' + k + '">' + esc(D.CATEGORIZED_DUAS[k].title) + '</button>').join('') + '</div>' +
         cat.items.map((it, i) => '<article class="dcard"><div class="lbl">' + esc(it.label) + '</div><div class="dhikr">' + esc(it.text) + '</div><div class="source">' + esc(it.source) + '</div>' +
           '<div class="foot"><div class="row"><button class="btn sm" data-copy="' + i + '">' + ic('copy', 16) + ' نسخ</button>' + T.starBtn('dua:' + duaCat + ':' + i) + '</div><button class="btn sm soft" data-share="' + i + '">' + ic('share', 16) + ' مشاركة</button></div></article>').join('') +
         '</div>';
