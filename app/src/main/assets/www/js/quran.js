@@ -229,6 +229,7 @@
         '<button class="btn block" id="qFind" style="justify-content:flex-start;color:var(--muted)">' + ic('search') + ' ابحث في القرآن الكريم</button>' +
         '<button class="tile wide" id="qTasmee" style="background:var(--green-soft);border-color:transparent"><span class="ic" style="background:var(--card)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" width="20" height="20"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span class="grow"><b>التسميع</b><br><span class="small muted">اقرأ من حفظك بصوتك، وتظهر الكلمات الصحيحة</span></span></button>' +
         '<button class="tile wide" id="qTajweed" style="background:var(--gold-soft);border-color:transparent"><span class="ic" style="background:var(--card)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><circle cx="10" cy="10" r="1.6" fill="#C23F3A" stroke="none"/><circle cx="14" cy="10" r="1.6" fill="#1E8B57" stroke="none"/><circle cx="12" cy="14" r="1.6" fill="#2C6FB0" stroke="none"/></svg></span><span class="grow"><b>المصحف المجوَّد</b><br><span class="small muted">أحكام التجويد ملوّنة، وبلمسة يظهر الحكم وشرحه</span></span></button>' +
+        '<button class="tile wide" id="qMutash" style="background:var(--card2);border-color:transparent"><span class="ic" style="background:var(--card)">' + ic('copy', 20) + '</span><span class="grow"><b>المتشابهات للحفّاظ</b><br><span class="small muted">آيات يتشابه لفظها، والفروق ملوّنة، مع اختبار</span></span></button>' +
         '<div class="card stack" style="gap:8px"><div class="row between"><b>' + ic('headphones') + ' القارئ</b><span class="small muted">التلاوة تحتاج اتصالاً بالإنترنت</span></div>' +
           '<div class="chips" id="qRec">' + RECITERS.map(r => '<button class="chip' + (r[0] === reciter()[0] ? ' on' : '') + '" data-r="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
           (wholeSurah() ? '<p class="small muted" style="margin:6px 0 0">تلاوة ' + esc(reciter()[1]) + ' متاحة بالسورة كاملة: تبدأ من أول السورة، ولا تُظلَّل الآية أثناء القراءة.</p>' : '') +
@@ -256,6 +257,7 @@
       $('#qFind', root).onclick = () => T.go('qsearch');
       $('#qTasmee', root).onclick = () => T.go('tasmee', { page: q.page || 1 });
       $('#qTajweed', root).onclick = () => T.go('tajweed', { page: q.tjPage || q.page || 1 });
+      $('#qMutash', root).onclick = () => T.go('mutash');
       $('#qDl', root).onclick = () => T.go('qdl');
       $('#qRadio', root).onclick = () => T.go('radio');
       $('#qRec', root).onclick = (e) => { const b = e.target.closest('[data-r]'); if (b) { q.reciter = b.dataset.r; T.save(); T.refresh(); } };
@@ -483,7 +485,7 @@
 
   const OPTS = [
     ['listen', 'headphones', 'استماع'], ['rec', 'user', 'القارئ'], ['radio', 'play', 'الإذاعات'], ['khatmah', 'star', 'الختمة'],
-    ['mark', 'check', 'وصلت هنا'], ['search', 'search', 'بحث'], ['memo', 'eye', 'الحفظ'], ['tasmee', 'mic', 'التسميع'], ['tajweed', 'book', 'التجويد'], ['dl', 'down', 'تحميل']
+    ['mark', 'check', 'وصلت هنا'], ['search', 'search', 'بحث'], ['memo', 'eye', 'الحفظ'], ['tasmee', 'mic', 'التسميع'], ['words', 'list', 'معاني الكلمات'], ['mutash', 'copy', 'المتشابهات'], ['tajweed', 'book', 'التجويد'], ['dl', 'down', 'تحميل']
   ];
 
   const MUSHAF = {
@@ -508,7 +510,7 @@
             '<div class="mov-name"><b>سورة ' + esc(meta(fs)[0]) + '</b><span>الجزء ' + AR(juzOf(fs, fa)) + ' • صفحة ' + AR(p.page) + '</span></div>' +
             '<button class="mov-btn" id="ovSurah">' + ic('book', 18) + ' السور</button>' +
           '</div>' +
-          '<div class="mov-opts">' + OPTS.map(o => '<button data-o="' + o[0] + '" class="' + (o[0] === 'dl' ? 'native-only ' : '') + (o[0] === 'memo' && q.memo ? 'on' : '') + (o[0] === 'mark' && q.page === p.page ? 'on' : '') + '">' + ic(o[1], 21) + '<span>' + o[2] + '</span></button>').join('') + '</div>' +
+          '<div class="mov-opts">' + OPTS.map(o => '<button data-o="' + o[0] + '" class="' + (o[0] === 'dl' ? 'native-only ' : '') + (o[0] === 'memo' && q.memo ? 'on' : '') + (o[0] === 'words' && q.words ? 'on' : '') + (o[0] === 'mark' && q.page === p.page ? 'on' : '') + '">' + ic(o[1], 21) + '<span>' + o[2] + '</span></button>').join('') + '</div>' +
         '</div>' +
         '<div class="mov-bot" id="ovB">' +
           '<button class="mov-btn ico" id="mPrev" aria-label="الصفحة السابقة"' + (p.page <= 1 ? ' disabled' : '') + '>›</button>' +
@@ -679,6 +681,11 @@
         else if (o === 'tasmee') T.go('tasmee', { page: p.page });
         else if (o === 'tajweed') T.go('tajweed', { page: p.page });
         else if (o === 'dl') T.go('qdl');
+        else if (o === 'mutash') T.go('mutash');
+        else if (o === 'words') {
+          q.words = !q.words; T.save(); b.classList.toggle('on', q.words);
+          if (q.words) { T.loadGharib(); T.toast('اضغط على أي كلمة يظهر معناها'); showOv(false); } else T.toast('أُوقفت معاني الكلمات');
+        }
         else if (o === 'memo') {
           q.memo = !q.memo; T.save();
           $$('.mbody', root).forEach(mb => mb.classList.toggle('memo', q.memo));
@@ -736,11 +743,13 @@
         T.sheet('<div class="stack"><div class="small muted">سورة ' + esc(meta(s)[0]) + '، الآية ' + a + ' • صفحة ' + p.page + '</div>' +
           '<div class="quran" style="font-size:22px;line-height:2;text-align:center">' + esc(text) + '</div>' +
           '<button class="btn primary" id="aTaf">' + ic('book') + ' التفسير</button>' +
+          '<button class="btn soft" id="aWords">' + ic('list') + ' معاني الكلمات</button>' +
           '<button class="btn soft" id="aPlay">' + ic('headphones') + ' استماع من هذه الآية</button>' +
           '<button class="btn soft" id="aMark">' + ic('star') + ' وصلت هنا (صفحة ' + p.page + ')</button>' +
           '<button class="btn" id="aFav">' + ic('star') + (T.isFav('ayah:' + s + ':' + a) ? ' إزالة من المفضلة' : ' إضافة إلى المفضلة') + '</button>' +
           '<div class="row"><button class="btn grow" id="aCopy">' + ic('copy') + ' نسخ</button><button class="btn grow" id="aShare">' + ic('share') + ' مشاركة</button></div></div>', (sh) => {
           $('#aTaf', sh).onclick = () => { T.closeSheet(); T.go('tafsir', { s, a }); };
+          $('#aWords', sh).onclick = () => { T.closeSheet(); setTimeout(() => T.showWordMeaning(s, a, ''), 250); };
           $('#aMark', sh).onclick = () => { T.closeSheet(); markPage(p.page); T.refresh(); };
           $('#aPlay', sh).onclick = () => { T.closeSheet(); playFrom(s, a); };
           $('#aFav', sh).onclick = () => { T.closeSheet(); T.toggleFav({ k: 'ayah:' + s + ':' + a, type: 'ayah', title: 'سورة ' + meta(s)[0] + '، الآية ' + a, text, src: '', s, a }); };
@@ -761,6 +770,19 @@
         if (lpFired) { lpFired = false; return; }
         if (moved) { moved = false; return; }
         const el = e.target.closest('.ay');
+        // معاني الكلمات: الضغطة على كلمة تُظهر معناها
+        if (el && Q().words && !Q().memo) {
+          const s = +el.dataset.s, a = +el.dataset.a;
+          let word = '';
+          if (el.closest('.qpage')) {
+            const same = $$('.ay[data-s="' + s + '"][data-a="' + a + '"]', el.closest('.qpage'));
+            const words = ayahText(s, a).split(/\s+/);
+            const i = same.indexOf(el);
+            if (i >= 0 && i < words.length) word = words[i];
+          }
+          $$('.ay.wsel', root).forEach(x => x.classList.remove('wsel')); el.classList.add('wsel');
+          T.buzzTap(); T.showWordMeaning(s, a, word); return;
+        }
         // وضع الحفظ: الضغطة تُظهر الآية المخفية
         if (el && Q().memo && !el.classList.contains('rev')) {
           $$('.ay[data-s="' + el.dataset.s + '"][data-a="' + el.dataset.a + '"]', root).forEach(x => x.classList.add('rev'));

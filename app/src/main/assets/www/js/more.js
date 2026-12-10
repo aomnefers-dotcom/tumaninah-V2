@@ -69,6 +69,7 @@
         '<div class="card list ptable">' + rows + '</div>' +
         thirdCard(shift) +
         '<button class="btn soft" id="pMonth">' + ic('calendar') + ' جدول الشهر للطباعة أو المشاركة</button>' +
+        '<button class="btn soft" id="pNahy">' + ic('clock') + ' أوقات النهي عن الصلاة اليوم</button>' +
         '<div class="native-only"><div id="health"></div>' +
 
         '<p class="sec-title">التنبيه قبل الصلاة</p>' +
@@ -185,6 +186,7 @@
       };
       $$('.vrow', root).forEach(b => { b.onclick = () => voiceSheet(b.dataset.v); });
       $('#pMonth', root).onclick = () => T.go('pmonth', {});
+      $('#pNahy', root).onclick = () => T.go('nahy');
       const pk = $('#aPick', root); if (pk) pk.onclick = () => T.native.call('pickAdhan');
       $('#aTest', root).onclick = () => {
         if (!T.native.has) return T.toast('يعمل داخل التطبيق فقط');

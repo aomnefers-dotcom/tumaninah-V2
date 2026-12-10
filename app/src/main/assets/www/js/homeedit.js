@@ -26,6 +26,7 @@
     ['reader:ruqyah', secTitle('ruqyah', 'الرقية'), 'shield'],
     ['duas', 'أدعية مصنّفة', 'list'],
     ['halak', 'دعاء لحالك', 'hands'],
+    ['lahza', 'ذكر اللحظة', 'hands'],
     ['myadhkar', 'أذكاري', 'pitcher'],
     ['myduas', 'أدعيتي', 'heart'],
     ['qibla', 'القبلة', 'compass'],
@@ -40,6 +41,11 @@
     ['pmonth', 'جدول الشهر', 'calendar'],
     ['radio', 'إذاعات القرآن', 'play'],
     ['tajweed', 'المصحف المجوَّد', 'book'],
+    ['mutash', 'المتشابهات للحفّاظ', 'copy'],
+    ['arbaoon', 'أربعون من الصحيحين', 'book'],
+    ['asma', 'من أسماء الله الحسنى', 'star'],
+    ['sifa', 'صفة الطهارة والصلاة', 'pitcher'],
+    ['nahy', 'أوقات النهي', 'clock'],
     ['live', 'البث المباشر للحرمين', 'mosque'],
     ['reels', 'قصص القرآن', 'play']
   ];
