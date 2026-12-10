@@ -1036,3 +1036,10 @@ body.rl-on .rl-side{top:calc(env(safe-area-inset-top) + 102px);gap:10px}
 .wx-day{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.wx-day:last-child{border:0}
 .wx-dn{width:62px;font-weight:700;font-size:14px}.wx-dd{flex:1;font-size:13px;color:var(--muted)}
 .wx-dt{font-size:14px;white-space:nowrap;color:var(--muted)}.wx-dt b{color:var(--ink)}
+
+.wx-loc{display:flex;background:var(--card2);border-radius:14px;padding:4px;gap:4px}
+.wx-seg{flex:1;border:0;background:none;border-radius:10px;padding:9px 6px;font:inherit;font-size:13.5px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px}
+.wx-seg.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:var(--shadow)}
+.wx-pin{display:inline-block;width:9px;height:9px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#4F8DB8;margin-inline-end:4px}
+.wx-locinfo{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted);padding:0 4px}
+.wx-locinfo button{border:0;background:none;color:var(--green);font:inherit;font-size:12.5px;font-weight:700}

@@ -4,8 +4,11 @@
   'use strict';
   const { $, esc } = T;
   const AR = (n) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]).replace('-', '−');
-  const PLACE = 'القيارة - الحاج علي';
-  const URL = 'https://api.open-meteo.com/v1/forecast?latitude=35.80&longitude=43.29' +
+  const HOME = { lat: 35.80, lon: 43.29, name: 'القيارة - الحاج علي' };
+  const S = () => (T.state.weather = T.state.weather || {});
+  const LOC = () => (S().gps && S().loc) ? S().loc : HOME;
+  const place = () => LOC().name || 'موقعي الحالي';
+  const URL = () => 'https://api.open-meteo.com/v1/forecast?latitude=' + LOC().lat.toFixed(4) + '&longitude=' + LOC().lon.toFixed(4) +
     '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m' +
     '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max' +
@@ -47,17 +50,42 @@
   const deg = (v) => '\u2066' + AR(Math.round(v)) + '°\u2069'; // عزل الاتجاه حتى تبقى الدرجة يمين الرقم
   const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
+  // ———— تحديد الموقع بدقة ————
+  let locWait = null;
+  T.onLocate = (ok, lat, lon, acc, why) => { const w = locWait; locWait = null; if (w) ok ? w.res({ lat, lon, acc }) : w.rej(new Error(why || 'fail')); };
+  T.locate = function () {
+    return new Promise((res, rej) => {
+      if (T.native.can('locate')) { locWait = { res, rej }; T.native.call('locate'); setTimeout(() => { if (locWait) T.onLocate(false, 0, 0, 0, 'timeout'); }, 25000); return; }
+      if (!navigator.geolocation) return rej(new Error('fail'));
+      navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }),
+        e => rej(new Error(e.code === 1 ? 'denied' : 'fail')), { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+    });
+  };
+  /** اسم المكان من الإحداثيات (BigDataCloud، مجاني بلا مفتاح) */
+  function placeName(lat, lon) {
+    const u = 'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat.toFixed(5) + '&longitude=' + lon.toFixed(5) + '&localityLanguage=ar';
+    return T.net([u], 'place.json', true).then(t => { const j = JSON.parse(t); const a = j.locality || j.city || '', b = j.principalSubdivision || ''; return (a && b && a !== b ? a + '، ' + b : a || b).replace(/محافظة\s*/g, '') || 'موقعي الحالي'; }).catch(() => 'موقعي الحالي');
+  }
+  const LOCERR = { denied: 'لم يُسمح للتطبيق بالوصول إلى الموقع', off: 'خدمة الموقع مغلقة في الجهاز', timeout: 'تعذّر تحديد الموقع، جرّب في مكان مفتوح', fail: 'تعذّر تحديد الموقع' };
+  T.useMyLocation = function () {
+    return T.locate().then(p => placeName(p.lat, p.lon).then(name => {
+      const st = S(); st.gps = true; st.loc = { lat: p.lat, lon: p.lon, acc: Math.round(p.acc || 0), name, at: Date.now() }; st.at = 0; T.save();
+      return T.loadWeather(true);
+    }));
+  };
+  T.locErrText = (e) => LOCERR[(e && e.message) || 'fail'] || LOCERR.fail;
+
   // ———— البيانات ————
-  const S = () => (T.state.weather = T.state.weather || {});
   let busy = null;
   T.weatherData = () => S().data || null;
   T.loadWeather = function (force) {
     const st = S();
-    if (!force && st.data && Date.now() - (st.at || 0) < FRESH) return Promise.resolve(st.data);
+    const key = LOC().lat.toFixed(3) + ',' + LOC().lon.toFixed(3);
+    if (!force && st.data && st.for === key && Date.now() - (st.at || 0) < FRESH) return Promise.resolve(st.data);
     if (busy) return busy;
-    busy = T.net([URL], 'weather.json', true).then(t => {
+    busy = T.net([URL()], 'weather.json', true).then(t => {
       const j = JSON.parse(t); if (!j || !j.current) throw new Error('bad');
-      st.data = j; st.at = Date.now(); T.save(); return j;
+      st.data = j; st.at = Date.now(); st.for = LOC().lat.toFixed(3) + ',' + LOC().lon.toFixed(3); T.save(); return j;
     }).finally(() => { busy = null; });
     return busy;
   };
@@ -76,14 +104,14 @@
   // ———— بطاقة الرئيسية ————
   T.weatherCardHtml = function () {
     const j = T.weatherData();
-    if (!j) { T.loadWeather().then(() => { if (T.current().name === 'home') T.refresh(); }).catch(() => {}); return '<button class="card wx-card" data-go="weather"><span class="wx-place">طقس ' + PLACE + '</span><span class="small muted">جاري جلب الطقس…</span></button>'; }
+    if (!j) { T.loadWeather().then(() => { if (T.current().name === 'home') T.refresh(); }).catch(() => {}); return '<button class="card wx-card" data-go="weather"><span class="wx-place">طقس ' + esc(place()) + '</span><span class="small muted">جاري جلب الطقس…</span></button>'; }
     if (Date.now() - (S().at || 0) > FRESH) T.loadWeather().then(() => { if (T.current().name === 'home') T.refresh(); }).catch(() => {});
     const c = j.current, d = j.daily;
     const hrs = nextHours(j, 6);
     return '<button class="card wx-card" data-go="weather">' +
       '<div class="wx-top"><span class="wx-ic">' + icon(c.weather_code, c.is_day, 46) + '</span>' +
       '<span class="wx-now"><b>' + deg(c.temperature_2m) + '</b><span>' + desc(c.weather_code) + '</span></span>' +
-      '<span class="wx-side"><span class="wx-place">' + PLACE + '</span><span>العظمى ' + deg(d.temperature_2m_max[0]) + ' • الصغرى ' + deg(d.temperature_2m_min[0]) + '</span>' + (d.precipitation_probability_max && d.precipitation_probability_max[0] >= 30 ? '<span class="wx-rain">احتمال مطر ' + AR(d.precipitation_probability_max[0]) + '٪</span>' : '') + '</span></div>' +
+      '<span class="wx-side"><span class="wx-place">' + (S().gps ? '<i class="wx-pin"></i>' : '') + esc(place()) + '</span><span>العظمى ' + deg(d.temperature_2m_max[0]) + ' • الصغرى ' + deg(d.temperature_2m_min[0]) + '</span>' + (d.precipitation_probability_max && d.precipitation_probability_max[0] >= 30 ? '<span class="wx-rain">احتمال مطر ' + AR(d.precipitation_probability_max[0]) + '٪</span>' : '') + '</span></div>' +
       '<div class="wx-hrs">' + hrs.map((h, i) => '<span><small>' + hourLabel(h.t, i === 0) + '</small>' + icon(h.code, h.day, 22) + '<b>' + deg(h.temp) + '</b></span>').join('') + '</div>' +
       '</button>';
   };
@@ -100,7 +128,9 @@
       // ذكر مناسب للحال، من السنة الصحيحة
       const dua = k === 'rain' ? ['اللَّهُمَّ صَيِّبًا نَافِعًا', 'إذا رأى المطر • رواه البخاري'] : k === 'storm' ? ['اللَّهُمَّ صَيِّبًا نَافِعًا', 'عند المطر • رواه البخاري'] : windy ? ['اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَهَا، وَخَيْرَ مَا فِيهَا، وَخَيْرَ مَا أُرْسِلَتْ بِهِ، وَأَعُوذُ بِكَ مِنْ شَرِّهَا، وَشَرِّ مَا فِيهَا، وَشَرِّ مَا أُرْسِلَتْ بِهِ', 'عند هبوب الريح • رواه مسلم'] : null;
       return '<div class="stack">' +
-        '<section class="wx-hero' + (c.is_day ? '' : ' night') + '"><div class="wx-place">' + PLACE + '</div>' +
+        '<div class="wx-loc"><button class="wx-seg' + (S().gps ? '' : ' on') + '" data-wl="home">' + esc(HOME.name) + '</button><button class="wx-seg' + (S().gps ? ' on' : '') + '" data-wl="gps"><i class="wx-pin"></i>موقعي بدقة</button></div>' +
+        (S().gps && S().loc ? '<div class="wx-locinfo"><span>' + esc(S().loc.name) + (S().loc.acc ? ' • دقة ' + AR(S().loc.acc) + ' م' : '') + '</span><button id="wxRe">تحديث الموقع</button></div>' : '') +
+        '<section class="wx-hero' + (c.is_day ? '' : ' night') + '"><div class="wx-place">' + esc(place()) + '</div>' +
           '<div class="wx-big">' + icon(c.weather_code, c.is_day, 84) + '<b>' + deg(c.temperature_2m) + '</b></div>' +
           '<div class="wx-desc">' + desc(c.weather_code) + '</div>' +
           '<div class="wx-mm">العظمى ' + deg(d.temperature_2m_max[0]) + ' • الصغرى ' + deg(d.temperature_2m_min[0]) + '</div>' +
@@ -117,7 +147,24 @@
       if (!j || Date.now() - (S().at || 0) > FRESH) T.loadWeather(!j ? false : true).then(() => { if (T.current().name === 'weather') T.refresh(); }).catch(() => {
         if (!T.weatherData() && T.current().name === 'weather') root.querySelector('.stack').innerHTML = '<div class="empty">تعذّر جلب الطقس، تأكد من الاتصال بالإنترنت<br><button class="btn sm" id="wxR" style="margin-top:10px">إعادة المحاولة</button></div>';
       });
-      root.addEventListener('click', (e) => { if (e.target.id === 'wxR') T.refresh(); });
+      const useGps = () => {
+        T.toast('جاري تحديد موقعك بدقة…');
+        T.useMyLocation().then(() => { T.toast('حُدّد موقعك: ' + place()); if (T.current().name === 'weather') T.refresh(); })
+          .catch((e) => {
+            const why = e && e.message;
+            if (why === 'off' && T.native.can('openLocationSettings')) { T.sheet('<p class="h2" style="margin:0 0 8px">خدمة الموقع مغلقة</p><p style="line-height:1.9;margin:0 0 12px">شغّل الموقع (GPS) من إعدادات الجهاز ثم ارجع واضغط «موقعي بدقة».</p><button class="btn primary block" id="wxSet">فتح إعدادات الموقع</button>', (sh) => { sh.querySelector('#wxSet').onclick = () => { T.closeSheet(); T.native.call('openLocationSettings'); }; }); }
+            else T.toast(T.locErrText(e));
+          });
+      };
+      root.addEventListener('click', (e) => {
+        if (e.target.id === 'wxR') { T.refresh(); return; }
+        if (e.target.id === 'wxRe') { useGps(); return; }
+        const b = e.target.closest('[data-wl]'); if (!b) return;
+        if (b.dataset.wl === 'home') { if (S().gps) { S().gps = false; S().at = 0; T.save(); T.loadWeather(true).finally(() => T.refresh()); T.refresh(); } }
+        else useGps();
+      });
+      // الموقع الدقيق يُجدَّد بصمت إذا مضت عليه ٣ ساعات
+      if (S().gps && S().loc && Date.now() - (S().loc.at || 0) > 3 * 3600e3) T.useMyLocation().then(() => { if (T.current().name === 'weather') T.refresh(); }).catch(() => {});
     }
   });
 })();

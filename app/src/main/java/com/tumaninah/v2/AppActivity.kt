@@ -36,6 +36,7 @@ class AppActivity : Activity() {
         private const val REQ_NOTIF = 41
         private const val REQ_PICK_ADHAN = 42
         private const val REQ_MIC = 43
+        private const val REQ_LOC = 44
     }
 
     private lateinit var web: WebView
@@ -197,12 +198,25 @@ class AppActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_LOC) {
+            val ok = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+            if (ok) doLocate() else js("window.T && T.onLocate && T.onLocate(false, 0, 0, 0, 'denied')")
+            return
+        }
         if (requestCode == REQ_MIC) {
             val ok = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
             js("window.T && T.sr && T.sr.onPerm(" + ok + ")")
             return
         }
         js("window.App && App.onResume()")
+    }
+
+    private fun doLocate() {
+        if (!Locator.enabled(this)) { js("window.T && T.onLocate && T.onLocate(false, 0, 0, 0, 'off')"); return }
+        Locator.locate(this) { loc ->
+            if (loc == null) js("window.T && T.onLocate && T.onLocate(false, 0, 0, 0, 'fail')")
+            else js("window.T && T.onLocate && T.onLocate(true, " + loc.latitude + ", " + loc.longitude + ", " + loc.accuracy + ", '')")
+        }
     }
 
     private fun js(code: String) {
@@ -572,6 +586,22 @@ class AppActivity : Activity() {
         // ---------- التسميع (تحويل الكلام لنص) ----------
         @JavascriptInterface
         fun micGranted(): Boolean = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+        /** تحديد الموقع الحالي، والنتيجة إلى T.onLocate(ok, lat, lon, دقة بالأمتار، سبب الفشل) */
+        @JavascriptInterface
+        fun locate() {
+            runOnUiThread {
+                val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (fine || coarse) doLocate()
+                else requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOC)
+            }
+        }
+
+        @JavascriptInterface
+        fun openLocationSettings() {
+            runOnUiThread { try { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (_: Exception) {} }
+        }
 
         @JavascriptInterface
         fun askMic() {
