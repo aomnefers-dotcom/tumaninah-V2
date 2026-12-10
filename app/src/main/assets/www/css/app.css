@@ -1211,3 +1211,12 @@ body.mnb .sheet-back{color:var(--ink)}
 .mq-bar[hidden]{display:none}
 .mq-bar .btn{white-space:nowrap}
 #mqAdd[hidden]{display:none}
+.mq-wrap{transition:height .25s}
+.mq-wrap.big{height:68vh}
+.mq-wrap.sat .leaflet-tile-pane{filter:none}
+.mq-wrap.sat{background:#2A2F2D}
+.mq-seg{position:absolute;top:10px;right:10px;z-index:600;display:flex;background:rgba(246,241,230,.92);border-radius:999px;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.mq-seg button{border:0;background:none;border-radius:999px;padding:6px 12px;font-size:12.5px;color:#1E2A25}
+.mq-seg button.on{background:#1F5A4A;color:#fff}
+.mq-tools{position:absolute;top:10px;left:10px;z-index:600;display:flex;flex-direction:column;gap:8px}
+.mq-tools button{width:38px;height:38px;border-radius:12px;border:0;background:rgba(246,241,230,.92);color:#1F5A4A;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.15)}

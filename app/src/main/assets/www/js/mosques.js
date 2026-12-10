@@ -8,6 +8,11 @@
   const S = () => (T.state.mosques = T.state.mosques || { mine: [], names: {} });
   const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
   const TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+  // صور القمر الصناعي من Esri، مع طبقة الطرق وأسماء المناطق فوقها
+  const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  const SAT = ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  const SAT_ROADS = ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}';
+  const SAT_NAMES = ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 
   function km(a, b) {
     const r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lon - a.lon) * r;
@@ -94,8 +99,10 @@
     adding = on;
     const w = $('#mqWrap'); if (!w) return;
     w.classList.toggle('adding', on);
+    if (on) w.classList.add('big');
+    if (map) setTimeout(() => map.invalidateSize(), 260);
     $('#mqAdd').hidden = on; $('#mqBar').hidden = !on;
-    if (on && map) { if (map.getZoom() < 17) map.setZoom(17); w.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (on && map) { if (map.getZoom() < 18) map.setZoom(18); w.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
 
   T.register('mosques', {
@@ -104,7 +111,9 @@
     render() {
       return '<div class="stack mq">' +
         '<div class="mq-wrap" id="mqWrap"><div id="mqMap" class="mq-map"></div><div class="mq-cross" aria-hidden="true"></div>' +
-          '<div class="mq-load" id="mqLoad">جاري تحميل الخريطة…</div></div>' +
+          '<div class="mq-load" id="mqLoad">جاري تحميل الخريطة…</div>' +
+          '<div class="mq-seg" id="mqSeg"><button data-l="sat">قمر صناعي</button><button data-l="map">خريطة</button></div>' +
+          '<div class="mq-tools"><button id="mqBig" aria-label="تكبير الخريطة">⤢</button><button id="mqMe" aria-label="موقعي">◎</button></div></div>' +
         '<div class="mq-bar" id="mqBar" hidden><span class="small">حرّك الخريطة حتى تكون العلامة على المسجد</span><div class="row" style="gap:8px"><button class="btn soft sm" id="mqCancel">إلغاء</button><button class="btn primary sm" id="mqPin">تثبيت هنا</button></div></div>' +
         '<button class="btn soft block" id="mqAdd">' + T.ICONS.plus.replace('<svg', '<svg width="16" height="16"') + ' أضف مسجداً من الخريطة</button>' +
         '<div class="card" style="padding:4px 16px" id="mqList"><div class="skel" style="height:56px;margin:10px 0"></div><div class="skel" style="height:56px;margin:10px 0"></div></div>' +
@@ -127,8 +136,27 @@
         if (gone) return;
         $('#mqLoad', root).remove();
         map = L.map($('#mqMap', root), { zoomControl: false, attributionControl: true }).setView([start.lat, start.lon], 15);
-        L.tileLayer(TILES, { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(map);
+        const base = {
+          sat: L.layerGroup([
+            L.tileLayer(SAT, { maxZoom: 20, maxNativeZoom: 18, attribution: 'صور: Esri, Maxar, Earthstar Geographics' }),
+            L.tileLayer(SAT_ROADS, { maxZoom: 20, maxNativeZoom: 18, opacity: .75 }),
+            L.tileLayer(SAT_NAMES, { maxZoom: 20, maxNativeZoom: 18 })
+          ]),
+          map: L.tileLayer(TILES, { maxZoom: 20, maxNativeZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' })
+        };
+        map.options.maxZoom = 20;
         map.attributionControl.setPrefix(false);
+        const setBase = (k) => {
+          st.layer = k; T.save();
+          Object.keys(base).forEach(x => { if (x !== k && map.hasLayer(base[x])) map.removeLayer(base[x]); });
+          if (!map.hasLayer(base[k])) base[k].addTo(map);
+          $('#mqWrap', root).classList.toggle('sat', k === 'sat');
+          root.querySelectorAll('#mqSeg button').forEach(b => b.classList.toggle('on', b.dataset.l === k));
+        };
+        setBase(st.layer || 'sat');
+        $('#mqSeg', root).onclick = (e) => { const b = e.target.closest('[data-l]'); if (b) setBase(b.dataset.l); };
+        $('#mqMe', root).onclick = () => { if (here) map.setView([here.lat, here.lon], Math.max(map.getZoom(), 17)); else T.toast('لم يُحدَّد موقعك بعد'); };
+        $('#mqBig', root).onclick = () => { const w = $('#mqWrap', root); w.classList.toggle('big'); setTimeout(() => map.invalidateSize(), 260); if (w.classList.contains('big')) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
         layer = L.layerGroup().addTo(map);
         if (here) meDot = L.marker([here.lat, here.lon], { icon: L.divIcon({ className: '', html: '<span class="mq-me"></span>', iconSize: [20, 20], iconAnchor: [10, 10] }), interactive: false }).addTo(map);
         map.on('click', (e) => { if (adding) map.panTo(e.latlng); });
