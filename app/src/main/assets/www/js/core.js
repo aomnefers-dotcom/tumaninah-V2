@@ -172,12 +172,12 @@
     if (cb) cb(ok, text);
   };
   /** يرجّع Promise بالنص. داخل التطبيق: الأندرويد يحمّل ويحفظ. بالمتصفح: fetch عادي */
-  T.net = function (urls, key) {
+  T.net = function (urls, key, fresh) {
     return new Promise((resolve, reject) => {
       if (T.native.has) {
         const id = netSeq++;
         netWaiting[id] = (ok, text) => ok ? resolve(text) : reject(new Error('net'));
-        T.native.call('fetchCached', JSON.stringify(urls), key, id);
+        T.native.call(fresh && T.native.can('fetchFresh') ? 'fetchFresh' : 'fetchCached', JSON.stringify(urls), key, id);
         return;
       }
       const tryAt = (i) => {

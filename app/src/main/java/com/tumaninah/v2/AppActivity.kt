@@ -509,6 +509,20 @@ class AppActivity : Activity() {
         }
 
         /** تحميل نص من النت مع حفظه. النتيجة ترجع لـ T.netDone(id, ok, text) */
+        /** مثل fetchCached لكن من النت أولاً (بيانات تتغيّر كالطقس) */
+        @JavascriptInterface
+        fun fetchFresh(urlsJson: String, key: String, id: Int) {
+            Thread {
+                val urls = try {
+                    val a = org.json.JSONArray(urlsJson)
+                    (0 until a.length()).map { a.getString(it) }
+                } catch (_: Exception) { emptyList() }
+                val text = NetCache.fetch(ctx, urls, key, fresh = true)
+                val payload = if (text != null) org.json.JSONObject.quote(text) else "''"
+                js("window.T && T.netDone(" + id + ", " + (text != null) + ", " + payload + ")")
+            }.start()
+        }
+
         @JavascriptInterface
         fun fetchCached(urlsJson: String, key: String, id: Int) {
             Thread {

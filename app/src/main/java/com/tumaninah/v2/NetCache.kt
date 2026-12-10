@@ -16,8 +16,9 @@ object NetCache {
         return if (f.exists() && f.length() > 0) f.readText(Charsets.UTF_8) else null
     }
 
-    fun fetch(context: Context, urls: List<String>, key: String): String? {
-        cached(context, key)?.let { return it }
+    /** fresh = true: من النت أولاً (كالطقس)، وعند انقطاعه تُرجَع آخر نسخة محفوظة */
+    fun fetch(context: Context, urls: List<String>, key: String, fresh: Boolean = false): String? {
+        if (!fresh) cached(context, key)?.let { return it }
         for (u in urls) {
             try {
                 val c = URL(u).openConnection() as HttpURLConnection
@@ -37,7 +38,7 @@ object NetCache {
             } catch (_: Exception) {
             }
         }
-        return null
+        return if (fresh) cached(context, key) else null
     }
 
     fun sizeBytes(context: Context): Long = dir(context).listFiles()?.sumOf { it.length() } ?: 0L
