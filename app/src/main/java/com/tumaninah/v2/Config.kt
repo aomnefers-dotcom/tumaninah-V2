@@ -34,6 +34,8 @@ data class Config(
     val persistentNotif: Boolean = true,
     val palette: String = "green",
     val hijriOffset: Int = 0,
+    /** منطقة أوقات الصلاة: qayyarah أو mosul ... */
+    val region: String = "qayyarah",
     val adhkarMorning: Boolean = false,
     val adhkarEvening: Boolean = false,
     val adhkarAfter: Int = 20,
@@ -159,6 +161,7 @@ object ConfigStore {
             persistentNotif = o.optBoolean("persistentNotif", def.persistentNotif),
             palette = o.optString("palette", def.palette),
             hijriOffset = o.optInt("hijriOffset", 0).coerceIn(-3, 3),
+            region = o.optString("region", "qayyarah").ifBlank { "qayyarah" },
             adhkarMorning = o.optBoolean("adhkarMorning", def.adhkarMorning),
             adhkarEvening = o.optBoolean("adhkarEvening", def.adhkarEvening),
             adhkarAfter = o.optInt("adhkarAfter", def.adhkarAfter).coerceIn(0, 120),

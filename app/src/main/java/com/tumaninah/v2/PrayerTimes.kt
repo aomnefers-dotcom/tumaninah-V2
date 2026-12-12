@@ -17,17 +17,22 @@ object PrayerTimes {
     private val FALLBACK = intArrayOf(5 * 60 + 15, 6 * 60 + 40, 12 * 60 + 10, 15 * 60, 17 * 60 + 30, 18 * 60 + 50)
 
     @Volatile private var months: JSONObject? = null
+    @Volatile private var loadedKey: String? = null
     @Volatile var region: String = "الموصل - القيارة"
         private set
 
-    private fun ensure(context: Context): JSONObject? {
-        months?.let { return it }
+    /** يقرأ جدول المنطقة المختارة: prayer_times (القيارة) أو prayer_times_<المنطقة> */
+    private fun ensure(context: Context, key: String = "qayyarah"): JSONObject? {
+        if (loadedKey == key) months?.let { return it }
         return try {
-            val text = context.resources.openRawResource(R.raw.prayer_times)
+            var res = if (key == "qayyarah") 0 else context.resources.getIdentifier("prayer_times_" + key, "raw", context.packageName)
+            if (res == 0) res = R.raw.prayer_times
+            val text = context.resources.openRawResource(res)
                 .bufferedReader(Charsets.UTF_8).use { it.readText() }
             val root = JSONObject(text)
             region = root.optString("region", region)
             months = root.optJSONObject("months")
+            loadedKey = key
             months
         } catch (_: Exception) {
             null
@@ -45,7 +50,7 @@ object PrayerTimes {
     fun dayMinutes(context: Context, cal: Calendar, cfg: Config): IntArray {
         val m = cal.get(Calendar.MONTH) + 1
         var d = cal.get(Calendar.DAY_OF_MONTH)
-        val monthObj = ensure(context)?.optJSONObject(m.toString())
+        val monthObj = ensure(context, cfg.region)?.optJSONObject(m.toString())
         var arr = monthObj?.optJSONArray(d.toString())
         while (arr == null && d > 1 && monthObj != null) {
             d -= 1

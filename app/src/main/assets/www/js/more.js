@@ -93,6 +93,8 @@
           '<div class="item"><span class="grow small muted">التجربة بصوت أذان الصلاة القادمة</span><button class="btn sm" id="aTest">تجربة بعد 10 ثوانٍ</button></div>' +
         '</div></div>' +
         '<div class="web-only card note small">الأذان وتنبيهات الصلاة تعمل في نسخة أندرويد فقط. هنا تجد الأوقات والإقامة وجدول الشهر.</div>' +
+        '<div class="card"><div class="h2" style="margin-bottom:8px">المنطقة</div><div class="seg" id="pRegion">' + T.REGIONS.map(r => '<button data-rg="' + r[0] + '" class="' + (((T.state.settings.region || 'qayyarah') === r[0]) ? 'on' : '') + '">' + esc(r[1]) + '</button>').join('') + '</div>' +
+          '<p class="small muted" style="margin:8px 0 0">' + esc((window.PRAYER_DATA || {}).source || 'من تقويم المنطقة المعتمد') + '</p></div>' +
         '<details class="card"><summary class="h2" style="cursor:pointer">أوقات الإقامة</summary>' +
           '<p class="small muted">كم دقيقة بعد الأذان تُقام الصلاة في مسجدك؟ يظهر عدّاد الإقامة في الرئيسية وساعة الجامع.</p><div class="list">' +
           ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k => '<div class="item"><span class="grow">' + T.PRAYER_NAMES[k] + '</span><button class="btn sm" data-iq="' + k + '" data-d="-5">−</button><b style="width:60px;text-align:center" id="iq_' + k + '">' + ((P.iqama || {})[k] || 0) + ' د</b><button class="btn sm" data-iq="' + k + '" data-d="5">+</button></div>').join('') +
@@ -118,6 +120,12 @@
           const k = b.dataset.bell;
           if (!P.adhanEnabled) { P.adhanEnabled = true; P.prayers[k] = true; }
           else P.prayers[k] = !P.prayers[k];
+          changed(true); return;
+        }
+        const rg = e.target.closest('[data-rg]');
+        if (rg) {
+          T.state.settings.region = rg.dataset.rg; T.applyRegion();
+          T.toast('صارت الأوقات على ' + ((window.PRAYER_DATA || {}).region || ''));
           changed(true); return;
         }
         const iqb = e.target.closest('[data-iq]');

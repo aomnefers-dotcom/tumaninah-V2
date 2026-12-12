@@ -91,6 +91,14 @@
   }
 
   T.state = load();
+  /** المنطقة المختارة لأوقات الصلاة (الافتراضي: القيارة والحاج علي) */
+  T.REGIONS = [['qayyarah', 'القيارة - الحاج علي'], ['mosul', 'مركز الموصل']];
+  T.applyRegion = function () {
+    const R = window.PRAYER_REGIONS || {};
+    const k = (T.state.settings && T.state.settings.region) || 'qayyarah';
+    if (R[k]) window.PRAYER_DATA = R[k];
+  };
+  T.applyRegion();
   if (T.state.settings && 'ambient' in T.state.settings) delete T.state.settings.ambient;
   (function migrate() {
     const p = T.state.prayer;
@@ -153,7 +161,7 @@
       prayers: p.prayers, pre: preMap(), offsets: p.offsets, vibrate: T.state.settings.vibrate,
       stopByVolume: T.state.settings.stopByVolume !== false, stopByShake: T.state.settings.stopByShake !== false,
       persistentNotif: T.state.settings.persistentNotif !== false,
-      palette: T.state.settings.palette || 'green', hijriOffset: Number(T.state.settings.hijriOffset) || 0,
+      palette: T.state.settings.palette || 'green', region: T.state.settings.region || 'qayyarah', hijriOffset: Number(T.state.settings.hijriOffset) || 0,
       adhkarMorning: !!r.adhkarMorning, adhkarEvening: !!r.adhkarEvening, adhkarAfter: Number(r.adhkarAfter) || 20,
       followMorning: r.followMorning !== false, followEvening: r.followEvening !== false, followAt: r.followAt || '10:00', followBefore: Number(r.followBefore) || 30,
       lastThird: !!p.lastThird, lastThirdBefore: Number(p.lastThirdBefore) || 0,
