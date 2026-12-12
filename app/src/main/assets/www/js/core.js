@@ -252,7 +252,8 @@
   /** دقائق اليوم لكل صلاة بعد التعديل */
   T.dayTimes = function (date) {
     date = date || new Date();
-    const months = (window.PRAYER_DATA || {}).months || {};
+    const PD = window.PRAYER_DATA || {};
+    const months = (PD.years && PD.years[String(date.getFullYear())]) || PD.months || {};
     const m = months[String(date.getMonth() + 1)] || {};
     let d = date.getDate();
     let arr = m[String(d)];

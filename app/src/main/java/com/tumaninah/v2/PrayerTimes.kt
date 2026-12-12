@@ -17,6 +17,7 @@ object PrayerTimes {
     private val FALLBACK = intArrayOf(5 * 60 + 15, 6 * 60 + 40, 12 * 60 + 10, 15 * 60, 17 * 60 + 30, 18 * 60 + 50)
 
     @Volatile private var months: JSONObject? = null
+    @Volatile private var years: JSONObject? = null
     @Volatile private var loadedKey: String? = null
     @Volatile var region: String = "الموصل - القيارة"
         private set
@@ -32,6 +33,7 @@ object PrayerTimes {
             val root = JSONObject(text)
             region = root.optString("region", region)
             months = root.optJSONObject("months")
+            years = root.optJSONObject("years")
             loadedKey = key
             months
         } catch (_: Exception) {
@@ -50,7 +52,9 @@ object PrayerTimes {
     fun dayMinutes(context: Context, cal: Calendar, cfg: Config): IntArray {
         val m = cal.get(Calendar.MONTH) + 1
         var d = cal.get(Calendar.DAY_OF_MONTH)
-        val monthObj = ensure(context, cfg.region)?.optJSONObject(m.toString())
+        val base = ensure(context, cfg.region)
+        val yearTable = years?.optJSONObject(cal.get(Calendar.YEAR).toString())
+        val monthObj = (yearTable ?: base)?.optJSONObject(m.toString())
         var arr = monthObj?.optJSONArray(d.toString())
         while (arr == null && d > 1 && monthObj != null) {
             d -= 1
