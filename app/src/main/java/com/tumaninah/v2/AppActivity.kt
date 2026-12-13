@@ -37,10 +37,13 @@ class AppActivity : Activity() {
         private const val REQ_PICK_ADHAN = 42
         private const val REQ_MIC = 43
         private const val REQ_LOC = 44
+        private const val REQ_FILE = 45
     }
 
     private lateinit var web: WebView
     private var recognizer: android.speech.SpeechRecognizer? = null
+    /** اختيار ملف (الصورة الشخصية في المجتمع) */
+    private var fileCb: android.webkit.ValueCallback<Array<Uri>>? = null
     @Volatile private var pendingSection: String? = null
     /** صفحة الطباعة تبقى محفوظة حتى تنتهي الطباعة */
     private var printWeb: WebView? = null
@@ -65,7 +68,20 @@ class AppActivity : Activity() {
             textZoom = 100
             setSupportZoom(false)
         }
-        web.webChromeClient = WebChromeClient()
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(view: WebView?, cb: android.webkit.ValueCallback<Array<Uri>>?, params: FileChooserParams?): Boolean {
+                fileCb?.onReceiveValue(null)
+                fileCb = cb
+                return try {
+                    val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                    startActivityForResult(Intent.createChooser(i, "اختيار صورة"), REQ_FILE)
+                    true
+                } catch (_: Exception) {
+                    fileCb = null
+                    false
+                }
+            }
+        }
         web.webViewClient = object : WebViewClient() {
             /** خطوط صفحات المصحف تُخدَم من الملفات المحفوظة (وتُنزّل عند الحاجة) بعيداً عن الواجهة */
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
@@ -132,6 +148,12 @@ class AppActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_FILE) {
+            val r = if (resultCode == RESULT_OK && data?.data != null) arrayOf(data.data!!) else null
+            fileCb?.onReceiveValue(r)
+            fileCb = null
+            return
+        }
         if (requestCode != REQ_PICK_ADHAN) return
         val uri = data?.data
         if (resultCode != RESULT_OK || uri == null) {
