@@ -5,7 +5,9 @@
   const { esc } = T;
   const AR = (n) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   const CFG = window.SB_CFG || {};
-  const configured = () => !!CFG.url && !!CFG.key && CFG.url.indexOf('__') < 0 && CFG.key.indexOf('__') < 0;
+  // الرابط الأساسي فقط (نقصّ أي مسار مثل /rest/v1/ لو انلصق مع الرابط)
+  const baseUrl = () => { const m = String(CFG.url || '').trim().match(/^https?:\/\/[^\/\s]+/i); return m ? m[0] : ''; };
+  const configured = () => !!baseUrl() && !!CFG.key && CFG.url !== '__SB_URL__' && CFG.key !== '__SB_KEY__';
   const SKEY = 'tum_sb_session', HKEY = 'tum_sb_hidden', VKEY = 'tum_sb_viewed';
   const MAIL = '@users.tumaninah.app';
   const BG = [['#1F5A4A', '#F6F1E6'], ['#8C6A4C', '#FBF3E4'], ['#3E6E8E', '#EAF2F7'], ['#6B5B8C', '#F1ECF8'], ['#9A5B4B', '#FBEDE8'], ['#4F7A5A', '#EEF6EF'], ['#2B3A36', '#E8E4DA'], ['#B98B3E', '#2A2110']];
@@ -22,12 +24,12 @@
   // ---------- الاتصال ----------
   async function raw(path, o) {
     o = o || {};
-    const h = { apikey: CFG.key, 'Content-Type': 'application/json' };
-    const tok = o.anon ? CFG.key : (sess && sess.access_token) || CFG.key;
+    const h = { apikey: String(CFG.key).trim(), 'Content-Type': 'application/json' };
+    const tok = o.anon ? String(CFG.key).trim() : (sess && sess.access_token) || String(CFG.key).trim();
     h.Authorization = 'Bearer ' + tok;
     if (o.prefer) h.Prefer = o.prefer;
     let r;
-    try { r = await fetch(CFG.url + path, { method: o.method || 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined }); }
+    try { r = await fetch(baseUrl() + path, { method: o.method || 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined }); }
     catch (_) { throw new Error('لا يوجد اتصال بالإنترنت'); }
     return r;
   }
