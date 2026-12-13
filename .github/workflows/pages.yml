@@ -26,10 +26,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Prepare site
+        env:
+          SB_URL: ${{ secrets.SUPABASE_URL }}
+          SB_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           mkdir -p _site
           cp -r app/src/main/assets/www/. _site/
           sed -i "s/__BUILD__/${{ github.run_number }}/" _site/sw.js
+          if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
+            sed -i "s#__SB_URL__#$SB_URL#; s#__SB_KEY__#$SB_KEY#" _site/js/community-config.js
+          fi
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
         with:

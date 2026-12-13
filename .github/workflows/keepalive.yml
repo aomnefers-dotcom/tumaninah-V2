@@ -1,0 +1,18 @@
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 5 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping database
+        env:
+          SB_URL: ${{ secrets.SUPABASE_URL }}
+          SB_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SB_URL" ]; then echo "no secrets"; exit 0; fi
+          curl -s -o /dev/null -w "%{http_code}\n" -X POST "$SB_URL/rest/v1/rpc/username_free" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" -H "Content-Type: application/json" -d '{"n":"ping"}'
