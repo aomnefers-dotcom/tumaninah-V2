@@ -1275,3 +1275,9 @@ body.notabs .cm-send{bottom:calc(8px + env(safe-area-inset-bottom))}
 .cm-pr.unread b{color:var(--green)}
 .cm-pr.unread i{color:var(--text);font-weight:600}
 .cm-n{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:var(--green);color:#fff;font:700 11px/20px inherit;text-align:center;text-decoration:none}
+
+/* الصور الشخصية */
+.cm-av{position:relative;overflow:hidden}
+.cm-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.cm-avrow{display:flex;align-items:center;gap:14px}
+.cm-avrow>div{display:flex;gap:8px;flex-wrap:wrap}

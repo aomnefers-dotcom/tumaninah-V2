@@ -99,17 +99,54 @@
   }
   async function loadMe() {
     const a = await rest('profiles?id=eq.' + me() + '&select=*');
-    myProfile = a && a[0] || null;
+    myProfile = a && a[0] || null; if (myProfile) setv(myProfile.id, myProfile.avatar_v);
     return myProfile;
   }
   const settings = () => (T.state.settings.community = T.state.settings.community || {});
   const joined = () => !!settings().joined;
 
   // ---------- أدوات واجهة ----------
+  const AVV = {};   // نسخة صورة كل شخص (0 = بلا صورة)
+  const setv = (id, v) => { if (id && v != null) AVV[id] = v; };
+  const avUrl = (id) => baseUrl() + '/storage/v1/object/public/avatars/' + id + '.jpg?v=' + AVV[id];
   const avatar = (name, id, s) => {
     const c = AVC[(String(id || name).charCodeAt(0) + String(id || '').length) % 6];
-    return '<span class="cm-av" style="background:' + c + ';width:' + (s || 40) + 'px;height:' + (s || 40) + 'px;font-size:' + Math.round((s || 40) * .42) + 'px">' + esc((name || '؟').trim().charAt(0)) + '</span>';
+    return '<span class="cm-av" style="background:' + c + ';width:' + (s || 40) + 'px;height:' + (s || 40) + 'px;font-size:' + Math.round((s || 40) * .42) + 'px">' + esc((name || '؟').trim().charAt(0)) +
+      (id && AVV[id] > 0 ? '<img alt="" loading="lazy" src="' + avUrl(id) + '" onerror="this.remove()">' : '') + '</span>';
   };
+  // ---------- الصورة الشخصية ----------
+  const rawFetchStorage = async (method, body) => {
+    const go = () => fetch(baseUrl() + '/storage/v1/object/avatars/' + me() + '.jpg', { method, headers: Object.assign({ apikey: String(CFG.key).trim(), Authorization: 'Bearer ' + sess.access_token }, body ? { 'Content-Type': 'image/jpeg', 'x-upsert': 'true' } : {}), body });
+    let r; try { r = await go(); } catch (_) { throw new Error('لا يوجد اتصال بالإنترنت'); }
+    if (r.status === 401 && await refresh()) r = await go();
+    return r;
+  };
+  async function squareJpeg(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('تعذّر قراءة الصورة')); i.src = url; });
+      const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+      const m = Math.min(img.naturalWidth, img.naturalHeight);
+      x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
+      x.drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, S, S);
+      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+      if (!b) throw new Error('تعذّر تجهيز الصورة');
+      return b;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function setMyAvatar(file) {
+    const blob = await squareJpeg(file);
+    const r = await rawFetchStorage('POST', blob);
+    if (!r.ok) throw new Error(r.status === 413 ? 'الصورة كبيرة' : 'تعذّر رفع الصورة');
+    const v = ((myProfile && myProfile.avatar_v) || 0) + 1;
+    await rest('profiles?id=eq.' + me(), { method: 'PATCH', body: { avatar_v: v } });
+    await loadMe();
+  }
+  async function removeMyAvatar() {
+    await rawFetchStorage('DELETE');
+    await rest('profiles?id=eq.' + me(), { method: 'PATCH', body: { avatar_v: 0 } });
+    await loadMe();
+  }
   function ago(t) {
     const s = (Date.now() - new Date(t).getTime()) / 1000;
     if (s < 60) return 'الآن';
@@ -207,10 +244,10 @@
   }
 
   // ---------- المنشورات ----------
-  const POSTSEL = 'id,body,hadith_source,created_at,author,profiles!posts_author_fkey(username,display_name),likes(count),comments(count)';
+  const POSTSEL = 'id,body,hadith_source,created_at,author,profiles!posts_author_fkey(username,display_name,avatar_v),likes(count),comments(count)';
   function postCard(p, liked, opts) {
     opts = opts || {};
-    const pr = p.profiles || {}, lc = p.likes && p.likes[0] ? p.likes[0].count : 0, cc = p.comments && p.comments[0] ? p.comments[0].count : 0;
+    const pr = p.profiles || {}; setv(p.author, pr.avatar_v); const lc = p.likes && p.likes[0] ? p.likes[0].count : 0, cc = p.comments && p.comments[0] ? p.comments[0].count : 0;
     return '<div class="cm-post" data-id="' + p.id + '"><div class="cm-ph"><a class="cm-who" data-u="' + p.author + '">' + avatar(pr.display_name, p.author) +
       '<span><b>' + esc(pr.display_name || '') + '</b><i dir="ltr">@' + esc(pr.username || '') + '</i></span></a><span class="cm-t">' + ago(p.created_at) + '<button class="cm-dots" data-more="' + p.id + '" aria-label="خيارات">⋯</button></span></div>' +
       '<div class="cm-body">' + esc(p.body).replace(/\n/g, '<br>') + '</div>' +
@@ -307,9 +344,9 @@
   // ---------- القصص ----------
   async function storiesBar(box) {
     try {
-      const a = await rest('stories?select=id,body,bg,created_at,author,profiles!stories_author_fkey(display_name)&order=created_at.desc&limit=60') || [];
+      const a = await rest('stories?select=id,body,bg,created_at,author,profiles!stories_author_fkey(display_name,avatar_v)&order=created_at.desc&limit=60') || [];
       const by = {};
-      a.forEach(s => { (by[s.author] = by[s.author] || []).push(s); });
+      a.forEach(s => { setv(s.author, s.profiles && s.profiles.avatar_v); (by[s.author] = by[s.author] || []).push(s); });
       const viewed = jget(VKEY);
       const ids = Object.keys(by).sort((x, y) => (x === me() ? -1 : y === me() ? 1 : 0));
       box.innerHTML = '<div class="cm-stories"><button class="cm-sa" id="cmAddSt"><span class="cm-sadd">+</span><i>قصتي</i></button>' +
@@ -359,7 +396,8 @@
       const q = clean(inp.value);
       if (q.length < 2) { out.innerHTML = '<div class="card cm-empty">اكتب حرفين على الأقل</div>'; return; }
       try {
-        const a = await rest('profiles?select=id,username,display_name,bio&or=(username.ilike.*' + encodeURIComponent(q.toLowerCase()) + '*,display_name.ilike.*' + encodeURIComponent(q) + '*)&limit=20') || [];
+        const a = await rest('profiles?select=id,username,display_name,bio,avatar_v&or=(username.ilike.*' + encodeURIComponent(q.toLowerCase()) + '*,display_name.ilike.*' + encodeURIComponent(q) + '*)&limit=20') || [];
+        a.forEach(x => setv(x.id, x.avatar_v));
         const fl = await rest('follows?select=followee&follower=eq.' + me()); const fs = new Set((fl || []).map(x => x.followee));
         out.innerHTML = a.length ? '<div class="card cm-ppl">' + a.map(p => '<div class="cm-pr" data-u="' + p.id + '">' + avatar(p.display_name, p.id, 44) + '<span><b>' + esc(p.display_name) + '</b><i dir="ltr">@' + esc(p.username) + '</i></span>' +
           (p.id === me() ? '' : '<button class="chip ' + (fs.has(p.id) ? '' : 'on') + '" data-f="' + p.id + '" data-on="' + (fs.has(p.id) ? 1 : 0) + '">' + (fs.has(p.id) ? 'تتابعه' : 'متابعة') + '</button>') + '</div>').join('') + '</div>' : '<div class="card cm-empty">لا نتائج</div>';
@@ -385,7 +423,7 @@
       const seen = {}, rows = [];
       m.forEach(x => { const o = x.sender === me() ? x.recipient : x.sender; if (!seen[o]) { seen[o] = 1; rows.push([o, x]); } });
       const names = {};
-      if (rows.length) (await rest('profiles?select=id,display_name&id=in.(' + rows.map(r => r[0]).join(',') + ')') || []).forEach(p => names[p.id] = p.display_name);
+      if (rows.length) (await rest('profiles?select=id,display_name,avatar_v&id=in.(' + rows.map(r => r[0]).join(',') + ')') || []).forEach(p => { names[p.id] = p.display_name; setv(p.id, p.avatar_v); });
       body.innerHTML = rows.length ? '<div class="card cm-ppl">' + rows.map(r => '<div class="cm-pr ' + (unreadBy[r[0]] ? 'unread' : '') + '" data-c="' + r[0] + '">' + avatar(names[r[0]], r[0], 44) + '<span><b>' + esc(names[r[0]] || 'مستخدم') + '</b><i>' + (r[1].sender === me() ? 'أنت: ' : '') + esc(r[1].body.slice(0, 40)) + '</i></span>' + (unreadBy[r[0]] ? '<u class="cm-n">' + AR(unreadBy[r[0]]) + '</u>' : '<em>' + ago(r[1].created_at) + '</em>') + '</div>').join('') + '</div>' +
         '<p class="s muted" style="text-align:center;margin-top:10px">المراسلة بين نفس الجنس فقط.</p>' : '<div class="card cm-empty">لا محادثات بعد. افتح ملف أي شخص من «بحث» واضغط «مراسلة».</div>';
       body.onclick = (e) => { const c = e.target.closest('[data-c]'); if (c) T.go('cchat', { id: c.dataset.c }); };
@@ -431,16 +469,21 @@
             p.id === me() ? false : api('/rest/v1/rpc/can_message', { method: 'POST', body: { other: p.id } }),
             rest('blocks?select=blocked&blocker=eq.' + me() + '&blocked=eq.' + p.id)
           ]);
-          const u = pr && pr[0]; if (!u) { B.innerHTML = '<div class="card cm-empty">غير متاح</div>'; return; }
+          const u = pr && pr[0]; if (u) setv(u.id, u.avatar_v); if (!u) { B.innerHTML = '<div class="card cm-empty">غير متاح</div>'; return; }
           const following = (fo || []).some(x => x.follower === me()), blocked = !!(bl && bl.length), mine = p.id === me();
           const ls = await likedSet((ps || []).map(x => x.id));
           B.innerHTML = '<div class="card cm-prof">' + avatar(u.display_name, u.id, 76) + '<h2>' + esc(u.display_name) + '</h2><i dir="ltr">@' + esc(u.username) + '</i>' + (u.bio ? '<p>' + esc(u.bio) + '</p>' : '') +
             '<div class="cm-cnt"><span><b>' + AR((ps || []).length) + '</b>منشور</span><span><b>' + AR((fo || []).length) + '</b>متابِع</span><span><b>' + AR((fg || []).length) + '</b>يتابع</span></div>' +
             (mine ? '' : '<div class="row"><button class="btn ' + (following ? '' : 'primary') + '" id="pF" style="flex:1">' + (following ? 'تتابعه' : 'متابعة') + '</button>' +
               (can ? '<button class="btn" id="pM" style="flex:1">مراسلة</button>' : '') + '<button class="btn" id="pX" aria-label="المزيد">⋯</button></div>') + '</div>' +
+            (!mine && myProfile && myProfile.is_mod && u.avatar_v > 0 ? '<button class="btn block" id="pRm">🛡 إزالة صورة هذا الشخص</button>' : '') +
             '<div class="stack" id="prP">' + ((ps || []).filter(x => hidden().indexOf('p' + x.id) < 0).map(x => postCard(x, ls.has(x.id))).join('') || '<div class="card cm-empty">لا منشورات</div>') + '</div>';
           wirePosts(B.querySelector('#prP'));
           const q = (i) => B.querySelector(i);
+          if (q('#pRm')) q('#pRm').onclick = () => busy(q('#pRm'), async () => {
+            const r = await fetch(baseUrl() + '/storage/v1/object/avatars/' + p.id + '.jpg', { method: 'DELETE', headers: { apikey: String(CFG.key).trim(), Authorization: 'Bearer ' + sess.access_token } });
+            if (!r.ok) throw new Error('تعذّرت الإزالة'); T.toast('أُزيلت الصورة'); q('#pRm').remove();
+          });
           if (q('#pF')) q('#pF').onclick = () => busy(q('#pF'), async () => { following ? await rest('follows?follower=eq.' + me() + '&followee=eq.' + p.id, { method: 'DELETE' }) : await rest('follows', { method: 'POST', body: { followee: p.id } }); T.refresh(); });
           if (q('#pM')) q('#pM').onclick = () => T.go('cchat', { id: p.id });
           if (q('#pX')) q('#pX').onclick = () => T.sheet('<div class="stack"><button class="btn block danger" id="xb">' + (blocked ? 'إلغاء الحظر' : 'حظر') + '</button><button class="btn block" id="xr">إبلاغ عن الحساب</button></div>', (s) => {
@@ -460,7 +503,8 @@
       const B = root.querySelector('#cpB');
       const load = async () => {
         try {
-          const [a, cs] = await Promise.all([rest('posts?select=' + POSTSEL + '&id=eq.' + p.id), rest('comments?select=id,body,created_at,author,profiles!comments_author_fkey(display_name)&post_id=eq.' + p.id + '&order=created_at.asc&limit=200')]);
+          const [a, cs] = await Promise.all([rest('posts?select=' + POSTSEL + '&id=eq.' + p.id), rest('comments?select=id,body,created_at,author,profiles!comments_author_fkey(display_name,avatar_v)&post_id=eq.' + p.id + '&order=created_at.asc&limit=200')]);
+          (cs || []).forEach(c => setv(c.author, c.profiles && c.profiles.avatar_v));
           if (!a || !a[0]) { B.innerHTML = '<div class="card cm-empty">المنشور غير متاح</div>'; return; }
           const ls = await likedSet([p.id]);
           B.innerHTML = postCard(a[0], ls.has(p.id), { noOpen: true }) + '<div class="cm-cs card">' + ((cs || []).map(c => '<div class="cm-c">' + avatar(c.profiles && c.profiles.display_name, c.author, 32) + '<div><b data-u="' + c.author + '">' + esc(c.profiles && c.profiles.display_name || '') + '</b> <em>' + ago(c.created_at) + '</em><div>' + esc(c.body).replace(/\n/g, '<br>') + '</div>' +
@@ -492,7 +536,11 @@
       '<p class="s muted" style="text-align:center">آداب المجتمع: لا غيبة ولا سباب، لا أحاديث ضعيفة، كل حديث بمصدره.</p>';
     const q = (i) => body.querySelector(i);
     q('#mP').onclick = () => T.go('cprofile', { id: me() });
-    q('#mE').onclick = () => T.sheet('<div class="stack"><h3>تعديل الحساب</h3><div class="field"><label>الاسم الظاهر</label><input class="input" id="eN" maxlength="40" value="' + esc(u.display_name) + '"></div><div class="field"><label>نبذة (اختياري)</label><input class="input" id="eB" maxlength="120" value="' + esc(u.bio || '') + '"></div><button class="btn primary block" id="eG">حفظ</button></div>', (s) => {
+    q('#mE').onclick = () => T.sheet('<div class="stack"><h3>تعديل الحساب</h3><div class="cm-avrow" id="eAv">' + avatar(u.display_name, u.id, 64) + '<div><button class="btn" id="eP">' + (u.avatar_v > 0 ? 'تغيير الصورة' : 'إضافة صورة') + '</button>' + (u.avatar_v > 0 ? ' <button class="btn" id="eD">حذف</button>' : '') + '<input type="file" id="eF" accept="image/*" hidden></div></div><div class="field"><label>الاسم الظاهر</label><input class="input" id="eN" maxlength="40" value="' + esc(u.display_name) + '"></div><div class="field"><label>نبذة (اختياري)</label><input class="input" id="eB" maxlength="120" value="' + esc(u.bio || '') + '"></div><button class="btn primary block" id="eG">حفظ</button></div>', (s) => {
+      const fi = s.querySelector('#eF'), pb = s.querySelector('#eP'), db = s.querySelector('#eD');
+      pb.onclick = () => fi.click();
+      fi.onchange = () => { const f = fi.files && fi.files[0]; if (!f) return; busy(pb, async () => { await setMyAvatar(f); T.closeSheet(); meView(body); T.toast('تم تحديث الصورة'); }); };
+      if (db) db.onclick = () => busy(db, async () => { await removeMyAvatar(); T.closeSheet(); meView(body); });
       const g = s.querySelector('#eG'); g.onclick = () => busy(g, async () => { const n = s.querySelector('#eN').value.trim(); if (!n) throw new Error('الاسم مطلوب'); await rest('profiles?id=eq.' + me(), { method: 'PATCH', body: { display_name: n, bio: s.querySelector('#eB').value.trim() } }); await loadMe(); T.closeSheet(); meView(body); });
     });
     q('#mBl').onclick = async () => {
