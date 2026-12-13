@@ -1254,7 +1254,7 @@ body.mnb .sheet-back{color:var(--ink)}
 .cm-svt{flex:1;display:grid;place-items:center;text-align:center;font-size:26px;line-height:2;padding:0 8px}
 .cm-svf{text-align:center}.cm-svf button{border:1px solid currentColor;background:none;color:inherit;border-radius:12px;padding:6px 18px;opacity:.8}
 .cm-ppl{padding:2px 14px}.cm-pr{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.cm-pr:last-child{border:0}
-.cm-pr>span{flex:1;min-width:0;display:flex;flex-direction:column}.cm-pr i{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cm-pr em{font-style:normal;font-size:11px;color:var(--muted)}
+.cm-pr>span:not(.cm-av){flex:1;min-width:0;display:flex;flex-direction:column}.cm-pr i{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cm-pr em{font-style:normal;font-size:11px;color:var(--muted)}
 .cm-prof{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}.cm-prof h2{margin:4px 0 0}.cm-prof i{font-style:normal;color:var(--muted);font-size:13px}.cm-prof p{margin:2px 0;color:var(--muted);font-size:14px}.cm-prof .row{width:100%;margin-top:8px}
 .cm-cnt{display:flex;gap:10px;width:100%;margin-top:8px}.cm-cnt span{flex:1;background:var(--card2);border-radius:14px;padding:8px 0;font-size:12px;color:var(--muted);display:flex;flex-direction:column}.cm-cnt b{font-size:18px;color:var(--ink)}
 .cm-cs{display:flex;flex-direction:column;gap:12px}.cm-c{display:flex;gap:10px}.cm-c b{font-size:13.5px}.cm-c em{font-style:normal;font-size:11px;color:var(--muted)}.cm-c div div{font-size:14px;line-height:1.8}
@@ -1266,3 +1266,12 @@ body.notabs .cm-send{bottom:calc(8px + env(safe-area-inset-bottom))}
 .cm-bub.me{background:var(--green);color:var(--green-ink);align-self:flex-start;border-bottom-left-radius:6px}.cm-bub.th{background:var(--card);border:1px solid var(--line);align-self:flex-end;border-bottom-right-radius:6px}
 .cm-hd{background:var(--card2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .li.danger{color:var(--danger)}
+
+/* شارة الرسائل غير المقروءة */
+.cm-bdg{position:absolute;top:2px;inset-inline-start:calc(50% + 4px);min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#B5483C;color:#fff;font:700 10px/16px inherit;font-style:normal;text-align:center}
+.tabbar button{position:relative}
+.cm-tabs button{position:relative}
+.cm-tabs .cm-bdg{position:static;display:inline-block;margin-inline-start:5px;vertical-align:1px}
+.cm-pr.unread b{color:var(--green)}
+.cm-pr.unread i{color:var(--text);font-weight:600}
+.cm-n{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:var(--green);color:#fff;font:700 11px/20px inherit;text-align:center;text-decoration:none}

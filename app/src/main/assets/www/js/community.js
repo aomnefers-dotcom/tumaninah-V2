@@ -19,6 +19,29 @@
   const jget = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (_) { return []; } };
   const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
   const me = () => sess && sess.user && sess.user.id;
+  // ---------- الرسائل غير المقروءة (تتبّع محلي بلا تغيير في السيرفر) ----------
+  const LKEY = 'tum_sb_lastseen';
+  const seenMap = () => { try { return JSON.parse(localStorage.getItem(LKEY) || '{}') || {}; } catch (_) { return {}; } };
+  const markSeen = (other, ts) => { const m = seenMap(); if (!m[other] || new Date(ts) > new Date(m[other])) { m[other] = ts; try { localStorage.setItem(LKEY, JSON.stringify(m)); } catch (_) {} } unreadBy[other] = 0; paintBadges(); };
+  let unreadBy = {};
+  const unreadTotal = () => Object.keys(unreadBy).reduce((a, k) => a + (unreadBy[k] || 0), 0);
+  function paintBadges() {
+    const n = unreadTotal(), txt = n > 99 ? '99+' : AR(n);
+    const set = (el, host) => { if (!el) return; let b = el.querySelector('.cm-bdg'); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement('i'); b.className = 'cm-bdg'; el.appendChild(b); } b.textContent = txt; };
+    set(document.querySelector('#tabbar [data-tab="community"]'));
+    set(document.querySelector('#cmTabs [data-v="inbox"]'));
+  }
+  let badgeBusy = false;
+  async function checkUnread() {
+    if (badgeBusy || !sess || !configured() || !joined() || document.hidden) return;
+    badgeBusy = true;
+    try {
+      const m = await rest('messages?select=sender,created_at&recipient=eq.' + me() + '&order=created_at.desc&limit=200') || [];
+      const seen = seenMap(), by = {};
+      m.forEach(x => { if (!seen[x.sender] || new Date(x.created_at) > new Date(seen[x.sender])) by[x.sender] = (by[x.sender] || 0) + 1; });
+      unreadBy = by; paintBadges();
+    } catch (_) {} finally { badgeBusy = false; }
+  }
   let myProfile = null;
 
   // ---------- الاتصال ----------
@@ -127,7 +150,7 @@
         show(body);
       };
       root.querySelector('#cmFab').onclick = () => composeSheet(() => { view = 'feed'; T.refresh(); });
-      show(body);
+      show(body); paintBadges(); checkUnread();
       return () => { if (pollT) clearInterval(pollT); };
     }
   });
@@ -357,12 +380,13 @@
   async function inboxView(body) {
     body.innerHTML = '<div class="cm-load">جاري التحميل…</div>';
     try {
+      await checkUnread();
       const m = await rest('messages?select=id,sender,recipient,body,created_at&or=(sender.eq.' + me() + ',recipient.eq.' + me() + ')&order=created_at.desc&limit=200') || [];
       const seen = {}, rows = [];
       m.forEach(x => { const o = x.sender === me() ? x.recipient : x.sender; if (!seen[o]) { seen[o] = 1; rows.push([o, x]); } });
       const names = {};
       if (rows.length) (await rest('profiles?select=id,display_name&id=in.(' + rows.map(r => r[0]).join(',') + ')') || []).forEach(p => names[p.id] = p.display_name);
-      body.innerHTML = rows.length ? '<div class="card cm-ppl">' + rows.map(r => '<div class="cm-pr" data-c="' + r[0] + '">' + avatar(names[r[0]], r[0], 44) + '<span><b>' + esc(names[r[0]] || 'مستخدم') + '</b><i>' + (r[1].sender === me() ? 'أنت: ' : '') + esc(r[1].body.slice(0, 40)) + '</i></span><em>' + ago(r[1].created_at) + '</em></div>').join('') + '</div>' +
+      body.innerHTML = rows.length ? '<div class="card cm-ppl">' + rows.map(r => '<div class="cm-pr ' + (unreadBy[r[0]] ? 'unread' : '') + '" data-c="' + r[0] + '">' + avatar(names[r[0]], r[0], 44) + '<span><b>' + esc(names[r[0]] || 'مستخدم') + '</b><i>' + (r[1].sender === me() ? 'أنت: ' : '') + esc(r[1].body.slice(0, 40)) + '</i></span>' + (unreadBy[r[0]] ? '<u class="cm-n">' + AR(unreadBy[r[0]]) + '</u>' : '<em>' + ago(r[1].created_at) + '</em>') + '</div>').join('') + '</div>' +
         '<p class="s muted" style="text-align:center;margin-top:10px">المراسلة بين نفس الجنس فقط.</p>' : '<div class="card cm-empty">لا محادثات بعد. افتح ملف أي شخص من «بحث» واضغط «مراسلة».</div>';
       body.onclick = (e) => { const c = e.target.closest('[data-c]'); if (c) T.go('cchat', { id: c.dataset.c }); };
     } catch (e) { body.innerHTML = '<div class="card cm-empty">' + esc(e.message) + '</div>'; }
@@ -376,6 +400,7 @@
       const load = async (force) => {
         try {
           const m = await rest('messages?select=id,sender,body,created_at&or=(and(sender.eq.' + me() + ',recipient.eq.' + p.id + '),and(sender.eq.' + p.id + ',recipient.eq.' + me() + '))&order=created_at.asc&limit=300') || [];
+          const fromThem = m.filter(x => x.sender !== me()); if (fromThem.length) markSeen(p.id, fromThem[fromThem.length - 1].created_at);
           const sig = m.length ? m[m.length - 1].id + ':' + m.length : '0'; if (sig === last && !force) return; last = sig;
           const atEnd = window.innerHeight + window.scrollY >= document.body.scrollHeight - 80;
           L.innerHTML = m.length ? m.map(x => '<div class="cm-bub ' + (x.sender === me() ? 'me' : 'th') + '">' + esc(x.body).replace(/\n/g, '<br>') + '<em>' + ago(x.created_at) + '</em></div>').join('') : '<div class="cm-empty">ابدأ بالسلام 🌿</div>';
@@ -519,4 +544,8 @@
 
   // الجلسة المحفوظة: نحمّل الملف الشخصي بصمت عند الفتح
   if (sess && configured()) loadMe().catch(() => {});
+  // فحص الرسائل الجديدة كل نصف دقيقة والتطبيق مفتوح، وعند الرجوع إليه
+  setTimeout(checkUnread, 2500);
+  setInterval(checkUnread, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUnread(); });
 })();
