@@ -80,7 +80,7 @@
           '<div class="' + (x.type === 'ayah' ? 'quran' : 'dhikr') + '" style="font-size:calc(20px * var(--scale))">' + esc(x.text) + '</div>' +
           (x.src ? '<div class="source">' + esc(x.src) + '</div>' : '') +
           '<div class="foot">' + (x.type === 'ayah' ? '<button class="btn sm soft" data-open="' + esc(x.k) + '">' + ic('book', 16) + ' فتح في المصحف</button>' : '<span></span>') +
-          '<button class="btn sm" data-share="' + esc(x.k) + '">' + ic('share', 16) + ' مشاركة</button></div></article>').join('')
+          '<span class="row">' + ((x.type === 'dhikr' || x.type === 'dua') && T.cmBtn ? T.cmBtn(esc(x.k)) : '') + '<button class="btn sm" data-share="' + esc(x.k) + '">' + ic('share', 16) + ' مشاركة</button></span></div></article>').join('')
           : '<div class="empty">لا توجد عناصر في المفضلة بعد.<br>اضغط النجمة بجانب أي ذكر أو دعاء أو آية لإضافته.</div>') + '</div>';
     },
     mount(root, p) {
@@ -90,6 +90,8 @@
         if (s) { const it = (T.state.favs || []).find(x => x.k === s.dataset.fav); if (it) { T.toggleFav(it); T.refresh(); } return; }
         const o = e.target.closest('[data-open]');
         if (o) { const it = T.state.favs.find(x => x.k === o.dataset.open); if (it) T.openAyah(it.s, it.a); return; }
+        const cmb = e.target.closest('[data-cm]');
+        if (cmb) { const it = T.state.favs.find(x => x.k === cmb.dataset.cm); if (it) T.postCommunity(it.text, it.src); return; }
         const sh = e.target.closest('[data-share]');
         if (sh) { const it = T.state.favs.find(x => x.k === sh.dataset.share); if (it) T.shareImage(it.type === 'ayah' ? '﴿' + it.text + '﴾' : it.text, it.src, it.title); }
       });

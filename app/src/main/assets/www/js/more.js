@@ -378,7 +378,7 @@
       const cat = D.CATEGORIZED_DUAS[duaCat];
       return '<div class="stack"><button class="btn soft" data-go2="halak">' + ic('hands') + ' دعاء لحالك: اختر حالك وتظهر أدعيته</button><button class="btn soft" data-go2="istikhara">' + ic('hands') + ' صلاة الاستخارة ودعاؤها</button><div class="chips" id="dc">' + keys.map(k => '<button class="chip' + (k === duaCat ? ' on' : '') + '" data-k="' + k + '">' + esc(D.CATEGORIZED_DUAS[k].title) + '</button>').join('') + '</div>' +
         cat.items.map((it, i) => '<article class="dcard"><div class="lbl">' + esc(it.label) + '</div><div class="dhikr">' + esc(it.text) + '</div><div class="source">' + esc(it.source) + '</div>' +
-          '<div class="foot"><div class="row"><button class="btn sm" data-copy="' + i + '">' + ic('copy', 16) + ' نسخ</button>' + T.starBtn('dua:' + duaCat + ':' + i) + '</div><button class="btn sm soft" data-share="' + i + '">' + ic('share', 16) + ' مشاركة</button></div></article>').join('') +
+          '<div class="foot"><div class="row"><button class="btn sm" data-copy="' + i + '">' + ic('copy', 16) + ' نسخ</button>' + T.starBtn('dua:' + duaCat + ':' + i) + (T.cmBtn ? T.cmBtn(i) : '') + '</div><button class="btn sm soft" data-share="' + i + '">' + ic('share', 16) + ' مشاركة</button></div></article>').join('') +
         '</div>';
     },
     mount(root) {
@@ -396,6 +396,8 @@
         }
         const cp = e.target.closest('[data-copy]');
         if (cp) { const it = cat.items[+cp.dataset.copy]; T.copy(it.text + '\n\n' + it.source); return; }
+        const cmb = e.target.closest('[data-cm]');
+        if (cmb) { const it = cat.items[+cmb.dataset.cm]; T.postCommunity(it.text, it.source); return; }
         const sh = e.target.closest('[data-share]');
         if (sh) { const it = cat.items[+sh.dataset.share]; T.shareImage(it.text, it.source, it.label); }
       });

@@ -83,7 +83,7 @@
         cur.items.map((it, i) => '<article class="dcard hk-card"><div class="dhikr">' + esc(it.t) + '</div>' +
           (it.n ? '<div class="hk-note">' + esc(it.n) + '</div>' : '') +
           '<div class="source">' + esc(it.s) + '</div>' +
-          '<div class="foot"><div class="row"><button class="btn sm" data-copy="' + i + '">' + ic('copy') + ' نسخ</button>' + T.starBtn('halak:' + cur.id + ':' + i) + '</div><button class="btn sm soft" data-share="' + i + '">' + ic('share') + ' مشاركة</button></div></article>').join('') +
+          '<div class="foot"><div class="row"><button class="btn sm" data-copy="' + i + '">' + ic('copy') + ' نسخ</button>' + T.starBtn('halak:' + cur.id + ':' + i) + (T.cmBtn ? T.cmBtn(i) : '') + '</div><button class="btn sm soft" data-share="' + i + '">' + ic('share') + ' مشاركة</button></div></article>').join('') +
         '<p class="small muted" style="text-align:center;margin:4px 0 0">كل الأدعية من القرآن الكريم والسنة الصحيحة، ومع كل دعاء مصدره</p>' +
         '</div>';
     },
@@ -98,6 +98,8 @@
         if (fv) { const it = cur.items[+fv.dataset.fav.split(':')[2]]; fv.classList.toggle('on', T.toggleFav({ k: fv.dataset.fav, type: 'dua', title: 'دعاء لحالك: ' + cur.name, text: it.t, src: it.s })); return; }
         const cp = e.target.closest('[data-copy]');
         if (cp) { const it = cur.items[+cp.dataset.copy]; T.copy(it.t + '\n\n' + it.s); return; }
+        const cmb = e.target.closest('[data-cm]');
+        if (cmb) { const it = cur.items[+cmb.dataset.cm]; T.postCommunity(it.t, it.s); return; }
         const sh = e.target.closest('[data-share]');
         if (sh) { const it = cur.items[+sh.dataset.share]; T.shareImage(it.t, it.s, 'دعاء لحالك: ' + cur.name); }
       });

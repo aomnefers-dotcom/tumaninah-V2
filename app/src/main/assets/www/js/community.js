@@ -321,17 +321,22 @@
       };
     });
   }
-  function composeSheet(done) {
-    T.sheet('<div class="stack"><h3>منشور جديد</h3><textarea class="input" id="cpT" maxlength="500" placeholder="اكتب فائدة أو تذكيراً…"></textarea>' +
+  function composeSheet(done, pre) {
+    T.sheet('<div class="stack"><h3>' + (pre ? 'نشر في المجتمع' : 'منشور جديد') + '</h3><textarea class="input" id="cpT" maxlength="500" placeholder="اكتب فائدة أو تذكيراً…"></textarea>' +
       '<div id="cpH" hidden class="cm-hd"><div class="s"><b>يبدو أنك تنشر حديثاً</b>، اكتب من رواه:</div><input class="input" id="cpS" maxlength="80" placeholder="مثل: متفق عليه، رواه مسلم"><label class="cm-chk"><input type="checkbox" id="cpN"> ليس حديثاً</label></div>' +
       '<div class="s muted">لا أحاديث ضعيفة، ولا روابط أو صور. المخالف يُحذف.</div><button class="btn primary block" id="cpGo">نشر</button></div>', (s) => {
       const t = s.querySelector('#cpT'), h = s.querySelector('#cpH');
-      t.oninput = () => { h.hidden = !looksHadith(t.value); };
+      if (pre) {   // نصٌّ من التطبيق: المصدر جاهز ولا يحتاج سؤالاً
+        t.value = pre.text;
+        if (pre.source) { s.querySelector('#cpS').value = pre.source; s.querySelector('#cpN').parentNode.hidden = true; h.hidden = false; h.querySelector('.s').innerHTML = '<b>المصدر</b> (يظهر تحت المنشور):'; }
+      }
+      t.oninput = () => { if (!(pre && pre.source)) h.hidden = !looksHadith(t.value); };
       const go = s.querySelector('#cpGo');
       go.onclick = () => busy(go, async () => {
         const body = t.value.trim(); if (!body) throw new Error('اكتب شيئاً');
         let src = null;
-        if (looksHadith(body) && !s.querySelector('#cpN').checked) {
+        if (pre && pre.source) { src = s.querySelector('#cpS').value.trim() || pre.source; if (src.length > 80) src = src.slice(0, 80); }
+        else if (looksHadith(body) && !s.querySelector('#cpN').checked) {
           src = s.querySelector('#cpS').value.trim();
           if (!src) throw new Error('اكتب مصدر الحديث، أو علّم «ليس حديثاً»');
         }
@@ -596,4 +601,17 @@
   setTimeout(checkUnread, 2500);
   setInterval(checkUnread, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUnread(); });
+
+  // ---------- نشر ذكر أو دعاء من التطبيق ----------
+  T.cmBtn = (key) => (configured() && joined()) ? '<button class="icon-btn" data-cm="' + key + '" aria-label="نشر في المجتمع">' + T.ICONS.users + '</button>' : '';
+  T.postCommunity = (text, source) => {
+    text = String(text || '').trim(); source = String(source || '').trim();
+    if (!configured()) return T.toast('المجتمع قيد الإعداد');
+    if (!joined() || !sess) { T.toast('انضم إلى المجتمع أولاً'); T.go('community'); return; }
+    // «فضل الذكر» الطويل ليس مصدراً: نأخذ ما بين القوسين (رواه فلان)، وإلا فلا مصدر
+    const mm = source.match(/\(([^()]{3,80})\)/);
+    if (mm) source = mm[1].trim(); else if (source.length > 80) source = '';
+    if (text.length > 500) return T.toast('النص أطول من حدّ المنشور (٥٠٠ حرف)، استخدم المشاركة بدلاً منه');
+    composeSheet(() => T.go('community'), { text, source });
+  };
 })();

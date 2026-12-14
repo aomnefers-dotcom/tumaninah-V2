@@ -1281,3 +1281,5 @@ body.notabs .cm-send{bottom:calc(8px + env(safe-area-inset-bottom))}
 .cm-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .cm-avrow{display:flex;align-items:center;gap:14px}
 .cm-avrow>div{display:flex;gap:8px;flex-wrap:wrap}
+
+.cm-hd[hidden]{display:none}

@@ -178,7 +178,7 @@
           '<div class="dhikr">' + esc(it.text) + '</div>' +
           (it.virtue ? '<div class="source">' + esc(it.virtue) + '</div>' : '') +
           '<div class="foot">' +
-            '<div class="row"><button class="icon-btn" data-share="' + it.id + '" aria-label="مشاركة">' + ICONS.share + '</button>' + T.starBtn('dhikr:' + p.id + ':' + it.id) + '</div>' +
+            '<div class="row"><button class="icon-btn" data-share="' + it.id + '" aria-label="مشاركة">' + ICONS.share + '</button>' + (T.cmBtn ? T.cmBtn(it.id) : '') + T.starBtn('dhikr:' + p.id + ':' + it.id) + '</div>' +
             '<button class="counter-pill" data-tap="' + it.id + '">' + (done ? '✓' : (it.count - c) + '') + '</button>' +
           '</div></article>';
       }).join('');
@@ -239,6 +239,8 @@
           fv.classList.toggle('on', on);
           return;
         }
+        const cmb = e.target.closest('[data-cm]');
+        if (cmb) { const it = sec.items.find(x => x.id === cmb.dataset.cm); if (it) T.postCommunity(it.text, it.virtue); return; }
         const sh = e.target.closest('[data-share]');
         if (sh) {
           const it = sec.items.find(x => x.id === sh.dataset.share);

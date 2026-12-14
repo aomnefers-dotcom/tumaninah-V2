@@ -72,7 +72,7 @@
         '<div class="lz-grid">' + L.map(x => '<button class="lz-tile' + (x === cur ? ' on' : '') + '" data-l="' + x.id + '"><span class="lz-ic">' + svg(x.icon) + '</span><span>' + esc(x.name) + '</span></button>').join('') + '</div>' +
         '<div id="lzBox">' + cur.items.map((it, i) => '<article class="dcard lz-card"><div class="lbl">' + esc(cur.name) + '</div><div class="dhikr">' + esc(it.t) + '</div>' +
           (it.n ? '<div class="hk-note">' + esc(it.n) + '</div>' : '') + '<div class="source">' + esc(it.s) + '</div>' +
-          '<div class="foot"><div class="row"><button class="btn sm" data-copy="' + i + '">' + ic('copy') + ' نسخ</button>' + T.starBtn('lahza:' + cur.id + ':' + i) + '</div><button class="btn sm soft" data-share="' + i + '">' + ic('share') + ' مشاركة</button></div></article>').join('') + '</div>' +
+          '<div class="foot"><div class="row"><button class="btn sm" data-copy="' + i + '">' + ic('copy') + ' نسخ</button>' + T.starBtn('lahza:' + cur.id + ':' + i) + (T.cmBtn ? T.cmBtn(i) : '') + '</div><button class="btn sm soft" data-share="' + i + '">' + ic('share') + ' مشاركة</button></div></article>').join('') + '</div>' +
         '</div>';
     },
     mount(root) {
@@ -84,6 +84,8 @@
         if (fv) { const it = cur.items[+fv.dataset.fav.split(':')[2]]; fv.classList.toggle('on', T.toggleFav({ k: fv.dataset.fav, type: 'dua', title: 'ذكر اللحظة: ' + cur.name, text: it.t, src: it.s })); return; }
         const cp = e.target.closest('[data-copy]');
         if (cp) { const it = cur.items[+cp.dataset.copy]; T.copy(it.t + '\n\n' + it.s); return; }
+        const cmb = e.target.closest('[data-cm]');
+        if (cmb) { const it = cur.items[+cmb.dataset.cm]; T.postCommunity(it.t, it.s); return; }
         const sh = e.target.closest('[data-share]');
         if (sh) { const it = cur.items[+sh.dataset.share]; T.shareImage(it.t, it.s, 'ذكر اللحظة: ' + cur.name); }
       });

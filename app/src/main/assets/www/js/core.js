@@ -352,13 +352,14 @@
   T.current = () => stack[stack.length - 1];
   T.go = function (name, params, opts) {
     if (!screens[name]) return;
+    T.current().y = window.scrollY;   // نتذكّر موضع التمرير لنرجع إليه عند الرجوع
     if (ROOTS.includes(name) && !(opts && opts.push)) stack = [{ name, params: params || {} }];
     else stack.push({ name, params: params || {} });
     render();
   };
   T.back = function () {
     if (closeSheet()) return true;
-    if (stack.length > 1) { stack.pop(); render(); return true; }
+    if (stack.length > 1) { stack.pop(); render(false, T.current().y || 0); return true; }
     if (T.current().name !== 'home') { stack = [{ name: 'home', params: {} }]; render(); return true; }
     return false;
   };
@@ -369,7 +370,7 @@
   };
   T.ICONS = ICONS;
 
-  function render(keepScroll) {
+  function render(keepScroll, restoreY) {
     // نحفظ موضع التمرير قبل تفريغ الشاشة، وإلا يصير صفراً فيرجع المستخدم لأعلى الصفحة
     const y = window.scrollY;
     T.ensureToday();
@@ -397,8 +398,12 @@
     T.$$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === stack[0].name));
     const ret = def.mount ? def.mount(screen, cur.params) : null;
     if (typeof ret === 'function') cleanup = ret;
-    window.scrollTo(0, keepScroll ? y : 0);
-    if (keepScroll && y) requestAnimationFrame(() => { if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); });
+    const ty = restoreY != null ? restoreY : (keepScroll ? y : 0);
+    window.scrollTo(0, ty);
+    if (ty) {
+      requestAnimationFrame(() => { if (Math.abs(window.scrollY - ty) > 2) window.scrollTo(0, ty); });
+      setTimeout(() => { if (Math.abs(window.scrollY - ty) > 2) window.scrollTo(0, ty); }, 150);   // لو اكتمل المحتوى متأخراً
+    }
   }
 
   // ---------- نوافذ منبثقة ----------
