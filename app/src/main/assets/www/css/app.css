@@ -1283,3 +1283,8 @@ body.notabs .cm-send{bottom:calc(8px + env(safe-area-inset-bottom))}
 .cm-avrow>div{display:flex;gap:8px;flex-wrap:wrap}
 
 .cm-hd[hidden]{display:none}
+
+/* زر صوت النقرة في مربعي الرئيسية */
+.dual-tile{position:relative}
+.dual-snd{position:absolute;top:10px;left:10px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--green);-webkit-tap-highlight-color:transparent}
+.dual-snd.mute{background:color-mix(in srgb,var(--muted) 14%,transparent);color:var(--muted)}
