@@ -31,6 +31,13 @@
   const SPK_ON = SPK + '<path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></svg>';
   const SPK_OFF = SPK + '<path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
   const sndBtn = (id) => '<span class="dual-snd' + (soundOn(id) ? '' : ' mute') + '" data-snd="' + id + '" role="button" aria-label="' + (soundOn(id) ? 'كتم الصوت' : 'تشغيل الصوت') + '">' + (soundOn(id) ? SPK_ON : SPK_OFF) + '</span>';
+  /** اللمسة على زر الصوت أو قربه (بحدود ١٤ بكسل) تُعدّ للزر لا للعدّ، حتى لا يختلط الكتم بالتسبيح */
+  const sndHit = (e) => {
+    const direct = e.target.closest('[data-snd]'); if (direct) return direct;
+    const t = e.target.closest('[data-dual]'); const s = t && t.querySelector('[data-snd]'); if (!s) return null;
+    const r = s.getBoundingClientRect(), m = 14;
+    return (e.clientX >= r.left - m && e.clientX <= r.right + m && e.clientY >= r.top - m && e.clientY <= r.bottom + m) ? s : null;
+  };
   const counts = () => (T.state.day.dual = T.state.day.dual || {});
   const get = (id) => Math.min(GOAL, counts()[id] || 0);
   const offset = (n) => (C * (1 - n / GOAL)).toFixed(2);
@@ -67,7 +74,7 @@
     if (!box) return;
     let timer = 0, longFired = false;
     box.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('[data-snd]')) return;
+      if (sndHit(e)) return;
       const b = e.target.closest('[data-dual]'); if (!b) return;
       longFired = false;
       clearTimeout(timer);
@@ -76,7 +83,7 @@
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => box.addEventListener(ev, () => clearTimeout(timer)));
     box.addEventListener('contextmenu', (e) => e.preventDefault());
     box.addEventListener('click', (e) => {
-      const sb = e.target.closest('[data-snd]');
+      const sb = sndHit(e);
       if (sb) {
         e.stopPropagation();
         const id = sb.dataset.snd, on = !soundOn(id);
